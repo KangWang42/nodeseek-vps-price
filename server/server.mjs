@@ -72,8 +72,8 @@ export function create({ file = ':memory:', admin = '', seedFile = path.join(ROO
     if (cache.has(key)) return cache.get(key);
     const known = S.get('SELECT * FROM posts WHERE id=?', Number(id)), now = known?.ts || Date.now();
     // 标题被改成只剩“已出”时，用后端存着的完整标题来识别，状态以现在的为准。
-    const title = known && !fix ? C.richer(known.title, x.t, S.ctx()) : x.t, saved = known && S.bodyOf(known);
-    const p = C.parse(title, body || saved ? { ...saved, ...body } : null, fix || S.fixes().get(id), { ...S.ctx(), now });
+    const title = known && !fix ? C.richer(known.title, x.t, S.ctx()) : x.t, saved = known && { ...S.heard(known.id), ...S.bodyOf(known) };
+    const p = C.parse(title, body || (saved && Object.keys(saved).length) ? { ...saved, ...body } : null, fix || S.fixes().get(id), { ...S.ctx(), now });
     if (title !== x.t) { const st = C.parse(x.t).state; if (st !== 'open') { p.state = st; for (const i of p.items) i.state = st; } }
     const v = C.view(p, S.rows, { id, near, ts: known?.ts || 0, soldAt: p.state === 'done' ? known?.sold_at || 0 : 0 });
     for (const c of v.cards) { delete c.group; if (c.model) { c.votes = S.votes('model', c.model.id); c.cycles = S.cycles(c.model.id); } }
@@ -116,6 +116,8 @@ export function create({ file = ':memory:', admin = '', seedFile = path.join(ROO
       const list = Array.isArray(b.posts) ? b.posts.slice(0, 150) : fail(400, '缺少 posts'), ok = list.filter((x) => x && isId(x.id) && typeof x.t === 'string').map((x) => ({ ...x, t: text(x.t, 300) }));
       let changed = 0;
       if (b.share !== false) for (const x of ok) if (S.sight(x.id, x.t, S.hash(ip), trusted(req), text(x.a, 40))) changed += 1;
+      // 新版插件说明过会保存（keep）才存；旧版发来的正文价格只用来算这一次。
+      if (b.share !== false && b.keep === true && !trusted(req)) for (const x of ok) { const y = cleanBody(x.body); if (y) S.hear(x.id, y, S.hash(ip)); }
       if (b.share !== false && trusted(req)) for (const x of ok) { const y = cleanBody(x.body); if (y) { delete y.lines; if (Object.keys(y).length) S.learn(x.id, y); } }
       const sellers = {}; for (const a of new Set(ok.map((x) => text(x.a, 40)).filter(Boolean))) { const v = S.votes('seller', a); if (v[0] || v[1]) sellers[a] = v; }
       return { rev: S.rev, changed, rates: { ...C.RATES, ...S.ctx().rates }, posts: Object.fromEntries(ok.map((x) => [x.id, tag(x)])), sellers };

@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         NodeSeek VPS 价签
 // @namespace    https://github.com/KangWang42/nodeseek-vps-price
-// @version      2.10.0
-// @description  给 NodeSeek 交易帖标上 VPS 行情：成交价、挂牌价、求购价和续费价，认错了可以当场改。为计算价签，会把交易帖的编号、标题、发帖人和正文里的价格、到期日发给 ns.alol.im，不发送账号和 Cookie。
+// @version      2.11.0
+// @description  给 NodeSeek 交易帖标上 VPS 行情：成交价、挂牌价、求购价和续费价，认错了可以当场改。为计算价签，会把交易帖的编号、标题、发帖人和正文里的价格、到期日发给 ns.alol.im，默认保存下来供所有人对照，可在设置里关掉；不发送账号和 Cookie。
 // @author       KangWang42
 // @license      MIT
 // @homepageURL  https://github.com/KangWang42/nodeseek-vps-price
@@ -30,7 +30,7 @@
 
 (function () {
 'use strict';
-const scope = {}, VERSION = "2.10.0";
+const scope = {}, VERSION = "2.11.0";
 // 内嵌的样式、图片和字体：[类型, base64]
 const FILES = {
  "panel.css": [
@@ -152,7 +152,7 @@ GM_registerMenuCommand('机型库', () => openManage('lib'));
 GM_registerMenuCommand('我的纠错', () => openManage('fix'));
 GM_registerMenuCommand('设置', () => openManage('set'));
 
-GM_addStyle("/* 列表内的价签和筛选条。配色取自白芥的晨光与夜航。 */\n:root { --nsp-ink:#37354e; --nsp-paper:#fcf8f2; --nsp-sub:#f3ede3; --nsp-line:#b9a992; --nsp-edge:#8f8069; --nsp-mute:#675f71; --nsp-accent:#286983; --nsp-soft:#d8e8ea; --nsp-shadow:rgba(55,53,78,.22); --nsp-glint:rgba(255,255,255,.8);\n  --nsp-good:#1d6b46; --nsp-good-bg:#d9efdc; --nsp-fair:#7a5200; --nsp-fair-bg:#fbe9bd; --nsp-high:#a02f2f; --nsp-high-bg:#f9dcd6; --nsp-plain-bg:#efe7da; --nsp-buy:#2c5f8a; --nsp-sell:#85530f; --nsp-rent:#6b4a94; --nsp-done:#6c6673; }\n:root[data-nsp-dark] { --nsp-ink:#dfe4fb; --nsp-paper:#222436; --nsp-sub:#1a1b26; --nsp-line:#525a82; --nsp-edge:#7680b3; --nsp-mute:#a9b1d6; --nsp-accent:#7aa2f7; --nsp-soft:#2f3b63; --nsp-shadow:rgba(0,0,0,.5); --nsp-glint:rgba(255,255,255,.07);\n  --nsp-good:#a5e3b3; --nsp-good-bg:#1f4033; --nsp-fair:#f3d58a; --nsp-fair-bg:#473a1c; --nsp-high:#ffb3a8; --nsp-high-bg:#542b30; --nsp-plain-bg:#2e3250; --nsp-buy:#9cc4f5; --nsp-sell:#e8bd7c; --nsp-rent:#cdb4f5; --nsp-done:#9aa0bd; }\n/* 价签单独占标题下面一行，每帖都从同一处起头，方便竖着扫。\n   一种颜色只表示一件事。左格是类型：出售棕、求购蓝、已成交灰、出租紫；价格和结论是贵贱：便宜绿、偏贵红，其余不上色。\n   虚线框是缺信息。框外浅色字是同款的参考价。\n   像素圆角：四边各用一道 2px 投影当边框，四个角自然缺一格。 */\n.nsp-tag { all:unset; --type:var(--nsp-sell); box-sizing:border-box; display:flex; flex-wrap:wrap; align-items:center; gap:5px 10px; width:fit-content; max-width:100%; min-height:28px; margin:4px 0 1px;\n  font:400 13px/22px system-ui,\"Microsoft YaHei UI\",sans-serif; font-variant-numeric:tabular-nums; cursor:pointer; user-select:none; color:var(--nsp-mute); }\n.nsp-key { display:inline-flex; align-items:stretch; margin:0 2px; color:var(--nsp-ink); background:var(--nsp-paper); box-shadow:0 -2px var(--type),0 2px var(--type),-2px 0 var(--type),2px 0 var(--type); white-space:nowrap; }\n.nsp-key > * + * { border-left:1px solid color-mix(in srgb,var(--type) 36%,transparent); }\n.nsp-key b { padding:0 7px; font-weight:700; }\n.nsp-key strong { padding:0 8px; font-size:14px; font-weight:700; white-space:nowrap; }\n.nsp-key strong small { margin-right:5px; font-size:13px; font-weight:400; }\n.nsp-key span { padding:0 8px; color:var(--nsp-mute); }\n.nsp-key .nsp-type { color:var(--nsp-paper); background:var(--type); }\n.nsp-key .nsp-type + * { border-left:0; }\n.nsp-key .nsp-say { font-weight:600; }\n.nsp-tag em { font-style:normal; white-space:nowrap; }\n.nsp-tag em.nsp-one { display:inline-flex; align-items:center; gap:5px; padding:0 7px; color:var(--nsp-ink); background:var(--nsp-sub); border:1px solid var(--nsp-line); }\n.nsp-tag em.nsp-one strong { margin-left:0; font-size:13.5px; }\n.nsp-tag em.nsp-one small { margin-left:2px; padding-left:6px; border-left:1px solid var(--nsp-line); font-size:12.5px; color:var(--nsp-mute); }\n.nsp-tag em.nsp-ref { display:inline-flex; align-items:baseline; gap:4px; }\n.nsp-tag em.nsp-ref + em.nsp-ref::before { content:\"\"; display:inline-block; width:1px; height:11px; margin-right:6px; background:var(--nsp-line); align-self:center; }\n.nsp-tag em strong { margin-left:2px; font-size:14px; font-weight:600; color:var(--nsp-ink); white-space:nowrap; }\n.nsp-tag em.nsp-renew { display:inline-flex; align-items:baseline; gap:4px; padding:0 6px; border:1px solid var(--nsp-line); }\n.nsp-tag em.nsp-renew[data-from=none], .nsp-tag em.nsp-none { padding:0 6px; color:var(--nsp-mute); border:1px dashed var(--nsp-line); }\n/* 没有自己的行情时，列出对得上的几款：虚线框表示还没确定是哪款，价格仍按来源上色 */\n.nsp-tag em.nsp-kin { display:inline-flex; flex-wrap:wrap; align-items:baseline; gap:0 8px; padding:0 6px; border:1px dashed var(--nsp-line); white-space:normal; }\n.nsp-tag em.nsp-kin span { padding-left:8px; border-left:1px solid var(--nsp-line); line-height:18px; }\n.nsp-tag em.nsp-kin small { font-size:12.5px; }\n.nsp-tag em.nsp-kin span[data-pool=bid] strong { color:var(--nsp-buy); } .nsp-tag em.nsp-kin span[data-pool=ask] strong { color:var(--nsp-mute); }\n/* 参考价按可信程度分：成交最深，求购用求购的蓝，挂牌只是要价，最浅 */\n.nsp-tag em[data-pool=bid] strong { color:var(--nsp-buy); } .nsp-tag em[data-pool=ask] strong { color:var(--nsp-mute); }\n/* 便宜的：绿底反白，前面一个像素下箭头，扫一眼就能看到 */\n.nsp-key b.nsp-cheap { display:inline-flex; align-items:center; gap:5px; color:var(--nsp-paper); background:var(--nsp-good); }\n.nsp-cheap::before { content:\"\"; width:2px; height:2px; margin:0 5px 0 4px; background:currentColor; box-shadow:0 -4px,0 -2px,0 2px,0 4px,-2px 2px,2px 2px,-4px 0,4px 0; }\n.nsp-tag em.nsp-fact { padding:0 6px; font-size:12.5px; color:var(--nsp-mute); background:var(--nsp-sub); border:1px solid color-mix(in srgb,var(--nsp-line) 70%,transparent); }\n.nsp-tag[data-type=buy] { --type:var(--nsp-buy); } .nsp-tag[data-type=done] { --type:var(--nsp-done); } .nsp-tag[data-type=rent] { --type:var(--nsp-rent); }\n.nsp-tag[data-tone=good] .nsp-key strong { color:var(--nsp-good); background:var(--nsp-good-bg); }\n.nsp-tag[data-tone=high] .nsp-key :is(strong,.nsp-say) { color:var(--nsp-high); background:var(--nsp-high-bg); }\n/* 已成交的整体退后，不和在售的抢眼 */\n.nsp-tag[data-type=done] .nsp-key strong { font-weight:600; }\n.nsp-tag[data-type=done] .nsp-key .nsp-cheap { color:var(--nsp-good); background:var(--nsp-good-bg); }\n.nsp-tag:hover .nsp-key { filter:brightness(.95); } :root[data-nsp-dark] .nsp-tag:hover .nsp-key { filter:brightness(1.12); }\n.nsp-tag:hover em.nsp-one { border-color:var(--nsp-accent); }\n.nsp-tag:active { transform:translateY(1px); }\n.nsp-tag:focus-visible { outline:2px solid var(--nsp-accent); outline-offset:4px; }\n.nsp-bar button:focus-visible { outline:2px solid var(--nsp-accent); outline-offset:2px; }\n.nsp-tag i { font-style:normal; font-size:12.5px; font-weight:600; padding:0 5px; border:1px solid currentColor; }\n.nsp-tag i[data-mark=bad] { color:var(--nsp-high); background:var(--nsp-high-bg); }\n.nsp-tag i[data-mark=good] { color:var(--nsp-good); background:var(--nsp-good-bg); }\n/* 没认出来的：平时不出现也不占位置，鼠标移到这一帖才显示。 */\n.nsp-add { position:absolute; right:70px; bottom:9px; margin:0; padding:0 7px; font-weight:600; color:var(--nsp-mute); background:var(--nsp-paper); border:1px dashed var(--nsp-line); opacity:0; pointer-events:none; }\n.post-list-item:hover .nsp-add, .nsp-add:focus-visible, .nsp-on { opacity:1; pointer-events:auto; } .nsp-on { position:static; }\n.nsp-current { box-shadow:inset 3px 0 0 var(--nsp-accent); background:color-mix(in srgb,var(--nsp-accent) 7%,transparent)!important; }\n.nsp-hide { display:none!important; }\n.nsp-solo { margin:10px 0; }\n.nsp-bar { display:flex; flex-wrap:wrap; align-items:center; gap:6px 8px; margin:6px 0 4px; padding:8px 10px; background:var(--nsp-plain-bg); border:1px solid var(--nsp-line); border-bottom:2px solid var(--nsp-edge); box-shadow:inset 0 1px var(--nsp-glint); font:14px/1 system-ui,\"Microsoft YaHei UI\",sans-serif; color:var(--nsp-mute); }\n.nsp-bar button { all:unset; box-sizing:border-box; height:31px; padding:0 10px; display:inline-flex; align-items:center; gap:5px; cursor:pointer; color:var(--nsp-ink); background:var(--nsp-paper); border:1px solid var(--nsp-edge); box-shadow:inset 0 1px var(--nsp-glint),0 2px var(--nsp-shadow); font-size:13.5px; }\n.nsp-bar button:hover:not(:disabled) { background:var(--nsp-soft); }\n.nsp-bar button[aria-pressed=true] { border-color:var(--nsp-accent); background:var(--nsp-soft); font-weight:600; box-shadow:inset 0 0 0 1px var(--nsp-accent),inset 0 -3px var(--nsp-accent); }\n.nsp-bar button:active:not(:disabled) { transform:translateY(2px); box-shadow:none; }\n.nsp-bar [data-f]::before { width:9px; height:9px; background:var(--dot); } .nsp-bar [data-f]:not([data-f=all])::before { content:\"\"; }\n.nsp-bar [data-f=sell] { --dot:var(--nsp-sell); } .nsp-bar [data-f=good] { --dot:var(--nsp-good); } .nsp-bar [data-f=buy] { --dot:var(--nsp-buy); } .nsp-bar [data-f=done] { --dot:var(--nsp-done); }\n.nsp-bar small { font-size:12.5px; color:var(--nsp-mute); font-variant-numeric:tabular-nums; font-weight:400; }\n.nsp-bar button:disabled { color:var(--nsp-mute); background:transparent; border-color:var(--nsp-line); opacity:.6; cursor:default; box-shadow:none; }\n.nsp-bar .nsp-tools { margin-left:auto; display:inline-flex; align-items:center; gap:6px; }\n.nsp-bar .nsp-set { padding:0 9px; color:var(--nsp-mute); }\n.nsp-off { font-size:12.5px; line-height:1.4; color:var(--nsp-fair); } .nsp-off:empty { display:none; }\n@media (max-width:640px) {\n  .nsp-tag { gap:4px 8px; }\n  .nsp-tag em.nsp-ref + em.nsp-ref::before { display:none; }\n  .nsp-bar { padding:7px 8px; gap:6px; }\n  .nsp-bar button { height:32px; padding:0 9px; font-size:13px; }\n}");
+GM_addStyle("/* 列表内的价签和筛选条。配色取自白芥的晨光与夜航。 */\n:root { --nsp-ink:#37354e; --nsp-paper:#fcf8f2; --nsp-sub:#f3ede3; --nsp-line:#b9a992; --nsp-edge:#8f8069; --nsp-mute:#675f71; --nsp-accent:#286983; --nsp-soft:#d8e8ea; --nsp-shadow:rgba(55,53,78,.22); --nsp-glint:rgba(255,255,255,.8);\n  --nsp-good:#1d6b46; --nsp-good-bg:#d9efdc; --nsp-fair:#7a5200; --nsp-fair-bg:#fbe9bd; --nsp-high:#a02f2f; --nsp-high-bg:#f9dcd6; --nsp-plain-bg:#efe7da; --nsp-buy:#2c5f8a; --nsp-sell:#85530f; --nsp-rent:#6b4a94; --nsp-done:#6c6673; }\n:root[data-nsp-dark] { --nsp-ink:#dfe4fb; --nsp-paper:#222436; --nsp-sub:#1a1b26; --nsp-line:#525a82; --nsp-edge:#7680b3; --nsp-mute:#a9b1d6; --nsp-accent:#7aa2f7; --nsp-soft:#2f3b63; --nsp-shadow:rgba(0,0,0,.5); --nsp-glint:rgba(255,255,255,.07);\n  --nsp-good:#a5e3b3; --nsp-good-bg:#1f4033; --nsp-fair:#f3d58a; --nsp-fair-bg:#473a1c; --nsp-high:#ffb3a8; --nsp-high-bg:#542b30; --nsp-plain-bg:#2e3250; --nsp-buy:#9cc4f5; --nsp-sell:#e8bd7c; --nsp-rent:#cdb4f5; --nsp-done:#9aa0bd; }\n/* 价签单独占标题下面一行，每帖都从同一处起头，方便竖着扫。\n   一种颜色只表示一件事。左格是类型：出售棕、求购蓝、已成交灰、出租紫；价格和结论是贵贱：便宜绿、偏贵红，其余不上色。\n   虚线框是缺信息。框外浅色字是同款的参考价。\n   像素圆角：四边各用一道 2px 投影当边框，四个角自然缺一格。 */\n.nsp-tag { all:unset; --type:var(--nsp-sell); box-sizing:border-box; display:flex; flex-wrap:wrap; align-items:center; gap:5px 10px; width:fit-content; max-width:100%; min-height:28px; margin:4px 0 1px;\n  font:400 13px/22px system-ui,\"Microsoft YaHei UI\",sans-serif; font-variant-numeric:tabular-nums; cursor:pointer; user-select:none; color:var(--nsp-mute); clip-path:inset(-6px -6px -6px -4px); }\n.nsp-key { display:inline-flex; align-items:stretch; margin:0 2px; color:var(--nsp-ink); background:var(--nsp-paper); box-shadow:0 -2px var(--type),0 2px var(--type),-2px 0 var(--type),2px 0 var(--type); white-space:nowrap; }\n.nsp-key > * + * { border-left:1px solid color-mix(in srgb,var(--type) 36%,transparent); }\n.nsp-key b { padding:0 7px; font-weight:700; }\n.nsp-key strong { padding:0 8px; font-size:14px; font-weight:700; white-space:nowrap; }\n.nsp-key strong small { margin-right:5px; font-size:13px; font-weight:400; }\n.nsp-key span { padding:0 8px; color:var(--nsp-mute); }\n.nsp-key .nsp-type { color:var(--nsp-paper); background:var(--type); }\n.nsp-key .nsp-type + * { border-left:0; }\n.nsp-key .nsp-say { font-weight:600; }\n.nsp-tag em { font-style:normal; white-space:nowrap; }\n.nsp-tag em.nsp-one { display:inline-flex; align-items:center; gap:5px; padding:0 7px; color:var(--nsp-ink); background:var(--nsp-sub); border:1px solid var(--nsp-line); }\n.nsp-tag em.nsp-one strong { margin-left:0; font-size:13.5px; }\n.nsp-tag em.nsp-one small { margin-left:2px; padding-left:6px; border-left:1px solid var(--nsp-line); font-size:12.5px; color:var(--nsp-mute); }\n.nsp-tag em.nsp-ref { position:relative; display:inline-flex; align-items:baseline; gap:4px; }\n/* 竖线画在间隙里；换行后落到行首的那条在价签左边界外，由 clip-path 裁掉 */\n.nsp-tag em.nsp-ref + em.nsp-ref::before { content:\"\"; position:absolute; left:-6px; top:6px; width:1px; height:11px; background:var(--nsp-line); }\n.nsp-tag em strong { margin-left:2px; font-size:14px; font-weight:600; color:var(--nsp-ink); white-space:nowrap; }\n.nsp-tag em.nsp-renew { display:inline-flex; align-items:baseline; gap:4px; padding:0 6px; border:1px solid var(--nsp-line); }\n.nsp-tag em.nsp-renew[data-from=none], .nsp-tag em.nsp-none { padding:0 6px; color:var(--nsp-mute); border:1px dashed var(--nsp-line); }\n/* 没有自己的行情时，列出对得上的几款：虚线框表示还没确定是哪款，价格仍按来源上色 */\n.nsp-tag em.nsp-kin { display:inline-flex; flex-wrap:wrap; align-items:baseline; gap:0 8px; padding:0 6px; border:1px dashed var(--nsp-line); white-space:normal; }\n.nsp-tag em.nsp-kin span { padding-left:8px; border-left:1px solid var(--nsp-line); line-height:18px; }\n.nsp-tag em.nsp-kin small { font-size:12.5px; }\n.nsp-tag em.nsp-kin span[data-pool=bid] strong { color:var(--nsp-buy); } .nsp-tag em.nsp-kin span[data-pool=ask] strong { color:var(--nsp-mute); }\n/* 参考价按可信程度分：成交最深，求购用求购的蓝，挂牌只是要价，最浅 */\n.nsp-tag em[data-pool=bid] strong { color:var(--nsp-buy); } .nsp-tag em[data-pool=ask] strong { color:var(--nsp-mute); }\n/* 便宜的：绿底反白，前面一个像素下箭头，扫一眼就能看到 */\n.nsp-key b.nsp-cheap { display:inline-flex; align-items:center; gap:5px; color:var(--nsp-paper); background:var(--nsp-good); }\n.nsp-cheap::before { content:\"\"; width:2px; height:2px; margin:0 5px 0 4px; background:currentColor; box-shadow:0 -4px,0 -2px,0 2px,0 4px,-2px 2px,2px 2px,-4px 0,4px 0; }\n.nsp-tag em.nsp-fact { padding:0 6px; font-size:12.5px; color:var(--nsp-mute); background:var(--nsp-sub); border:1px solid color-mix(in srgb,var(--nsp-line) 70%,transparent); }\n.nsp-tag[data-type=buy] { --type:var(--nsp-buy); } .nsp-tag[data-type=done] { --type:var(--nsp-done); } .nsp-tag[data-type=rent] { --type:var(--nsp-rent); }\n.nsp-tag[data-tone=good] .nsp-key strong { color:var(--nsp-good); background:var(--nsp-good-bg); }\n.nsp-tag[data-tone=high] .nsp-key :is(strong,.nsp-say) { color:var(--nsp-high); background:var(--nsp-high-bg); }\n/* 已成交的整体退后，不和在售的抢眼 */\n.nsp-tag[data-type=done] .nsp-key strong { font-weight:600; }\n.nsp-tag[data-type=done] .nsp-key .nsp-cheap { color:var(--nsp-good); background:var(--nsp-good-bg); }\n.nsp-tag:hover .nsp-key { filter:brightness(.95); } :root[data-nsp-dark] .nsp-tag:hover .nsp-key { filter:brightness(1.12); }\n.nsp-tag:hover em.nsp-one { border-color:var(--nsp-accent); }\n.nsp-tag:active { transform:translateY(1px); }\n.nsp-tag:focus-visible { outline:2px solid var(--nsp-accent); outline-offset:2px; }\n.nsp-bar button:focus-visible { outline:2px solid var(--nsp-accent); outline-offset:2px; }\n.nsp-tag i { font-style:normal; font-size:12.5px; font-weight:600; padding:0 5px; border:1px solid currentColor; }\n.nsp-tag i[data-mark=bad] { color:var(--nsp-high); background:var(--nsp-high-bg); }\n.nsp-tag i[data-mark=good] { color:var(--nsp-good); background:var(--nsp-good-bg); }\n/* 没认出来的：平时不出现也不占位置，鼠标移到这一帖才显示。 */\n.nsp-add { position:absolute; right:70px; bottom:9px; margin:0; padding:0 7px; font-weight:600; color:var(--nsp-mute); background:var(--nsp-paper); border:1px dashed var(--nsp-line); opacity:0; pointer-events:none; }\n.post-list-item:hover .nsp-add, .nsp-add:focus-visible, .nsp-on { opacity:1; pointer-events:auto; } .nsp-on { position:static; }\n.nsp-current { box-shadow:inset 3px 0 0 var(--nsp-accent); background:color-mix(in srgb,var(--nsp-accent) 7%,transparent)!important; }\n.nsp-hide { display:none!important; }\n.nsp-solo { margin:10px 0; }\n.nsp-bar { display:flex; flex-wrap:wrap; align-items:center; gap:6px 8px; margin:6px 0 4px; padding:8px 10px; background:var(--nsp-plain-bg); border:1px solid var(--nsp-line); border-bottom:2px solid var(--nsp-edge); box-shadow:inset 0 1px var(--nsp-glint); font:14px/1 system-ui,\"Microsoft YaHei UI\",sans-serif; color:var(--nsp-mute); }\n.nsp-bar button { all:unset; box-sizing:border-box; height:31px; padding:0 10px; display:inline-flex; align-items:center; gap:5px; cursor:pointer; color:var(--nsp-ink); background:var(--nsp-paper); border:1px solid var(--nsp-edge); box-shadow:inset 0 1px var(--nsp-glint),0 2px var(--nsp-shadow); font-size:13.5px; }\n.nsp-bar button:hover:not(:disabled) { background:var(--nsp-soft); }\n.nsp-bar button[aria-pressed=true] { border-color:var(--nsp-accent); background:var(--nsp-soft); font-weight:600; box-shadow:inset 0 0 0 1px var(--nsp-accent),inset 0 -3px var(--nsp-accent); }\n.nsp-bar button:active:not(:disabled) { transform:translateY(2px); box-shadow:none; }\n.nsp-bar [data-f]::before { width:9px; height:9px; background:var(--dot); } .nsp-bar [data-f]:not([data-f=all])::before { content:\"\"; }\n.nsp-bar [data-f=sell] { --dot:var(--nsp-sell); } .nsp-bar [data-f=good] { --dot:var(--nsp-good); } .nsp-bar [data-f=buy] { --dot:var(--nsp-buy); } .nsp-bar [data-f=done] { --dot:var(--nsp-done); }\n.nsp-bar small { font-size:12.5px; color:var(--nsp-mute); font-variant-numeric:tabular-nums; font-weight:400; }\n.nsp-bar button:disabled { color:var(--nsp-mute); background:transparent; border-color:var(--nsp-line); opacity:.6; cursor:default; box-shadow:none; }\n.nsp-bar .nsp-tools { margin-left:auto; display:inline-flex; align-items:center; gap:6px; }\n.nsp-bar .nsp-set { padding:0 9px; color:var(--nsp-mute); }\n.nsp-off { font-size:12.5px; line-height:1.4; color:var(--nsp-fair); } .nsp-off:empty { display:none; }\n@media (max-width:640px) {\n  .nsp-tag { gap:4px 8px; }\n  .nsp-tag em.nsp-ref + em.nsp-ref::before { display:none; }\n  .nsp-bar { padding:7px 8px; gap:6px; }\n  .nsp-bar button { height:32px; padding:0 9px; font-size:13px; }\n}");
 
 // ===== extension/dict.js =====
 (function (self, globalThis) {
@@ -11932,7 +11932,7 @@ self.NSP_DICT = {
   // 模板里只插常量，按书写位置缓存，正则只编译一次。
   const cached = (flags) => { const seen = new Map(); return (parts, ...vals) => { let re = seen.get(parts); if (!re) seen.set(parts, re = new RegExp(String.raw({ raw: parts }, ...vals), flags)); return re; }; };
   const RX = cached(''), RXI = cached('i'), RXG = cached('gi');
-  const NUM = '\\d{1,6}(?:,\\d{3})*(?:\\.\\d+)?';
+  const NUM = '(?:\\d{1,3}(?:,\\d{3}(?!\\d))+|\\d{1,6})(?:\\.\\d+)?';
   const PERIOD = '三年|两年|半年|[123]\\s*年|[23]\\s*y|季度?|月|年|months?|years?|yr|mo|m|y';
   const monthsOf = (s) => (/三年|3\s*[年y]/.test(s) ? 36 : /两年|2\s*[年y]/.test(s) ? 24 : /半年/.test(s) ? 6 : /季/.test(s) ? 3 : /月|^m/i.test(s) ? 1 : 12);
   const num = (s) => parseFloat(String(s).replace(/,/g, ''));
@@ -11941,7 +11941,7 @@ self.NSP_DICT = {
   const HOMO = [[/((?:价值?|溢|折|元|块|刀|[rR]|\d)\s*)(?:[➗÷岀]|chu\b)(?!\s*\d)/gu, '$1出'], [/((?:价值|溢价|原价|平价|折价)\s*\d*\s*)除(?![了以去外夕非])/g, '$1出'], [/已\s*(?:[➗÷岀]|chu\b)/gu, '已出'], [/([\[【(]\s*)(?:[➗÷岀除]|chu)(?=\s*[\]】)])/gu, '$1出'], [/^\s*[➗÷岀](?=\s*[^\s\d])/u, '出']];
   const homo = (t) => HOMO.reduce((x, [re, to]) => x.replace(re, to), t);
   function clean(text) {
-    return homo(String(text || '').normalize('NFKC')).replace(/➕/g, '+').replace(/\++/g, '+').replace(/加(?=\d+\s*(?:[收出]|[-~到]\s*\d))/g, '+').replace(/益(?=\s*\d+\s*[收出])/g, '溢').replace(/^([^\d\w+]*)(\d{2,4})\s*溢价\s*(?=[出收])/, '$1溢价$2').replace(/溢价\s*(\d)\s*[-~到、]\s*(?=\d00(?!\d))/g, '溢价$100-').replace(/〇/g, '0').replace(/[\u200b-\u200f\ufeff]/g, '').replace(/[ \t]+/g, ' ').trim();
+    return homo(String(text || '').normalize('NFKC')).replace(/平替\s*[a-z.\d]+/gi, ' ').replace(/(?<![\d.])\d+\.\d+\s*[*x×]\s*\d+\s*T(?:B(?![a-z]))?/gi, ' ').replace(/^我还出(?!现|来|去)/, '再出').replace(/^买(?=一?[个台])/, '收').replace(/➕/g, '+').replace(/\++/g, '+').replace(/加(?=\d+\s*(?:[收出]|[-~到]\s*\d))/g, '+').replace(/益(?=\s*\d+\s*[收出])/g, '溢').replace(/^([^\d\w+]*)(\d{2,4})\s*溢价\s*(?=[出收])/, '$1溢价$2').replace(/溢价\s*(\d)\s*[-~到、]\s*(?=\d00(?!\d))/g, '溢价$100-').replace(/〇/g, '0').replace(/[\u200b-\u200f\ufeff]/g, '').replace(/[ \t]+/g, ' ').trim();
   }
 
   function sideOf(t) {
@@ -12015,7 +12015,7 @@ self.NSP_DICT = {
     t = t.replace(RXG`(?:不?包|含|带|另?加|\\+)\\s*(?:${CUR_RE})?\\s*${NUM}\\s*(?:${CUR_RE})?\\s*的?\\s*push(?:\\s*费用?)?`, ' 包push ').replace(RXG`push\\s*费用?\\s*[:：]?\\s*(?:${CUR_RE})?\\s*${NUM}(?:\\s*(?:${CUR_RE}))?(?![\\d.]|\\s*[出收])`, ' push ').replace(/[+加]\s*push(?:\s*费用?)?/gi, ' ').replace(/(剩余(?:价值)?)\s*不?包\s*push/gi, '$1');
     t = t.replace(/(\d)\s*改[邮油]箱?\s*(?=[出收])/g, '$1').replace(/原价\s*(?=\d+(?:\.\d+)?\s*(?:元|r|块)?\s*[出收](?!的|售?\s*\d))/gi, ' ');
     // “年付149r”“月续费10元以内”是续费；“减4块”是让利，都不是总价
-    t = t.replace(RXG`(?:(?:半年|季|月|年)付|(?:月|年)?续费)\\s*[:：]?\\s*${NUM}\\s*(?:元|块|r(?:mb)?(?![a-z]))(?!\\s*(?:的?价?\\s*[出收]|总价))`, ' ').replace(/(?:继续|再)减\s*\d+(?:\.\d+)?\s*(?:元|块|r)?(?=\s*[出收])/gi, ' ');
+    t = t.replace(RXG`(?:(?:半年|季|月|年)付|(?:月|年)?续费|(?<![\\d个上下本这]\\s*)月)\\s*[:：]?\\s*${NUM}\\s*(?:元|块|r(?:mb)?(?![a-z]))(?!\\s*(?:的?价?\\s*[出收]|总价))`, ' ').replace(/(?:继续|再)减\s*\d+(?:\.\d+)?\s*(?:元|块|r)?(?=\s*[出收])/gi, ' ');
     t = t.replace(/(\d\.\d\d)\s*\+\s*(?=\d\.\d\d(?!\d))/g, '$1 、'); // “3.99+1.81”是两台的月费，不是溢价
     const out = {}, off = t.match(/折价\s*(\d{1,2})\s*%/), cut = t.match(/剩余(?:价值)?\s*[:：]?\s*(10(?:\.0)?|[1-9]\d?(?:\.\d)?|[一二三四五六七八九])\s*折/);
     // “剩余88折”“折价25%”：按剩余价值打的折。
@@ -12253,7 +12253,8 @@ self.NSP_DICT = {
     return from + (cut < 0 ? mid.length : cut);
   }
   function blocksOf(t, marks) {
-    const cuts = marks.slice(1).map((m, i) => cutAt(t, marks[i].end, m.at));
+    // “20出 A。+40出 B”：句号后面先写价再写机型的，价归后一台
+    const cuts = marks.slice(1).map((m, i) => { const s = t.slice(marks[i].end, m.at), lead = s.match(/^.*[。；;]\s*(?=(?:总价|溢价|\+)?\s*\d+(?:\.\d+)?\s*(?:元|块|r)?\s*[出收][^。；;]*$)/); return lead ? marks[i].end + lead[0].length : cutAt(t, marks[i].end, m.at); });
     return marks.map((m, i) => ({ ...m, from: i ? cuts[i - 1] : 0, to: i < cuts.length ? cuts[i] : t.length }));
   }
   // “收 bero 49o 69o 89o”“收 lowendrack 3.99 5.99 7.99”：目录没收录片段的商家也按价位拆开。
@@ -12491,6 +12492,11 @@ self.NSP_DICT = {
   const BUDGET = RXI`(?:预算|心理价位?|最高出?)()\\s*[:：]?\\s*(${CUR_RE})?\\s*(${NUM})(?![\\d.]|\\s*[年月天号核gt%折])\\s*(${CUR_RE})?`;
 
   const EACH = RXI`(?:每台|(?<![\\d.])(?=\\d{1,4}\\s*(?:元|块|r)?\\s*包\\s*push))()\\s*(${CUR_RE})?\\s*(${NUM})\\s*(${CUR_RE})?(?!\\s*(?:/|[月年天]))`;
+  // 写了续费金额和币种、没写周期，如“续费128 CNY”。
+  function feeOf(line) {
+    const m = String(line || '').match(RXI`续费(?:价格|金额)?\\s*[:：]?\\s*(${CUR_RE})?\\s*(${NUM})(?![\\d.]|\\s*[-/年月日])\\s*(${CUR_RE})?(?!\\s*[/年月]|\\s*[一每]?\\s*(?:年|月|季|半年))`);
+    return m && (m[1] || m[3]) ? { amount: num(m[2]), cur: curOf(m[3]) || curOf(m[1]) } : null;
+  }
   // 正文只认带标签的行，避免把配置里的数字当成价格。
   // RSS 摘要把换行去掉了，flat 时在各标签前断开。
   function parseBody(text, now = Date.now(), flat = false) {
@@ -12507,7 +12513,7 @@ self.NSP_DICT = {
         out.renew = renewOf(line) || renewOf(line.replace(/续费(?:价格|金额)?/, ' ').replace(/[:：]/g, ' ')) || undefined;
       }
       // 只写了“续费：2USD”，没写周期。
-      if (!out.renew && !out.fee) { const m = line.match(RXI`续费(?:价格|金额)?\\s*[:：]?\\s*(${CUR_RE})?\\s*(${NUM})(?![\\d.]|\\s*[-/年月日])\\s*(${CUR_RE})?`); if (m && (m[1] || m[3])) out.fee = { amount: num(m[2]), cur: curOf(m[3]) || curOf(m[1]) }; }
+      if (!out.renew && !out.fee) out.fee = feeOf(line) || undefined;
       if (out.residual == null) { const m = line.match(RX`剩余价值\\s*[:：约为]*\\s*¥?\\s*(${NUM})(?!\\d|\\.\\d|\\s*[折%天月年:：+])`); if (m) out.residual = num(m[1]); }
       if (out.total == null) {
         const m = line.match(RXI`(?:总价|售价|出售价格?|交易价格?|交易金额|一口价|出价|实付卖家|实付金额|实际支付|实付|买家总支出|总支出)\\s*[:：]?\\s*(${CUR_RE})?\\s*(${NUM})\\s*(${CUR_RE})?`);
@@ -12719,6 +12725,8 @@ self.NSP_DICT = {
   function renewal(i) {
     const m = i.model, at = (list) => { const same = list.filter((p) => p.months === i.months); return same.length ? same : list; };
     if (i.renew) return { name: '续费', show: span([{ ...i.renew, price: i.renew.amount }]), from: 'post' };
+    const fee = feeOf(i.text);
+    if (fee && !(m?.plans || []).some((p) => p.price === fee.amount)) return { name: '续费', show: `${SIGN[fee.cur]}${fee.amount}，没写周期`, from: 'post' };
     if (m && m.plans && m.plans.length) {
       const said = m.plans.filter((p) => new RegExp(`(?<![\\d.])${String(p.price).replace('.', '\\.')}(?![\\d.])`).test(i.text || '')); // 标题写了其中一档，就只写这一档
       return { name: '续费', show: span(at(said.length ? said : m.plans)), from: 'plan' };
@@ -12787,7 +12795,8 @@ self.NSP_DICT = {
   // 卖家改标题是判断成交的唯一依据，但常把价格和型号一起删掉（只剩“已出”），所以保留信息更全的那版标题。
   function richer(oldTitle, newTitle, ctx = {}) {
     const a = parse(oldTitle, null, null, ctx), b = parse(newTitle, null, null, ctx), usable = (p) => p.kind === 'vps' && (p.side === 'sell' || p.side === 'buy'), priced = (p) => (p.items || []).filter((i) => i.price != null || i.premium != null).length;
-    return usable(b) && ((b.state === 'open' && priced(b) > 0) || (priced(b) >= priced(a) && b.items.length >= a.items.length)) ? newTitle : oldTitle; // 还在卖且重新报了价，以新标题为准
+    const quoted = (p) => priced(p) + (p.bundle ? 1 : 0);
+    return usable(b) && ((b.state === 'open' && quoted(b) > 0) || (priced(b) >= priced(a) && b.items.length >= a.items.length)) ? newTitle : oldTitle; // 还在卖且重新报了价，以新标题为准
   }
 
   // 机型库的一行。后端和离线模式共用。不到 3 条不给中位；一两笔成交写在 few 里，原样显示。
@@ -13679,7 +13688,6 @@ self.NSP_SNAPSHOT = [
 ["1151411#0","a:uzumaru:SG|家宽|$3",1,0,0,30,null,null,null,null,20810,"「出」总价30出 Uzuma SGSH1 新加坡家宽 StarHub 可手动换IP 500GB 10000Mbps 月付3刀","",0],
 ["1135784#0","a:uzumaru:SG|家宽|$3",1,0,0,35,null,null,null,null,20804,"「出」总价35出 Uzuma SGSH1 新加坡家宽 StarHub 可手动换IP 500GB 10000Mbps 月付3刀","",0],
 ["1151409#0","shandun-us-isp",1,0,0,20,null,null,null,null,20810,"20出,ShanDun US 9929 NTT ISP 伪家宽 首发优惠 3USD/月","",0],
-["1149811#0","shandun-us-isp",1,0,0,20,null,null,null,null,20810,"【出】ShanDun US 9929 NTT ISP 首发优惠 3USD/月 20R","",0],
 ["1149740#0","shandun-us-isp",1,0,0,20,null,null,null,null,20810,"20 出个shandun us ntt isp","",0],
 ["1149277#0","shandun-us-isp",1,0,0,20,null,null,null,null,20810,"20出Shandun US 9929 NTT ISP 3刀","",0],
 ["1148210#0","shandun-us-isp",1,0,0,30,null,null,null,null,20809,"【出】30 出 ShanDun US 9929 GTT ISP $3/月 · 200Mbps)","",0],
@@ -13700,7 +13708,6 @@ self.NSP_SNAPSHOT = [
 ["1123639#0","shandun-us-isp",1,0,0,15,null,null,null,null,20799,"15出shandun US 9929 GTT 双ISP 3$/月","",0],
 ["1122700#0","shandun-us-isp",1,0,0,15,null,null,null,null,20798,"15r出shandun us gtt 9929 3刀","",0],
 ["1122655#0","shandun-us-isp",1,0,0,20,null,null,null,null,20798,"20出 shandun US 9929 NTT ISP 3刀/月","",0],
-["1122029#0","shandun-us-isp",1,0,0,20,null,null,null,null,20798,"【出】Shandun GTT 3$/月 20R","",0],
 ["1120759#0","shandun-us-isp",1,0,0,null,null,0,null,null,20797,"剩余价值出shandun UK9929 ISP 3刀月付","",0],
 ["1120748#0","shandun-us-isp",1,0,0,null,null,0,null,null,20797,"剩余价值出shandun UK9929 ISP 3刀月付","",0],
 ["1120368#0","shandun-us-isp",1,0,0,20,null,null,null,null,20797,"【出】shandun 9929 GTT 双ISP 3$/月 20出","",0],
@@ -13708,6 +13715,8 @@ self.NSP_SNAPSHOT = [
 ["1118258#0","shandun-us-isp",1,0,0,16,null,null,null,null,20796,"16出一个gtt,shandun","",0],
 ["1115384#0","shandun-us-isp",1,0,0,20,null,null,null,null,20795,"20出 shandun US 9929 NTT ISP","",0],
 ["1114984#0","shandun-us-isp",1,0,0,20,null,null,null,null,20795,"【出】20出shandun US 9929 NTT ISP 3刀/月","",0],
+["1114835#0","shandun-us-isp",1,0,0,20,null,null,null,null,20795,"【出】20出 shandun US 9929NTT ISP 3 刀/月","",0],
+["1114641#0","shandun-us-isp",1,0,0,20,null,null,null,null,20795,"【出】20出 shandun US 9929 NTT ISP","",0],
 ["1151399#0","a:panstar:LAX|$5.59",1,1,0,50,null,null,null,null,20810,"总价50cny收 panstar la 5.59月付","",0],
 ["1151393#0","vmiss-tri-basic",12,1,0,150,null,null,null,null,20810,"150 收个vmiss la TRI basic 45年付","",0],
 ["1151299#0","vmiss-tri-basic",12,1,0,null,null,150,null,null,20810,"[收] +150 收个vmiss la TRI basic 45年付","",0],
@@ -16734,7 +16743,6 @@ self.NSP_SNAPSHOT = [
 ["1117538#0","a:breacloud:GGBOOM|4837",0,0,0,120,null,null,null,null,20796,"【出】120R 出 破云4837 1.5T Professional-GGBOOM","",0],
 ["1117476#0","a:digitalfyre:US|16C16G",0,1,0,null,null,500,null,null,20796,"溢价500收 DigitalFyre 美国 9950X 16C16G","",0],
 ["1117410#0","a:firevps:$18.95",12,1,0,null,null,200,null,null,20796,"剩余价值+200收firevps闪购年付18.95刀7950X","",0],
-["1117396#0","a:lazycat:狗妈|JP|小杯",0,0,0,6.4,null,null,null,null,20796,"【出】出一个懒猫日本狗妈小杯,月6.4元","",0],
 ["1117380#0","a:bytevirt:US|NAT|$2.14",12,1,0,20,null,null,null,null,20796,"【收机】20RMB收ByteVirt NAT-214-KVM-US年付2.14USD ipv6","",0],
 ["1097796#0","a:bytevirt:US|NAT|$2.14",12,1,0,20,null,null,null,null,20788,"【收】20RMB收ByteVirt NAT-214-KVM-US年付2.14USD ipv6","",0],
 ["1117359#0","a:fxtransit:JP|T1|Nano|$30.6",12,0,0,90,null,null,null,null,20796,"「90出」FXTRANSIT JP Tier1 - Nano 续费30.6刀/y","",0],
@@ -17250,8 +17258,6 @@ self.NSP_SNAPSHOT = [
 ["884443#0","zouter-hk-std",1,0,0,12,null,null,null,null,20685,"出Zouter HK 19.8那款,还有30天,12元","",0],
 ["1102365#0","a:dedirock:$6",0,1,0,null,null,20,null,null,20790,"【收】+20,剩余价值收个dedirock 6刀左右","",0],
 ["1102277#0","a:vmiss:JP|Basic|Std|C$96",12,0,0,449.28,null,null,null,null,20790,"出 VMISS JP.TKY.STD.Basic 年付8折 96cad 包 push","",0],
-["1102261#0","a:lazycat:JP|KDDI|家宽|5折|¥7.5",1,0,0,7.5,null,null,null,null,20790,"出个懒猫绿绿的日本kddi家宽,五折每月7.5r","",0],
-["1100943#0","a:lazycat:JP|KDDI|家宽|5折|¥7.5",1,0,0,7.5,null,null,null,null,20789,"出个懒猫绿绿的日本kddi家宽,五折每月7.5r","",0],
 ["1102196#0","a:liuliu:HK|¥150",0,1,0,80,null,null,null,null,20790,"摸完了,80 收的 70 出 66 云 150 一年香港","",0],
 ["1102194#0","a:joysol:US|CN2|4C4G|¥23.99",0,0,0,15,null,null,null,null,20790,"三线CN2,joysol美西优化B,4H4G、40Gssd、600G、60mbps原邮箱出,续费23.99,15元一口价。","",0],
 ["1102173#0","a:lazycat:JP|Mini|5折",0,0,0,30,null,null,null,null,20790,"【30出】懒猫云续费5折 GLBB-Japan-KK Mini","",0],
@@ -17376,7 +17382,7 @@ self.NSP_SNAPSHOT = [
 ["1098369#0","a:hostdzire:JP|SG|LAX|SFO|€7",0,1,0,null,null,200,null,null,20788,"+200收HostDZire 7o JP,SG 或者4H6G LAX SFO","",0],
 ["1098295#0","gomami-hk-mini",24,0,0,2000,null,null,null,null,20788,"[出] 总价2000出GoMami 狗妈咪 HK $33.15 / 300 出 hkcloudx 一号双机 v6 $5 3T + 30M 精品BGP 23.2年","",0],
 ["1098243#0","a:solidvps:PHX|BF2026|$18",12,0,0,null,null,60,null,null,20788,"+60出 SolidVPS BF2026 - EPYC KVM - Mega 4 Deal 4c4g $18/年 凤凰城","",0],
-["1098234#0","a:breacloud:DE|9929|¥182",12,0,0,182,null,null,null,null,20788,"160剩余价值出 破云/艾云 9929 德国 750g每月 182r一年","",0],
+["1098234#0","a:breacloud:DE|9929|¥182",12,0,0,null,null,0,null,null,20788,"160剩余价值出 破云/艾云 9929 德国 750g每月 182r一年","",0],
 ["1098205#0","a:yunyoo:HK|Basic|¥19.99",1,0,0,20,null,null,null,null,20788,"20 出 yunyoo 香港荃湾 CVM - Basic 19.99 月付","",0],
 ["1098198#0","a:lightlayer:SJC|VP04",0,1,0,null,null,50,null,null,20788,"+50收lightlayer sjc VP04","",0],
 ["1098148#0","a:nobrand:沪日|¥19",1,1,0,19,null,null,null,null,20788,"【收】沪日 IX 专线(NoBrand Dual 2CM 19元款 / 类似小流量月付款),带价 PM","",0],
@@ -18015,7 +18021,7 @@ const { NSP, NSPStore, NSPOffline, NSPScan } = scope;
       h('label', {}, h('input', { type: 'checkbox', checked: !!scan.daily, onchange: (e) => put({ daily: e.target.checked }) }), '以后每天打开 NodeSeek 时，自动翻最新 10 页'));
     return [crawl, h('section', { class: 'sheet form' }, h('h2', {}, '显示'), check('tags', '在 NodeSeek 显示价签'), check('onlyGood', '列表里只标好价'), check('hint', '没认出来的帖子，鼠标移上去时提示“是 VPS？”')),
       h('section', { class: 'sheet form' }, h('h2', {}, '数据'), h('p', {}, d ? `服务器正常：${d.posts} 帖，${d.samples} 条样本，其中成交 ${d.sold} 笔，${d.models} 个机型。${d.rss ? (d.rss.error ? `RSS 最近一次失败：${d.rss.error}` : `最近读取新帖：${new Date(d.rss.ok).toLocaleTimeString('zh-CN')}`) : ''}` : `${r.error}，暂用安装包里的行情。`),
-        h('p', { class: 'mute' }, '价签由服务器计算，所以会把当前页交易帖的编号、标题、发帖人和正文里的价格发给它；不发送账号、Cookie 和其他浏览内容。'), check('share', '用我看到的标题帮大家更新成交状态，并把纠错交给维护者')),
+        h('p', { class: 'mute' }, '价签由服务器计算，所以会把当前页交易帖的编号、标题、发帖人和正文里的价格发给它；不发送账号、Cookie 和其他浏览内容。'), check('share', '共享我看到的标题、正文价格和到期日，帮大家补上价格和成交状态，并把纠错交给维护者')),
       h('section', { class: 'sheet form' }, h('h2', {}, '自建服务器'), h('label', {}, '服务器地址', api), h('label', {}, '维护口令', token), h('p', { class: 'mute' }, '一般不用填。自己部署后端时填地址；维护者填口令后会出现“审核”页和“慢速翻页”，自己看到的标题变化也立即生效。'), h('div', { class: 'acts' }, btn('保存', () => { const v = api.value.trim().replace(/\/+$/, ''); if (v && !/^https:\/\/[^/]+$|^http:\/\/(?:127\.0\.0\.1|localhost)(?::\d+)?$/.test(v)) { say('地址要以 https:// 开头，只写到域名'); return; } save({ api: v, token: token.value.trim() }, '已保存'); }, { class: 'main' }))),
       h('section', { class: 'sheet form' }, h('h2', {}, '备份与版本'),
         h('p', {}, `当前版本：v${mf.version}。${mf.userscript ? '新版本由油猴管理器自动更新，也可以在它的面板里手动检查。' : '本地解压安装的扩展在目录更新后会自动静默重载；也可点下方按钮立即重载。'}`),
@@ -18113,7 +18119,7 @@ const { NSP, NSPStore, NSPOffline, NSPScan } = scope;
     let done = false;
     const slow = setTimeout(() => { if (!done) put(OFF.tag(list)); }, 2500); // 服务器慢时先显示离线行情，回来后再换
     for (let i = 0; i < list.length; i += 150) {
-      const part = list.slice(i, i + 150), r = await S.call('/api/tag', { posts: part, share: data.settings.share });
+      const part = list.slice(i, i + 150), r = await S.call('/api/tag', { posts: part, share: data.settings.share, keep: data.settings.share && told });
       done = true; clearTimeout(slow); offline = r.error || '';
       put(r.data || OFF.tag(part));
     }
@@ -18221,10 +18227,10 @@ const { NSP, NSPStore, NSPOffline, NSPScan } = scope;
   }
   const dark = () => { const on = isDark(); document.documentElement.toggleAttribute('data-nsp-dark', on); host && host.toggleAttribute('data-dark', on); };
 
-  async function toast(text, undo) {
+  async function toast(text, undo, label = '撤销') {
     await mount(); clearTimeout(toastTimer); toastEl && toastEl.remove();
-    toastEl = h('div', { class: 'toast', role: 'status' }, h('span', {}, text), undo && h('button', { type: 'button', onclick: async () => { toastEl.remove(); await write(undo); await reload(); } }, '撤销'));
-    root.append(toastEl); const el = toastEl; toastTimer = setTimeout(() => el.remove(), undo ? 9000 : 4500);
+    toastEl = h('div', { class: 'toast', role: 'status' }, h('span', {}, text), undo && h('button', { type: 'button', onclick: async () => { toastEl.remove(); await write(undo); await reload(); } }, label));
+    root.append(toastEl); const el = toastEl; toastTimer = setTimeout(() => el.remove(), label !== '撤销' ? 20000 : undo ? 9000 : 4500);
   }
   async function reload() { data = await S.load(); details.clear(); paintAll(); await take([...posts.keys()]); }
   // 改动先在本机生效，同时把纠错交给服务器审核；撤销时两边一起收回。
@@ -18574,7 +18580,11 @@ const { NSP, NSPStore, NSPOffline, NSPScan } = scope;
   // ---------- 启动 ----------
   dark();
   const solo = readPost();
+  let told = !!(await S.get('told')).told;
   take([...readRows(document), ...(solo ? [solo] : [])]);
+
+  // 第一次读到正文价格时先说明，从下一帖起才保存。
+  if (solo && posts.get(solo)?.body && data.settings.share && !told) { await S.set({ told: true }); toast('从下一帖起，你打开帖子时读到的价格和到期日会存到服务器，让大家在列表里也能看到。不存正文原文，不带你的账号。', async () => { await S.set({ settings: { ...data.settings, share: false } }); }, '不共享'); }
 
   let queue = new Set(), timer = 0;
   new MutationObserver((list) => {
@@ -18585,7 +18595,7 @@ const { NSP, NSPStore, NSPOffline, NSPScan } = scope;
   const listed = (doc) => [...doc.querySelectorAll('.post-list-item')].map((li) => readRow(li, true)).filter(Boolean), wake = () => { globalThis.NSPScan.wake(listed).catch((e) => console.warn('[NS 价签] 翻页', e)); };
   setTimeout(wake, 3000);
   chrome.storage.onChanged.addListener((c) => { if (c.scan && c.scan.newValue?.on && !c.scan.oldValue?.on) wake(); });
-  chrome.storage.onChanged.addListener((c) => { if (!own && Object.keys(c).some((k) => k !== 'who' && k !== 'scan')) { clearTimeout(reload.t); reload.t = setTimeout(reload, 200); } });
+  chrome.storage.onChanged.addListener((c) => { if (!own && Object.keys(c).some((k) => k !== 'who' && k !== 'scan' && k !== 'told')) { clearTimeout(reload.t); reload.t = setTimeout(reload, 200); } });
   document.addEventListener('keydown', (e) => {
     if (!panel) return;
     if (e.key === 'Escape') { e.stopPropagation(); if (edit && posts.get(openId)?.v.tag) { edit = null; render(); panel.focus(); } else closePanel(); }

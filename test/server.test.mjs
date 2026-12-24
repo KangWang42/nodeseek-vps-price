@@ -109,3 +109,15 @@ test('看到很老的帖子，日期记未知，不当成今天发的；撤回�
   app.S.put({ id: 900104, title: '溢价130出 bero 12o', ts: Date.now() }); app.S.sight(900104, '溢价130出 bero 12o 不出了', '1.1.1.1', true);
   assert.equal(app.S.get('SELECT sold_at FROM posts WHERE id=900104').sold_at, 0); assert.equal(app.S.get('SELECT count(*) n FROM samples WHERE post=900104').n, 0);
 });
+
+test('打开帖子读到的正文价格：一个来源只用来显示，两个一致才进行情；没说明过的旧版、关掉共享的不存', async () => {
+  const id = 930001, T = '出一台 bero 12o', now = Date.now(); app.S.put({ id, title: T, ts: now, src: 'rss' });
+  const body = { total: { amount: 260, cur: 'CNY' }, days: 200, lines: ['正文原文'] }, send = (ip, more = {}, b = body) => call('/api/tag', { posts: [{ id, t: T, body: b }], keep: true, ...more }, { ip });
+  const price = async () => (await call('/api/tag', { posts: [{ id, t: T }] }, { ip: '31.9.9.9' })).json.posts[id].cards[0].price, stored = () => app.S.all('SELECT body FROM bodies WHERE post=?', id), sample = () => app.S.rows('bero-12', null).find((x) => x.post === String(id));
+  await send('31.0.0.1', { keep: undefined }); await send('31.0.0.1', { share: false }); assert.equal(stored().length, 0); assert.equal(await price(), null);
+  await send('31.0.0.1'); await send('31.0.0.1'); assert.equal(stored().length, 1); assert.doesNotMatch(stored()[0].body, /正文原文|lines|days/); assert.match(stored()[0].body, /expiry/);
+  assert.equal(await price(), 260); assert.equal(sample(), undefined);
+  await send('31.0.0.2', {}, { total: { amount: 9999, cur: 'CNY' } }); assert.equal(sample(), undefined);
+  await send('31.0.0.3'); assert.equal(stored().length, 0); assert.equal(sample().price, 260); assert.equal(await price(), 260);
+  await call('/api/tag', { posts: [{ id: 930002, t: T, body }], keep: true }, { ip: '31.0.0.4' }); assert.equal(app.S.all('SELECT 1 FROM bodies WHERE post=930002').length, 0); // 库里没有的帖子不存
+});

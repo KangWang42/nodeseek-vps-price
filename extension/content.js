@@ -59,7 +59,7 @@
     let done = false;
     const slow = setTimeout(() => { if (!done) put(OFF.tag(list)); }, 2500); // 服务器慢时先显示离线行情，回来后再换
     for (let i = 0; i < list.length; i += 150) {
-      const part = list.slice(i, i + 150), r = await S.call('/api/tag', { posts: part, share: data.settings.share });
+      const part = list.slice(i, i + 150), r = await S.call('/api/tag', { posts: part, share: data.settings.share, keep: data.settings.share && told });
       done = true; clearTimeout(slow); offline = r.error || '';
       put(r.data || OFF.tag(part));
     }
@@ -167,10 +167,10 @@
   }
   const dark = () => { const on = isDark(); document.documentElement.toggleAttribute('data-nsp-dark', on); host && host.toggleAttribute('data-dark', on); };
 
-  async function toast(text, undo) {
+  async function toast(text, undo, label = '撤销') {
     await mount(); clearTimeout(toastTimer); toastEl && toastEl.remove();
-    toastEl = h('div', { class: 'toast', role: 'status' }, h('span', {}, text), undo && h('button', { type: 'button', onclick: async () => { toastEl.remove(); await write(undo); await reload(); } }, '撤销'));
-    root.append(toastEl); const el = toastEl; toastTimer = setTimeout(() => el.remove(), undo ? 9000 : 4500);
+    toastEl = h('div', { class: 'toast', role: 'status' }, h('span', {}, text), undo && h('button', { type: 'button', onclick: async () => { toastEl.remove(); await write(undo); await reload(); } }, label));
+    root.append(toastEl); const el = toastEl; toastTimer = setTimeout(() => el.remove(), label !== '撤销' ? 20000 : undo ? 9000 : 4500);
   }
   async function reload() { data = await S.load(); details.clear(); paintAll(); await take([...posts.keys()]); }
   // 改动先在本机生效，同时把纠错交给服务器审核；撤销时两边一起收回。
@@ -520,7 +520,11 @@
   // ---------- 启动 ----------
   dark();
   const solo = readPost();
+  let told = !!(await S.get('told')).told;
   take([...readRows(document), ...(solo ? [solo] : [])]);
+
+  // 第一次读到正文价格时先说明，从下一帖起才保存。
+  if (solo && posts.get(solo)?.body && data.settings.share && !told) { await S.set({ told: true }); toast('从下一帖起，你打开帖子时读到的价格和到期日会存到服务器，让大家在列表里也能看到。不存正文原文，不带你的账号。', async () => { await S.set({ settings: { ...data.settings, share: false } }); }, '不共享'); }
 
   let queue = new Set(), timer = 0;
   new MutationObserver((list) => {
@@ -531,7 +535,7 @@
   const listed = (doc) => [...doc.querySelectorAll('.post-list-item')].map((li) => readRow(li, true)).filter(Boolean), wake = () => { globalThis.NSPScan.wake(listed).catch((e) => console.warn('[NS 价签] 翻页', e)); };
   setTimeout(wake, 3000);
   chrome.storage.onChanged.addListener((c) => { if (c.scan && c.scan.newValue?.on && !c.scan.oldValue?.on) wake(); });
-  chrome.storage.onChanged.addListener((c) => { if (!own && Object.keys(c).some((k) => k !== 'who' && k !== 'scan')) { clearTimeout(reload.t); reload.t = setTimeout(reload, 200); } });
+  chrome.storage.onChanged.addListener((c) => { if (!own && Object.keys(c).some((k) => k !== 'who' && k !== 'scan' && k !== 'told')) { clearTimeout(reload.t); reload.t = setTimeout(reload, 200); } });
   document.addEventListener('keydown', (e) => {
     if (!panel) return;
     if (e.key === 'Escape') { e.stopPropagation(); if (edit && posts.get(openId)?.v.tag) { edit = null; render(); panel.focus(); } else closePanel(); }

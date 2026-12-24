@@ -250,7 +250,7 @@
       h('label', {}, h('input', { type: 'checkbox', checked: !!scan.daily, onchange: (e) => put({ daily: e.target.checked }) }), '以后每天打开 NodeSeek 时，自动翻最新 10 页'));
     return [crawl, h('section', { class: 'sheet form' }, h('h2', {}, '显示'), check('tags', '在 NodeSeek 显示价签'), check('onlyGood', '列表里只标好价'), check('hint', '没认出来的帖子，鼠标移上去时提示“是 VPS？”')),
       h('section', { class: 'sheet form' }, h('h2', {}, '数据'), h('p', {}, d ? `服务器正常：${d.posts} 帖，${d.samples} 条样本，其中成交 ${d.sold} 笔，${d.models} 个机型。${d.rss ? (d.rss.error ? `RSS 最近一次失败：${d.rss.error}` : `最近读取新帖：${new Date(d.rss.ok).toLocaleTimeString('zh-CN')}`) : ''}` : `${r.error}，暂用安装包里的行情。`),
-        h('p', { class: 'mute' }, '价签由服务器计算，所以会把当前页交易帖的编号、标题、发帖人和正文里的价格发给它；不发送账号、Cookie 和其他浏览内容。'), check('share', '用我看到的标题帮大家更新成交状态，并把纠错交给维护者')),
+        h('p', { class: 'mute' }, '价签由服务器计算，所以会把当前页交易帖的编号、标题、发帖人和正文里的价格发给它；不发送账号、Cookie 和其他浏览内容。'), check('share', '共享我看到的标题、正文价格和到期日，帮大家补上价格和成交状态，并把纠错交给维护者')),
       h('section', { class: 'sheet form' }, h('h2', {}, '自建服务器'), h('label', {}, '服务器地址', api), h('label', {}, '维护口令', token), h('p', { class: 'mute' }, '一般不用填。自己部署后端时填地址；维护者填口令后会出现“审核”页和“慢速翻页”，自己看到的标题变化也立即生效。'), h('div', { class: 'acts' }, btn('保存', () => { const v = api.value.trim().replace(/\/+$/, ''); if (v && !/^https:\/\/[^/]+$|^http:\/\/(?:127\.0\.0\.1|localhost)(?::\d+)?$/.test(v)) { say('地址要以 https:// 开头，只写到域名'); return; } save({ api: v, token: token.value.trim() }, '已保存'); }, { class: 'main' }))),
       h('section', { class: 'sheet form' }, h('h2', {}, '备份与版本'),
         h('p', {}, `当前版本：v${mf.version}。${mf.userscript ? '新版本由油猴管理器自动更新，也可以在它的面板里手动检查。' : '本地解压安装的扩展在目录更新后会自动静默重载；也可点下方按钮立即重载。'}`),

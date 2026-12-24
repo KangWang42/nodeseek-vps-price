@@ -8,7 +8,7 @@
    虚线框是缺信息。框外浅色字是同款的参考价。
    像素圆角：四边各用一道 2px 投影当边框，四个角自然缺一格。 */
 .nsp-tag { all:unset; --type:var(--nsp-sell); box-sizing:border-box; display:flex; flex-wrap:wrap; align-items:center; gap:5px 10px; width:fit-content; max-width:100%; min-height:28px; margin:4px 0 1px;
-  font:400 13px/22px system-ui,"Microsoft YaHei UI",sans-serif; font-variant-numeric:tabular-nums; cursor:pointer; user-select:none; color:var(--nsp-mute); }
+  font:400 13px/22px system-ui,"Microsoft YaHei UI",sans-serif; font-variant-numeric:tabular-nums; cursor:pointer; user-select:none; color:var(--nsp-mute); clip-path:inset(-6px -6px -6px -4px); }
 .nsp-key { display:inline-flex; align-items:stretch; margin:0 2px; color:var(--nsp-ink); background:var(--nsp-paper); box-shadow:0 -2px var(--type),0 2px var(--type),-2px 0 var(--type),2px 0 var(--type); white-space:nowrap; }
 .nsp-key > * + * { border-left:1px solid color-mix(in srgb,var(--type) 36%,transparent); }
 .nsp-key b { padding:0 7px; font-weight:700; }
@@ -22,8 +22,9 @@
 .nsp-tag em.nsp-one { display:inline-flex; align-items:center; gap:5px; padding:0 7px; color:var(--nsp-ink); background:var(--nsp-sub); border:1px solid var(--nsp-line); }
 .nsp-tag em.nsp-one strong { margin-left:0; font-size:13.5px; }
 .nsp-tag em.nsp-one small { margin-left:2px; padding-left:6px; border-left:1px solid var(--nsp-line); font-size:12.5px; color:var(--nsp-mute); }
-.nsp-tag em.nsp-ref { display:inline-flex; align-items:baseline; gap:4px; }
-.nsp-tag em.nsp-ref + em.nsp-ref::before { content:""; display:inline-block; width:1px; height:11px; margin-right:6px; background:var(--nsp-line); align-self:center; }
+.nsp-tag em.nsp-ref { position:relative; display:inline-flex; align-items:baseline; gap:4px; }
+/* 竖线画在间隙里；换行后落到行首的那条在价签左边界外，由 clip-path 裁掉 */
+.nsp-tag em.nsp-ref + em.nsp-ref::before { content:""; position:absolute; left:-6px; top:6px; width:1px; height:11px; background:var(--nsp-line); }
 .nsp-tag em strong { margin-left:2px; font-size:14px; font-weight:600; color:var(--nsp-ink); white-space:nowrap; }
 .nsp-tag em.nsp-renew { display:inline-flex; align-items:baseline; gap:4px; padding:0 6px; border:1px solid var(--nsp-line); }
 .nsp-tag em.nsp-renew[data-from=none], .nsp-tag em.nsp-none { padding:0 6px; color:var(--nsp-mute); border:1px dashed var(--nsp-line); }
@@ -47,7 +48,7 @@
 .nsp-tag:hover .nsp-key { filter:brightness(.95); } :root[data-nsp-dark] .nsp-tag:hover .nsp-key { filter:brightness(1.12); }
 .nsp-tag:hover em.nsp-one { border-color:var(--nsp-accent); }
 .nsp-tag:active { transform:translateY(1px); }
-.nsp-tag:focus-visible { outline:2px solid var(--nsp-accent); outline-offset:4px; }
+.nsp-tag:focus-visible { outline:2px solid var(--nsp-accent); outline-offset:2px; }
 .nsp-bar button:focus-visible { outline:2px solid var(--nsp-accent); outline-offset:2px; }
 .nsp-tag i { font-style:normal; font-size:12.5px; font-weight:600; padding:0 5px; border:1px solid currentColor; }
 .nsp-tag i[data-mark=bad] { color:var(--nsp-high); background:var(--nsp-high-bg); }

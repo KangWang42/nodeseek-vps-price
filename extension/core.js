@@ -110,7 +110,7 @@
   // 模板里只插常量，按书写位置缓存，正则只编译一次。
   const cached = (flags) => { const seen = new Map(); return (parts, ...vals) => { let re = seen.get(parts); if (!re) seen.set(parts, re = new RegExp(String.raw({ raw: parts }, ...vals), flags)); return re; }; };
   const RX = cached(''), RXI = cached('i'), RXG = cached('gi');
-  const NUM = '\\d{1,6}(?:,\\d{3})*(?:\\.\\d+)?';
+  const NUM = '(?:\\d{1,3}(?:,\\d{3}(?!\\d))+|\\d{1,6})(?:\\.\\d+)?';
   const PERIOD = '三年|两年|半年|[123]\\s*年|[23]\\s*y|季度?|月|年|months?|years?|yr|mo|m|y';
   const monthsOf = (s) => (/三年|3\s*[年y]/.test(s) ? 36 : /两年|2\s*[年y]/.test(s) ? 24 : /半年/.test(s) ? 6 : /季/.test(s) ? 3 : /月|^m/i.test(s) ? 1 : 12);
   const num = (s) => parseFloat(String(s).replace(/,/g, ''));
@@ -119,7 +119,7 @@
   const HOMO = [[/((?:价值?|溢|折|元|块|刀|[rR]|\d)\s*)(?:[➗÷岀]|chu\b)(?!\s*\d)/gu, '$1出'], [/((?:价值|溢价|原价|平价|折价)\s*\d*\s*)除(?![了以去外夕非])/g, '$1出'], [/已\s*(?:[➗÷岀]|chu\b)/gu, '已出'], [/([\[【(]\s*)(?:[➗÷岀除]|chu)(?=\s*[\]】)])/gu, '$1出'], [/^\s*[➗÷岀](?=\s*[^\s\d])/u, '出']];
   const homo = (t) => HOMO.reduce((x, [re, to]) => x.replace(re, to), t);
   function clean(text) {
-    return homo(String(text || '').normalize('NFKC')).replace(/➕/g, '+').replace(/\++/g, '+').replace(/加(?=\d+\s*(?:[收出]|[-~到]\s*\d))/g, '+').replace(/益(?=\s*\d+\s*[收出])/g, '溢').replace(/^([^\d\w+]*)(\d{2,4})\s*溢价\s*(?=[出收])/, '$1溢价$2').replace(/溢价\s*(\d)\s*[-~到、]\s*(?=\d00(?!\d))/g, '溢价$100-').replace(/〇/g, '0').replace(/[\u200b-\u200f\ufeff]/g, '').replace(/[ \t]+/g, ' ').trim();
+    return homo(String(text || '').normalize('NFKC')).replace(/平替\s*[a-z.\d]+/gi, ' ').replace(/(?<![\d.])\d+\.\d+\s*[*x×]\s*\d+\s*T(?:B(?![a-z]))?/gi, ' ').replace(/^我还出(?!现|来|去)/, '再出').replace(/^买(?=一?[个台])/, '收').replace(/➕/g, '+').replace(/\++/g, '+').replace(/加(?=\d+\s*(?:[收出]|[-~到]\s*\d))/g, '+').replace(/益(?=\s*\d+\s*[收出])/g, '溢').replace(/^([^\d\w+]*)(\d{2,4})\s*溢价\s*(?=[出收])/, '$1溢价$2').replace(/溢价\s*(\d)\s*[-~到、]\s*(?=\d00(?!\d))/g, '溢价$100-').replace(/〇/g, '0').replace(/[\u200b-\u200f\ufeff]/g, '').replace(/[ \t]+/g, ' ').trim();
   }
 
   function sideOf(t) {
@@ -193,7 +193,7 @@
     t = t.replace(RXG`(?:不?包|含|带|另?加|\\+)\\s*(?:${CUR_RE})?\\s*${NUM}\\s*(?:${CUR_RE})?\\s*的?\\s*push(?:\\s*费用?)?`, ' 包push ').replace(RXG`push\\s*费用?\\s*[:：]?\\s*(?:${CUR_RE})?\\s*${NUM}(?:\\s*(?:${CUR_RE}))?(?![\\d.]|\\s*[出收])`, ' push ').replace(/[+加]\s*push(?:\s*费用?)?/gi, ' ').replace(/(剩余(?:价值)?)\s*不?包\s*push/gi, '$1');
     t = t.replace(/(\d)\s*改[邮油]箱?\s*(?=[出收])/g, '$1').replace(/原价\s*(?=\d+(?:\.\d+)?\s*(?:元|r|块)?\s*[出收](?!的|售?\s*\d))/gi, ' ');
     // “年付149r”“月续费10元以内”是续费；“减4块”是让利，都不是总价
-    t = t.replace(RXG`(?:(?:半年|季|月|年)付|(?:月|年)?续费)\\s*[:：]?\\s*${NUM}\\s*(?:元|块|r(?:mb)?(?![a-z]))(?!\\s*(?:的?价?\\s*[出收]|总价))`, ' ').replace(/(?:继续|再)减\s*\d+(?:\.\d+)?\s*(?:元|块|r)?(?=\s*[出收])/gi, ' ');
+    t = t.replace(RXG`(?:(?:半年|季|月|年)付|(?:月|年)?续费|(?<![\\d个上下本这]\\s*)月)\\s*[:：]?\\s*${NUM}\\s*(?:元|块|r(?:mb)?(?![a-z]))(?!\\s*(?:的?价?\\s*[出收]|总价))`, ' ').replace(/(?:继续|再)减\s*\d+(?:\.\d+)?\s*(?:元|块|r)?(?=\s*[出收])/gi, ' ');
     t = t.replace(/(\d\.\d\d)\s*\+\s*(?=\d\.\d\d(?!\d))/g, '$1 、'); // “3.99+1.81”是两台的月费，不是溢价
     const out = {}, off = t.match(/折价\s*(\d{1,2})\s*%/), cut = t.match(/剩余(?:价值)?\s*[:：]?\s*(10(?:\.0)?|[1-9]\d?(?:\.\d)?|[一二三四五六七八九])\s*折/);
     // “剩余88折”“折价25%”：按剩余价值打的折。
@@ -431,7 +431,8 @@
     return from + (cut < 0 ? mid.length : cut);
   }
   function blocksOf(t, marks) {
-    const cuts = marks.slice(1).map((m, i) => cutAt(t, marks[i].end, m.at));
+    // “20出 A。+40出 B”：句号后面先写价再写机型的，价归后一台
+    const cuts = marks.slice(1).map((m, i) => { const s = t.slice(marks[i].end, m.at), lead = s.match(/^.*[。；;]\s*(?=(?:总价|溢价|\+)?\s*\d+(?:\.\d+)?\s*(?:元|块|r)?\s*[出收][^。；;]*$)/); return lead ? marks[i].end + lead[0].length : cutAt(t, marks[i].end, m.at); });
     return marks.map((m, i) => ({ ...m, from: i ? cuts[i - 1] : 0, to: i < cuts.length ? cuts[i] : t.length }));
   }
   // “收 bero 49o 69o 89o”“收 lowendrack 3.99 5.99 7.99”：目录没收录片段的商家也按价位拆开。
@@ -669,6 +670,11 @@
   const BUDGET = RXI`(?:预算|心理价位?|最高出?)()\\s*[:：]?\\s*(${CUR_RE})?\\s*(${NUM})(?![\\d.]|\\s*[年月天号核gt%折])\\s*(${CUR_RE})?`;
 
   const EACH = RXI`(?:每台|(?<![\\d.])(?=\\d{1,4}\\s*(?:元|块|r)?\\s*包\\s*push))()\\s*(${CUR_RE})?\\s*(${NUM})\\s*(${CUR_RE})?(?!\\s*(?:/|[月年天]))`;
+  // 写了续费金额和币种、没写周期，如“续费128 CNY”。
+  function feeOf(line) {
+    const m = String(line || '').match(RXI`续费(?:价格|金额)?\\s*[:：]?\\s*(${CUR_RE})?\\s*(${NUM})(?![\\d.]|\\s*[-/年月日])\\s*(${CUR_RE})?(?!\\s*[/年月]|\\s*[一每]?\\s*(?:年|月|季|半年))`);
+    return m && (m[1] || m[3]) ? { amount: num(m[2]), cur: curOf(m[3]) || curOf(m[1]) } : null;
+  }
   // 正文只认带标签的行，避免把配置里的数字当成价格。
   // RSS 摘要把换行去掉了，flat 时在各标签前断开。
   function parseBody(text, now = Date.now(), flat = false) {
@@ -685,7 +691,7 @@
         out.renew = renewOf(line) || renewOf(line.replace(/续费(?:价格|金额)?/, ' ').replace(/[:：]/g, ' ')) || undefined;
       }
       // 只写了“续费：2USD”，没写周期。
-      if (!out.renew && !out.fee) { const m = line.match(RXI`续费(?:价格|金额)?\\s*[:：]?\\s*(${CUR_RE})?\\s*(${NUM})(?![\\d.]|\\s*[-/年月日])\\s*(${CUR_RE})?`); if (m && (m[1] || m[3])) out.fee = { amount: num(m[2]), cur: curOf(m[3]) || curOf(m[1]) }; }
+      if (!out.renew && !out.fee) out.fee = feeOf(line) || undefined;
       if (out.residual == null) { const m = line.match(RX`剩余价值\\s*[:：约为]*\\s*¥?\\s*(${NUM})(?!\\d|\\.\\d|\\s*[折%天月年:：+])`); if (m) out.residual = num(m[1]); }
       if (out.total == null) {
         const m = line.match(RXI`(?:总价|售价|出售价格?|交易价格?|交易金额|一口价|出价|实付卖家|实付金额|实际支付|实付|买家总支出|总支出)\\s*[:：]?\\s*(${CUR_RE})?\\s*(${NUM})\\s*(${CUR_RE})?`);
@@ -897,6 +903,8 @@
   function renewal(i) {
     const m = i.model, at = (list) => { const same = list.filter((p) => p.months === i.months); return same.length ? same : list; };
     if (i.renew) return { name: '续费', show: span([{ ...i.renew, price: i.renew.amount }]), from: 'post' };
+    const fee = feeOf(i.text);
+    if (fee && !(m?.plans || []).some((p) => p.price === fee.amount)) return { name: '续费', show: `${SIGN[fee.cur]}${fee.amount}，没写周期`, from: 'post' };
     if (m && m.plans && m.plans.length) {
       const said = m.plans.filter((p) => new RegExp(`(?<![\\d.])${String(p.price).replace('.', '\\.')}(?![\\d.])`).test(i.text || '')); // 标题写了其中一档，就只写这一档
       return { name: '续费', show: span(at(said.length ? said : m.plans)), from: 'plan' };
@@ -965,7 +973,8 @@
   // 卖家改标题是判断成交的唯一依据，但常把价格和型号一起删掉（只剩“已出”），所以保留信息更全的那版标题。
   function richer(oldTitle, newTitle, ctx = {}) {
     const a = parse(oldTitle, null, null, ctx), b = parse(newTitle, null, null, ctx), usable = (p) => p.kind === 'vps' && (p.side === 'sell' || p.side === 'buy'), priced = (p) => (p.items || []).filter((i) => i.price != null || i.premium != null).length;
-    return usable(b) && ((b.state === 'open' && priced(b) > 0) || (priced(b) >= priced(a) && b.items.length >= a.items.length)) ? newTitle : oldTitle; // 还在卖且重新报了价，以新标题为准
+    const quoted = (p) => priced(p) + (p.bundle ? 1 : 0);
+    return usable(b) && ((b.state === 'open' && quoted(b) > 0) || (priced(b) >= priced(a) && b.items.length >= a.items.length)) ? newTitle : oldTitle; // 还在卖且重新报了价，以新标题为准
   }
 
   // 机型库的一行。后端和离线模式共用。不到 3 条不给中位；一两笔成交写在 few 里，原样显示。

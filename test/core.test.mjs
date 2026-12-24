@@ -436,3 +436,12 @@ test('续费价不当成总价；减价、到期和成交的几种新写法', ()
   assert.notEqual(P('350收懒猫云 狗妈 HK 0.1折 超大杯').items[0].model.id, P('350收懒猫云 狗妈 HK 0.1折 大杯').items[0].model.id);
   assert.equal(P("收鸡+3888 DMIT PRO HKG维多利亚").items[0].model.id, "dmit-hkg-victoria");
 });
+
+test('真实页面上读错过的写法', () => {
+  const fee = (t) => { const v = C.view(P(t), () => []); return [v.cards[0].renewal?.show, v.tag.renew?.show]; };
+  assert.deepEqual(fee('【出】a400互联洛杉矶9929 1T流量款/续费128 CNY，改邮'), ['¥128，没写周期', '¥128，没写周期']); assert.equal(fee('出 dmit eb wee 续费39.9刀')[0], '$39.9/年');
+  const all = (t) => P(t).items.map((i) => [i.price, i.premium]);
+  assert.deepEqual(P('【随缘收】白丝9929，239年付款sjc 带价来').renew, { amount: 239, cur: 'CNY', months: 12 }); assert.equal(P('溢价1,200出bero 49o').premium, 1200);
+  assert.deepEqual(all('降价, 溢价20出 raksmart 4.99 月付精品CN2--平替dmit'), [[null, 20]]); assert.equal(P('我还出 netcup 老1o').side, 'sell'); assert.equal(P('买一个Dmit11刀的pro').side, 'buy');
+  assert.deepEqual(all('总价20出 bestvm uspro五折 11.5 。+40出懒猫 韩国 3折月4.5r'), [[20, null], [null, 40]]); assert.notEqual(C.view(P('[已出]+1700出ovh ks-le-6 1.92*2TB gra机房'), () => []).cards[0].renewal?.show, '€1.92，没写周期');
+});

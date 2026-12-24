@@ -15,6 +15,7 @@ CREATE TABLE IF NOT EXISTS votes(type TEXT, target TEXT, voter TEXT, ip TEXT, v 
 CREATE TABLE IF NOT EXISTS corrections(id INTEGER PRIMARY KEY AUTOINCREMENT, post INTEGER, title TEXT, kind TEXT, value TEXT, voter TEXT, ip TEXT, ts INTEGER, status TEXT DEFAULT 'new');
 CREATE TABLE IF NOT EXISTS overrides(kind TEXT, key TEXT, value TEXT, ts INTEGER, PRIMARY KEY(kind, key));
 CREATE TABLE IF NOT EXISTS sightings(post INTEGER, ip TEXT, title TEXT, ts INTEGER, PRIMARY KEY(post, ip));
+CREATE TABLE IF NOT EXISTS bodies(post INTEGER, ip TEXT, body TEXT, ts INTEGER, PRIMARY KEY(post, ip));
 CREATE TABLE IF NOT EXISTS meta(k TEXT PRIMARY KEY, v TEXT);`;
 
 export function open(file, C, seedRows = []) {
@@ -117,6 +118,21 @@ export function open(file, C, seedRows = []) {
     const old = p.body ? JSON.parse(p.body) : {}, next = JSON.stringify({ ...old, ...body }); if (next === JSON.stringify(old)) return false;
     run('UPDATE posts SET body=? WHERE id=?', next, p.id); index({ ...p, body: next }); return true;
   };
+  // 使用者打开帖子时读到的价格。一个人读到的只用来给大家显示这一帖；两个来源读到一样的，才写进正文、参与行情。
+  // 只存几个数字和日期，不存正文原文。每个来源每天最多 60 帖，每帖最多留 5 个来源。
+  const heardToday = new Map(), same = (b) => JSON.stringify(['total', 'premium', 'residual', 'renew', 'fee', 'expiry'].map((k) => b[k] ?? null));
+  S.hear = (id, body, ip) => {
+    const p = get('SELECT id, body FROM posts WHERE id=?', Number(id)); if (!p) return false;
+    const { days, lines, ...b } = body; if (days != null && !b.expiry) b.expiry = new Date(Date.now() + days * 864e5).toISOString().slice(0, 10);
+    if (!Object.keys(b).length) return false;
+    const mine = get('SELECT body FROM bodies WHERE post=? AND ip=?', p.id, ip); if (mine && same(JSON.parse(mine.body)) === same(b)) return false;
+    const k = `${Math.floor(Date.now() / 864e5)} ${ip}`, n = (heardToday.get(k) || 0) + 1; if (heardToday.size > 5000) heardToday.clear(); heardToday.set(k, n); if (n > 60) return false;
+    run('INSERT INTO bodies VALUES(?,?,?,?) ON CONFLICT(post, ip) DO UPDATE SET body=excluded.body, ts=excluded.ts', p.id, ip, JSON.stringify(b), Date.now());
+    run('DELETE FROM bodies WHERE post=? AND ip NOT IN (SELECT ip FROM bodies WHERE post=? ORDER BY ts DESC LIMIT 5)', p.id, p.id);
+    if (all('SELECT body FROM bodies WHERE post=?', p.id).filter((x) => same(JSON.parse(x.body)) === same(b)).length >= 2) { S.learn(p.id, b); run('DELETE FROM bodies WHERE post=?', p.id); }
+    S.rev += 1; return true;
+  };
+  S.heard = (id) => { const x = get('SELECT body FROM bodies WHERE post=? ORDER BY ts DESC LIMIT 1', Number(id)); return x ? JSON.parse(x.body) : null; };
   // 使用者浏览时看到标题变了。陌生人的上报要两个不同来源才算数，机主自己的一次就够。
   const isTrade = (t) => { const p = C.parse(t, null, null, ctx); return p.kind === 'vps' && (p.side === 'sell' || p.side === 'buy') && p.items.some((i) => i.model); };
   // 只改了“出 → 已出”，别的字一个没动，伪造也改不了价格，一个人看到就算；每个来源每天最多 80 条。
