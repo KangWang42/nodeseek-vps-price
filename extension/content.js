@@ -388,7 +388,7 @@
       const diff = Math.round((c.premium - m.median) * 10) / 10;
       if (Math.abs(diff) < 1) deltaEl = h('span', { class: 'delta' }, '与参考持平');
       else if (diff < 0) deltaEl = h('span', { class: 'delta', 'data-d': c.side === 'buy' ? null : 'low' }, `低于参考 ${C.yuan(-diff)}`);
-      else { const pct = m.median > 0 ? ` (+${Math.round(diff / m.median * 100)}%)` : ''; deltaEl = h('span', { class: 'delta', 'data-d': 'high' }, `高于参考 ${C.yuan(diff)}${pct}`); }
+      else { const pct = m.median > 0 ? ` (+${Math.round(diff / m.median * 100)}%)` : ''; deltaEl = h('span', { class: 'delta', 'data-d': c.side === 'buy' ? null : 'high' }, `高于参考 ${C.yuan(diff)}${pct}`); }
     }
     const cell = (name, val, sub, more = {}) => h('div', {}, h('dt', {}, name), h('dd', { class: val ? null : 'none', 'data-tone': more.tone || null }, val ? priceNode(val) : '未写'), more.extra, sub && h('small', {}, sub));
     const sum = [c.days != null && `剩余 ${c.days} 天`, c.renewal && `${c.renewal.name} ${c.renewal.show}${{ plan: '（目录价）', name: '', post: '' }[c.renewal.from]}`, c.expiry && `${c.expiry} 到期`, c.residual != null && `剩余价值 ${C.yuan(c.residual)}${c.est ? '（按目录价估）' : ''}`, c.price != null && c.premium != null && `总价 ${C.yuan(c.price)}`].filter(Boolean).join('，');
