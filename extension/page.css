@@ -1,20 +1,23 @@
 /* 列表内的价签和筛选条。配色取自白芥的晨光与夜航。 */
 :root { --nsp-ink:#37354e; --nsp-paper:#fcf8f2; --nsp-sub:#f3ede3; --nsp-line:#b9a992; --nsp-edge:#8f8069; --nsp-mute:#675f71; --nsp-accent:#286983; --nsp-soft:#d8e8ea; --nsp-shadow:rgba(55,53,78,.22); --nsp-glint:rgba(255,255,255,.8);
-  --nsp-good:#1d6b46; --nsp-good-bg:#d9efdc; --nsp-fair:#7a5200; --nsp-fair-bg:#fbe9bd; --nsp-high:#a02f2f; --nsp-high-bg:#f9dcd6; --nsp-plain-bg:#efe7da; --nsp-buy:#2c5f8a; --nsp-buy-bg:#dbe9f3; }
+  --nsp-good:#1d6b46; --nsp-good-bg:#d9efdc; --nsp-fair:#7a5200; --nsp-fair-bg:#fbe9bd; --nsp-high:#a02f2f; --nsp-high-bg:#f9dcd6; --nsp-plain-bg:#efe7da; --nsp-buy:#2c5f8a; --nsp-sell:#85530f; --nsp-rent:#6b4a94; --nsp-done:#6c6673; }
 :root[data-nsp-dark] { --nsp-ink:#dfe4fb; --nsp-paper:#222436; --nsp-sub:#1a1b26; --nsp-line:#525a82; --nsp-edge:#7680b3; --nsp-mute:#a9b1d6; --nsp-accent:#7aa2f7; --nsp-soft:#2f3b63; --nsp-shadow:rgba(0,0,0,.5); --nsp-glint:rgba(255,255,255,.07);
-  --nsp-good:#a5e3b3; --nsp-good-bg:#1f4033; --nsp-fair:#f3d58a; --nsp-fair-bg:#473a1c; --nsp-high:#ffb3a8; --nsp-high-bg:#542b30; --nsp-plain-bg:#2e3250; --nsp-buy:#a9ccf5; --nsp-buy-bg:#263b57; }
+  --nsp-good:#a5e3b3; --nsp-good-bg:#1f4033; --nsp-fair:#f3d58a; --nsp-fair-bg:#473a1c; --nsp-high:#ffb3a8; --nsp-high-bg:#542b30; --nsp-plain-bg:#2e3250; --nsp-buy:#9cc4f5; --nsp-sell:#e8bd7c; --nsp-rent:#cdb4f5; --nsp-done:#9aa0bd; }
 /* 价签单独占标题下面一行，每帖都从同一处起头，方便竖着扫。
-   框里是这一帖：类型、价格、结论；框外浅色字是同款的参考价。
+   一种颜色只表示一件事。左格是类型：出售棕、求购蓝、已成交灰、出租紫；价格和结论是贵贱：便宜绿、偏贵红，其余不上色。
+   虚线框是缺信息。框外浅色字是同款的参考价。
    像素圆角：四边各用一道 2px 投影当边框，四个角自然缺一格。 */
-.nsp-tag { all:unset; --edge:#6f6353; --tint:var(--nsp-paper); --text:var(--nsp-ink); box-sizing:border-box; display:flex; flex-wrap:wrap; align-items:center; gap:5px 10px; width:fit-content; max-width:100%; min-height:28px; margin:4px 0 1px;
+.nsp-tag { all:unset; --type:var(--nsp-sell); box-sizing:border-box; display:flex; flex-wrap:wrap; align-items:center; gap:5px 10px; width:fit-content; max-width:100%; min-height:28px; margin:4px 0 1px;
   font:400 13px/22px system-ui,"Microsoft YaHei UI",sans-serif; font-variant-numeric:tabular-nums; cursor:pointer; user-select:none; color:var(--nsp-mute); }
-.nsp-key { display:inline-flex; align-items:stretch; margin:0 2px; color:var(--text); background:var(--tint); box-shadow:0 -2px var(--edge),0 2px var(--edge),-2px 0 var(--edge),2px 0 var(--edge); white-space:nowrap; }
-.nsp-key > * + * { border-left:1px solid color-mix(in srgb,var(--edge) 36%,transparent); }
+.nsp-key { display:inline-flex; align-items:stretch; margin:0 2px; color:var(--nsp-ink); background:var(--nsp-paper); box-shadow:0 -2px var(--type),0 2px var(--type),-2px 0 var(--type),2px 0 var(--type); white-space:nowrap; }
+.nsp-key > * + * { border-left:1px solid color-mix(in srgb,var(--type) 36%,transparent); }
 .nsp-key b { padding:0 7px; font-weight:700; }
 .nsp-key strong { padding:0 8px; font-size:14px; font-weight:700; white-space:nowrap; }
-/* 溢价/折价反白，和总价一眼分开 */
-.nsp-key strong[data-basis=premium] { color:var(--nsp-paper); background:var(--edge); border-left-color:transparent; }
-.nsp-key strong[data-basis=premium] + * { border-left-color:transparent; }
+.nsp-key strong small { margin-right:5px; font-size:13px; font-weight:400; }
+.nsp-key span { padding:0 8px; color:var(--nsp-mute); }
+.nsp-key .nsp-type { color:var(--nsp-paper); background:var(--type); }
+.nsp-key .nsp-type + * { border-left:0; }
+.nsp-key .nsp-say { font-weight:600; }
 .nsp-tag em { font-style:normal; white-space:nowrap; }
 .nsp-tag em.nsp-one { display:inline-flex; align-items:center; gap:5px; padding:0 7px; color:var(--nsp-ink); background:var(--nsp-sub); border:1px solid var(--nsp-line); }
 .nsp-tag em.nsp-one strong { margin-left:0; font-size:13.5px; }
@@ -23,17 +26,19 @@
 .nsp-tag em.nsp-ref + em.nsp-ref::before { content:""; display:inline-block; width:1px; height:11px; margin-right:6px; background:var(--nsp-line); align-self:center; }
 .nsp-tag em strong { margin-left:2px; font-size:14px; font-weight:600; color:var(--nsp-ink); white-space:nowrap; }
 .nsp-tag em.nsp-renew { display:inline-flex; align-items:baseline; gap:4px; padding:0 6px; border:1px solid var(--nsp-line); }
-.nsp-tag em.nsp-renew[data-from=none] { color:var(--nsp-mute); border-style:dashed; }
+.nsp-tag em.nsp-renew[data-from=none], .nsp-tag em.nsp-none { padding:0 6px; color:var(--nsp-mute); border:1px dashed var(--nsp-line); }
+/* 参考价按可信程度分：成交最深，求购用求购的蓝，挂牌只是要价，最浅 */
+.nsp-tag em[data-pool=bid] strong { color:var(--nsp-buy); } .nsp-tag em[data-pool=ask] strong { color:var(--nsp-mute); }
 /* 便宜的：绿底反白，前面一个像素下箭头，扫一眼就能看到 */
 .nsp-key b.nsp-cheap { display:inline-flex; align-items:center; gap:5px; color:var(--nsp-paper); background:var(--nsp-good); }
 .nsp-cheap::before { content:""; width:2px; height:2px; margin:0 5px 0 4px; background:currentColor; box-shadow:0 -4px,0 -2px,0 2px,0 4px,-2px 2px,2px 2px,-4px 0,4px 0; }
 .nsp-tag em.nsp-fact { padding:0 6px; font-size:12.5px; color:var(--nsp-mute); background:var(--nsp-sub); border:1px solid color-mix(in srgb,var(--nsp-line) 70%,transparent); }
-:root[data-nsp-dark] .nsp-tag { --edge:#a9b1d6; }
-:root .nsp-tag[data-tone=good] { --edge:var(--nsp-good); --text:var(--nsp-good); --tint:var(--nsp-good-bg); }
-:root .nsp-tag[data-tone=fair] { --edge:var(--nsp-fair); --text:var(--nsp-fair); --tint:var(--nsp-fair-bg); }
-:root .nsp-tag[data-tone=high] { --edge:var(--nsp-high); --text:var(--nsp-high); --tint:var(--nsp-high-bg); }
-:root .nsp-tag[data-tone=buy] { --edge:var(--nsp-buy); --text:var(--nsp-buy); --tint:var(--nsp-buy-bg); }
-:root .nsp-tag[data-tone=done] { --edge:var(--nsp-mute); --text:var(--nsp-mute); --tint:var(--nsp-plain-bg); }
+.nsp-tag[data-type=buy] { --type:var(--nsp-buy); } .nsp-tag[data-type=done] { --type:var(--nsp-done); } .nsp-tag[data-type=rent] { --type:var(--nsp-rent); }
+.nsp-tag[data-tone=good] .nsp-key strong { color:var(--nsp-good); background:var(--nsp-good-bg); }
+.nsp-tag[data-tone=high] .nsp-key :is(strong,.nsp-say) { color:var(--nsp-high); background:var(--nsp-high-bg); }
+/* 已成交的整体退后，不和在售的抢眼 */
+.nsp-tag[data-type=done] .nsp-key strong { font-weight:600; }
+.nsp-tag[data-type=done] .nsp-key .nsp-cheap { color:var(--nsp-good); background:var(--nsp-good-bg); }
 .nsp-tag:hover .nsp-key { filter:brightness(.95); } :root[data-nsp-dark] .nsp-tag:hover .nsp-key { filter:brightness(1.12); }
 .nsp-tag:hover em.nsp-one { border-color:var(--nsp-accent); }
 .nsp-tag:active { transform:translateY(1px); }
@@ -53,6 +58,8 @@
 .nsp-bar button:hover:not(:disabled) { background:var(--nsp-soft); }
 .nsp-bar button[aria-pressed=true] { border-color:var(--nsp-accent); background:var(--nsp-soft); font-weight:600; box-shadow:inset 0 0 0 1px var(--nsp-accent),inset 0 -3px var(--nsp-accent); }
 .nsp-bar button:active:not(:disabled) { transform:translateY(2px); box-shadow:none; }
+.nsp-bar [data-f]::before { width:9px; height:9px; background:var(--dot); } .nsp-bar [data-f]:not([data-f=all])::before { content:""; }
+.nsp-bar [data-f=sell] { --dot:var(--nsp-sell); } .nsp-bar [data-f=good] { --dot:var(--nsp-good); } .nsp-bar [data-f=buy] { --dot:var(--nsp-buy); } .nsp-bar [data-f=done] { --dot:var(--nsp-done); }
 .nsp-bar small { font-size:12.5px; color:var(--nsp-mute); font-variant-numeric:tabular-nums; font-weight:400; }
 .nsp-bar button:disabled { color:var(--nsp-mute); background:transparent; border-color:var(--nsp-line); opacity:.6; cursor:default; box-shadow:none; }
 .nsp-bar .nsp-tools { margin-left:auto; display:inline-flex; align-items:center; gap:6px; }

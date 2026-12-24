@@ -79,28 +79,35 @@
   // ---------- 价签 ----------
   // 金额前都写明按什么算；没有贵贱结论的卖帖，前面写“出售”。
   const amount = (t) => (t.word ? `${t.word} ${t.show}` : t.show), kindOf = (t) => (t.label ? t.label.replace(/^(?:溢价|折价|总价)/, '出售') : t.show ? '出售' : '');
+  // 价签一种颜色只表示一件事：左格是类型（出售、求购、已成交、出租），价格和结论是贵贱（便宜绿、偏贵红，其余不上色）。
+  const VERDICT = { 好价: 'good', 历史低价: 'good', 市场价: 'fair', 偏贵: 'high' };
+  function parts(v) {
+    const t = v.tag, label = kindOf(t), [, word, qty] = label.match(/^(好价|历史低价|市场价|偏贵|未标价)(.*)$/) || [], cheap = v.cards.some((c) => c.cheap), done = v.state === 'done' || v.state === 'void';
+    const say = VERDICT[word] ? word : t.say || '', tone = VERDICT[say] || (cheap && !done ? 'good' : 'none');
+    return { type: done ? 'done' : v.side === 'buy' ? 'buy' : v.side === 'rent' ? 'rent' : 'sell', label: word ? `出售${qty}` : label, say, tone, price: t.show ? amount(t) : word === '未标价' ? '未标价' : '' };
+  }
   const sellerMark = (a) => { const mine = data.sellers[a], v = seen[a]; if (mine) return mine.v === 'good' ? ['good', '靠谱'] : ['bad', '避雷']; if (v && v[1] >= 3 && v[1] > v[0] * 2) return ['bad', `避雷 ${v[1]}票`]; if (v && v[0] >= 3 && v[0] > v[1] * 2) return ['good', `靠谱 ${v[0]}票`]; return null; };
   function paint(x) {
     if (!x.v) return;
     const { tag } = x.v, s = data.settings, box = x.row || x.slot, old = box.querySelector('.nsp-tag');
     const good = tag && x.v.cards.some((c) => c.tone === 'good');
     const show = !s.tags ? '' : tag ? (!s.onlyGood || good || x.solo ? 'tag' : '') : (x.solo || (s.hint && !s.onlyGood)) ? 'add' : '';
-    const mark = sellerMark(x.author), title = tag ? [x.v.cards.map((c) => c.model && c.model.name).filter(Boolean).join('、'), tag.hint].join('\n') : '没有识别成服务器买卖帖。识别错了可以在这里改。';
-    const sig = JSON.stringify([show, tag, mark, title]);
+    const p = tag && parts(x.v), mark = sellerMark(x.author), title = tag ? [x.v.cards.map((c) => c.model && c.model.name).filter(Boolean).join('、'), tag.hint].join('\n') : '没有识别成服务器买卖帖。识别错了可以在这里改。';
+    const sig = JSON.stringify([show, tag, p, mark, title]);
     x.row && x.row.classList.toggle('nsp-current', x.id === openId);
     if (old && old.dataset.sig === sig) return; // 内容没变就不动页面，避免正在点的按钮被换掉
     old && old.remove();
     if (!show) return;
     const el = show === 'tag'
-      ? h('button', { type: 'button', class: 'nsp-tag', 'data-tone': tag.tone, title, 'aria-label': `${kindOf(tag)} ${amount(tag)}，查看行情与纠错` },
-          h('span', { class: 'nsp-key' }, kindOf(tag) && h('b', {}, kindOf(tag)), tag.show && h('strong', { 'data-basis': tag.basis }, amount(tag)), tag.say && h('b', { class: x.v.cards[0]?.cheap ? 'nsp-cheap' : null }, tag.say)),
+      ? h('button', { type: 'button', class: 'nsp-tag', 'data-type': p.type, 'data-tone': p.tone, title, 'aria-label': `${[p.label, p.price, p.say].filter(Boolean).join(' ')}，查看行情与纠错` },
+          h('span', { class: 'nsp-key' }, p.label && h('b', { class: 'nsp-type' }, p.label), p.price && (tag.show ? h('strong', {}, tag.word && h('small', {}, tag.word), tag.show) : h('span', {}, p.price)), p.say && h('b', { class: p.tone === 'good' ? 'nsp-cheap' : 'nsp-say' }, p.say)),
           (tag.items || []).map((i) => h('em', { class: 'nsp-one' }, i.name, i.show && h('strong', {}, i.show), i.ref && h('small', {}, i.ref))),
           tag.more && h('em', {}, `还有 ${tag.more} 款`),
           tag.dedi && h('em', { class: 'nsp-fact' }, '独服'),
-          tag.unknown && h('em', { class: 'nsp-fact' }, '商家未知'),
+          tag.unknown && h('em', { class: 'nsp-none' }, '商家未知'),
           tag.renew && h('em', { class: 'nsp-renew', 'data-from': tag.renew.from || 'none' }, tag.renew.name, tag.renew.show && h('strong', {}, tag.renew.show)),
           (tag.facts || []).map((f) => h('em', { class: 'nsp-fact' }, f)),
-          tag.mid && C.refs(tag.mid).map(([name, v]) => h('em', { class: 'nsp-ref' }, name, h('strong', {}, v))),
+          tag.mid && C.refs(tag.mid).map(([name, v]) => h('em', { class: 'nsp-ref', 'data-pool': tag.mid.pool }, name, h('strong', {}, v))),
           mark && h('i', { 'data-mark': mark[0] }, mark[1]))
       : h('button', { type: 'button', class: `nsp-tag nsp-add${x.solo ? ' nsp-on' : ''}`, title }, '是 VPS？');
     el.dataset.sig = sig;
@@ -380,7 +387,7 @@
     if (m && m.n >= C.FEW && m.key === 'premium' && c.premium != null) {
       const diff = Math.round((c.premium - m.median) * 10) / 10;
       if (Math.abs(diff) < 1) deltaEl = h('span', { class: 'delta' }, '与参考持平');
-      else if (diff < 0) deltaEl = h('span', { class: 'delta', 'data-d': 'low' }, `低于参考 ${C.yuan(-diff)}`);
+      else if (diff < 0) deltaEl = h('span', { class: 'delta', 'data-d': c.side === 'buy' ? null : 'low' }, `低于参考 ${C.yuan(-diff)}`);
       else { const pct = m.median > 0 ? ` (+${Math.round(diff / m.median * 100)}%)` : ''; deltaEl = h('span', { class: 'delta', 'data-d': 'high' }, `高于参考 ${C.yuan(diff)}${pct}`); }
     }
     const cell = (name, val, sub, more = {}) => h('div', {}, h('dt', {}, name), h('dd', { class: val ? null : 'none', 'data-tone': more.tone || null }, val ? priceNode(val) : '未写'), more.extra, sub && h('small', {}, sub));
