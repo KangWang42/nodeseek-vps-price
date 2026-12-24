@@ -1,0 +1,144 @@
+// 数据库和内存索引。帖子是原始记录，样本由帖子和种子算出来，改了词库重启就会全部重算。
+import { DatabaseSync } from 'node:sqlite';
+import crypto from 'node:crypto';
+import { clock } from './seed.mjs';
+
+const SCHEMA = `
+CREATE TABLE IF NOT EXISTS merchants(id TEXT PRIMARY KEY, name TEXT, tier TEXT, status TEXT, seen INTEGER DEFAULT 0, example TEXT);
+CREATE TABLE IF NOT EXISTS models(id TEXT PRIMARY KEY, merchant TEXT, name TEXT, config TEXT, route TEXT, stock TEXT, note TEXT, status TEXT, first_seen INTEGER);
+CREATE TABLE IF NOT EXISTS plans(model TEXT, months INTEGER, cur TEXT, price REAL, promo TEXT, PRIMARY KEY(model, months, price));
+CREATE TABLE IF NOT EXISTS posts(id INTEGER PRIMARY KEY, title TEXT, latest TEXT, author TEXT, ts INTEGER, body TEXT, sold_at INTEGER DEFAULT 0, src TEXT);
+CREATE TABLE IF NOT EXISTS items(post INTEGER, idx INTEGER, model TEXT, months INTEGER, side TEXT, state TEXT, qty INTEGER, relation TEXT, scope TEXT, price REAL, residual REAL, premium REAL, ratio REAL, days INTEGER, PRIMARY KEY(post, idx));
+CREATE TABLE IF NOT EXISTS samples(id TEXT PRIMARY KEY, post INTEGER, model TEXT, months INTEGER, side TEXT, sold INTEGER, price REAL, residual REAL, premium REAL, ratio REAL, days INTEGER, est INTEGER, ts INTEGER, sold_at INTEGER, src TEXT);
+CREATE INDEX IF NOT EXISTS samples_model ON samples(model, months);
+CREATE TABLE IF NOT EXISTS votes(type TEXT, target TEXT, voter TEXT, ip TEXT, v INTEGER, ts INTEGER, PRIMARY KEY(type, target, voter));
+CREATE TABLE IF NOT EXISTS corrections(id INTEGER PRIMARY KEY AUTOINCREMENT, post INTEGER, title TEXT, kind TEXT, value TEXT, voter TEXT, ip TEXT, ts INTEGER, status TEXT DEFAULT 'new');
+CREATE TABLE IF NOT EXISTS overrides(kind TEXT, key TEXT, value TEXT, ts INTEGER, PRIMARY KEY(kind, key));
+CREATE TABLE IF NOT EXISTS sightings(post INTEGER, ip TEXT, title TEXT, ts INTEGER, PRIMARY KEY(post, ip));
+CREATE TABLE IF NOT EXISTS meta(k TEXT PRIMARY KEY, v TEXT);`;
+
+export function open(file, C, seedRows = []) {
+  const db = new DatabaseSync(file);
+  db.exec('PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL; PRAGMA busy_timeout=4000;'); db.exec(SCHEMA);
+  const q = new Map(), sql = (s) => { if (!q.has(s)) q.set(s, db.prepare(s)); return q.get(s); };
+  const all = (s, ...a) => sql(s).all(...a), get = (s, ...a) => sql(s).get(...a), run = (s, ...a) => sql(s).run(...a);
+  const tx = (fn) => { db.exec('BEGIN'); try { const r = fn(); db.exec('COMMIT'); return r; } catch (e) { db.exec('ROLLBACK'); throw e; } };
+  const meta = (k, v) => { if (v === undefined) return get('SELECT v FROM meta WHERE k=?', k)?.v; run('INSERT INTO meta VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v', k, String(v)); return v; };
+  if (!meta('salt')) meta('salt', crypto.randomBytes(16).toString('hex'));
+  const hash = (ip) => crypto.createHash('sha256').update(meta('salt') + ip).digest('hex').slice(0, 20); // 只存加盐散列，不存 IP
+
+  const S = { db, all, get, run, tx, meta, hash, rev: 0 };
+  let ctx = {}, fixes = new Map();
+  const cohorts = new Map(), byPost = new Map(); // cohort -> Map(样本编号 -> 样本)
+
+  function loadCtx() {
+    const o = all('SELECT kind, key, value FROM overrides'), of = (k) => o.filter((x) => x.kind === k).map((x) => [x.key, JSON.parse(x.value)]);
+    ctx = { rules: of('rule').map(([phrase, v]) => ({ phrase, ...v })), words: of('word').map(([word, v]) => ({ word, ...v })), alias: Object.fromEntries(of('alias').map(([k, v]) => [k, v.to])), rates: JSON.parse(meta('rates') || '{}') };
+    fixes = new Map(of('fix'));
+  }
+  const drop = (post) => { for (const [key, id] of byPost.get(post) || []) cohorts.get(key)?.delete(id); byPost.delete(post); };
+  const add = (row) => { const key = C.cohort(row.model, row.months), post = String(row.post); if (!cohorts.has(key)) cohorts.set(key, new Map()); cohorts.get(key).set(row.id, row); if (!byPost.has(post)) byPost.set(post, []); byPost.get(post).push([key, row.id]); };
+
+  // body 存的是 RSS 正文原文（raw）和使用者打开帖子时读到的字段。原文每次现算，改进识别后重启就能用上。
+  const bodyOf = S.bodyOf = (p) => { if (!p.body) return null; const { raw, ...own } = JSON.parse(p.body); return { ...(raw ? C.parseBody(raw, p.ts || Date.now(), true) : {}), ...own }; };
+  const read = (p) => C.parse(p.title, bodyOf(p), fixes.get(String(p.id)), { ...ctx, now: p.ts || Date.now() });
+  const seeded = new Set(seedRows.map((r) => r.post));
+  seedRows = seedRows.filter((r) => !C.known(r.model)?.vague); // 没写档位的种子不进行情
+  function index(p, save = true) {
+    const post = String(p.id), parsed = read(p);
+    if (save && !fixes.has(post)) { const done = C.stateOf(p.latest || p.title) === 'done'; if (!done && p.sold_at) { p.sold_at = 0; run('UPDATE posts SET sold_at=0 WHERE id=?', p.id); } }
+    if (C.stateOf(p.latest || p.title) === 'void') { parsed.state = 'void'; for (const i of parsed.items) i.state = 'void'; }
+    if (p.sold_at) { parsed.state = 'done'; for (const i of parsed.items) i.state = 'done'; }
+    if (!seeded.has(post)) drop(post);
+    const rows = seeded.has(post) ? [] : C.samplesOf(parsed, { id: post, author: p.author, ts: p.ts, soldAt: p.sold_at }); // 种子里已经人工核过的帖子，以种子为准
+    rows.forEach(add);
+    if (save) {
+      run('DELETE FROM items WHERE post=?', p.id); if (!seeded.has(post)) run('DELETE FROM samples WHERE post=?', p.id);
+      if (parsed.kind === 'vps') parsed.items.forEach((i, k) => {
+        run('INSERT INTO items VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)', p.id, k, i.model?.id ?? null, i.months || 0, i.side, i.state, i.qty, parsed.relation, i.scope, i.price ?? null, i.residual ?? null, i.premium ?? null, i.ratio ?? null, i.days ?? null);
+        // 没见过的机型自动建档，等维护者确认。
+        if (i.model?.auto && !i.model.vague) run("INSERT OR IGNORE INTO models VALUES(?,?,?,'','','','','待审核',?)", i.model.id, i.brand, i.model.name, p.ts || Date.now());
+      });
+      rows.forEach((r) => saveSample(r, 'post'));
+    }
+    S.rev += 1;
+    return parsed;
+  }
+  const saveSample = (r, src) => run('INSERT OR REPLACE INTO samples VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)', r.id, Number(r.post), r.model, r.months, r.side, r.sold ? 1 : 0, r.price, r.residual, r.premium, r.ratio, r.days, r.est ? 1 : 0, r.ts, r.soldAt, src);
+
+  // 编号落在已知帖子之间的，按前后帖推算日期；比已知最新的还新，就是刚发的；比最早的还早，日期未知。
+  const stamp = (id) => S.when(id) || (Number(id) > (get("SELECT max(id) m FROM posts WHERE src!='seen'").m || 0) ? Date.now() : 0);
+  S.reload = (sig = '') => {
+    loadCtx(); cohorts.clear(); byPost.clear();
+    S.when = clock(all("SELECT id, ts FROM posts WHERE ts>0 AND src!='seen'").map((p) => [p.id, p.ts]));
+    for (const r of seedRows) if (!r.dated) r.ts = S.when(r.post);
+    // 词库没变时不重写数据库，只重建内存索引。
+    const save = sig === '' || meta('dict') !== sig;
+    tx(() => {
+      if (save) {
+        run('DELETE FROM samples'); run('DELETE FROM items'); run('DELETE FROM plans'); run("DELETE FROM models WHERE status!='待审核'"); run("DELETE FROM merchants WHERE status!='待审核'");
+        for (const [id, name, tier] of C.DICT.brands) run("INSERT OR REPLACE INTO merchants(id,name,tier,status) VALUES(?,?,?,'')", id, name, tier);
+        for (const m of C.MODELS) { run("INSERT OR REPLACE INTO models VALUES(?,?,?,?,?,?,?,'',0)", m.id, m.brand, m.name, m.config, m.route, m.status, m.note); for (const p of m.plans) run('INSERT OR REPLACE INTO plans VALUES(?,?,?,?,?)', m.id, p.months, p.cur, p.price, p.promo); }
+      }
+      for (const r of seedRows) { add(r); if (save) saveSample(r, 'seed'); }
+      for (const p of all('SELECT * FROM posts')) { if (save && p.src === 'seen') { p.ts = stamp(p.id); run('UPDATE posts SET ts=? WHERE id=?', p.ts, p.id); } index(p, save); }
+      if (sig) meta('dict', sig);
+    });
+  };
+
+  // 新帖入库；已有的帖子只在标题变了时更新。
+  S.put = ({ id, title, author = '', ts = 0, body = null, src = 'rss' }) => {
+    const old = get('SELECT * FROM posts WHERE id=?', Number(id));
+    if (old) {
+      if (src === 'corpus') { if (!old.ts && ts) run('UPDATE posts SET ts=? WHERE id=?', ts, old.id); return null; } // 历史标题停在发帖时，不能盖掉后来查到的“已出”
+      if (!old.ts && ts) run('UPDATE posts SET ts=?, author=?, body=coalesce(?, body) WHERE id=?', ts, author, body, old.id); else if (old.latest === title && (!body || (old.body && old.body.includes('"raw"')))) return null;
+      if (body && old.body) body = old.body.includes('"raw"') ? null : body;
+      return S.retitle(old, title, body);
+    }
+    const p = C.parse(title, bodyOf({ body, ts }), null, { ...ctx, now: ts });
+    if (p.kind === 'other' || p.side === 'other') { if (p.side !== 'other') S.stranger(p.title); return null; }
+    if (p.kind === 'vps' && !p.brands.length) S.stranger(p.title);
+    run('INSERT INTO posts VALUES(?,?,?,?,?,?,?,?)', Number(id), title, title, author, ts, body, p.state === 'done' ? ts || Date.now() : 0, src);
+    return index(get('SELECT * FROM posts WHERE id=?', Number(id)));
+  };
+  // 卖家常把标题改成只剩“已出”，价格型号都没了；保留信息更全的那一版，另记成交时间。
+  S.retitle = (old, title, body = null) => {
+    const state = C.parse(title, null, null, ctx).state, keep = C.richer(old.title, title, ctx), sold = state === 'done' ? old.sold_at || Date.now() : 0;
+    run('UPDATE posts SET title=?, latest=?, sold_at=?, body=coalesce(?, body) WHERE id=?', keep, title, sold, body, old.id);
+    return index(get('SELECT * FROM posts WHERE id=?', old.id));
+  };
+  // 维护者打开帖子时读到的正文价格，存下来，列表里也能直接算出溢价。
+  S.learn = (id, body) => {
+    const p = get('SELECT * FROM posts WHERE id=?', Number(id)); if (!p || !body) return false;
+    const old = p.body ? JSON.parse(p.body) : {}, next = JSON.stringify({ ...old, ...body }); if (next === JSON.stringify(old)) return false;
+    run('UPDATE posts SET body=? WHERE id=?', next, p.id); index({ ...p, body: next }); return true;
+  };
+  // 使用者浏览时看到标题变了。陌生人的上报要两个不同来源才算数，机主自己的一次就够。
+  const isTrade = (t) => { const p = C.parse(t, null, null, ctx); return p.kind === 'vps' && (p.side === 'sell' || p.side === 'buy') && p.items.some((i) => i.model); };
+  S.sight = (id, title, ip, trusted, author = '') => {
+    const old = get('SELECT * FROM posts WHERE id=?', Number(id));
+    if (old && trusted && author && !old.author) { S.run('UPDATE posts SET author=? WHERE id=?', author, old.id); old.author = author; if (old.latest === title) index(old); } // 补上发帖人，才能看出同一人又收又出
+    if (old ? old.latest === title : !isTrade(title)) return false;
+    run('INSERT INTO sightings VALUES(?,?,?,?) ON CONFLICT(post, ip) DO UPDATE SET title=excluded.title, ts=excluded.ts', Number(id), ip, title, Date.now());
+    if (!trusted && get('SELECT count(*) n FROM sightings WHERE post=? AND title=?', Number(id), title).n < 2) return false;
+    // 库里没有的老帖也照样收，日期按编号推算，历史就这样慢慢补全。
+    if (old) S.retitle(old, title); else S.put({ id, title, author, ts: stamp(id), src: 'seen' });
+    run('DELETE FROM sightings WHERE post=?', Number(id));
+    return true;
+  };
+  // 不认识的商家：从标题里取最像名字的词，攒到“待审核”，由维护者决定要不要收进词库。
+  S.stranger = (title) => {
+    if (C.parse(title).kind !== 'vps') return;
+    const w = (title.toLowerCase().match(/[a-z][a-z0-9.]{3,}|[\u4e00-\u9fff]{1,3}云/g) || []).map((x) => x.replace(/\.$/, '')).find((x) => !/^(?:push|https?|ipv[46]|nvme|ryzen|epyc|intel|xeon|kvm|premium|basic|mini|nano|tiny|euser|year|month|price|root|server|vps|native|isp|gbps|mbps|usd|nodeseek)$/.test(x) && !C.DICT.tokens.some(([, , src]) => new RegExp(src, 'i').test(x)));
+    if (w) run("INSERT INTO merchants(id,name,tier,status,seen,example) VALUES(?,?,'','待审核',1,?) ON CONFLICT(id) DO UPDATE SET seen=seen+1 WHERE status='待审核'", w, w, title.slice(0, 120));
+  };
+
+  // months 为 null 时取这款的所有周期。
+  S.rows = (model, months) => C.flag((months === null ? S.cycles(model) : [months]).flatMap((m) => [...(cohorts.get(C.cohort(model, m)) || new Map()).values()]).map((x) => ({ ...x, doubt: undefined, dup: undefined })));
+  S.cycles = (model) => [...cohorts.entries()].filter(([k, v]) => v.size && k.slice(0, k.lastIndexOf('@')) === model).map(([k]) => Number(k.slice(k.lastIndexOf('@') + 1))).sort((a, b) => a - b);
+  S.modelIds = () => { const n = new Map(); for (const [k, v] of cohorts) if (v.size) { const id = k.slice(0, k.lastIndexOf('@')); n.set(id, (n.get(id) || 0) + v.size); } return n; };
+  S.ctx = () => ctx; S.fixes = () => fixes;
+  S.votes = (type, target) => { const r = get('SELECT coalesce(sum(v=1),0) up, coalesce(sum(v=-1),0) down FROM votes WHERE type=? AND target=?', type, target); return [r.up, r.down]; };
+  S.close = () => db.close();
+  return S;
+}

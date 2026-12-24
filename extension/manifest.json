@@ -1,0 +1,53 @@
+{
+  "manifest_version": 3,
+  "name": "NodeSeek VPS 价签",
+  "version": "2.6.0",
+  "description": "在 NodeSeek 交易帖旁显示每台 VPS 的行情，区分成交价、挂牌价和求购价，识别错了可以当场改。",
+  "permissions": [
+    "storage"
+  ],
+  "action": {
+    "default_title": "NodeSeek VPS 价签：机型库与设置"
+  },
+  "icons": {
+    "16": "art/icon16.png",
+    "32": "art/icon32.png",
+    "48": "art/icon48.png",
+    "128": "art/icon128.png"
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "options_page": "manage.html",
+  "content_scripts": [
+    {
+      "matches": [
+        "https://www.nodeseek.com/*"
+      ],
+      "js": [
+        "dict.js",
+        "core.js",
+        "snapshot.js",
+        "offline.js",
+        "store.js",
+        "scan.js",
+        "content.js"
+      ],
+      "css": [
+        "page.css"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "art/*",
+        "panel.css"
+      ],
+      "matches": [
+        "https://www.nodeseek.com/*"
+      ]
+    }
+  ]
+}

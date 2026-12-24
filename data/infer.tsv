@@ -1,0 +1,12 @@
+情形	商家	匹配	型号名
+没写商家	dmit	(?<![a-z0-9])lax[\s.-]*(?:as3|an[45])?[\s.-]*(?:t1|pro|eb)[\s.-]*(?:tiny|wee|pocket|mini)	
+没写商家	dmit	(?<![a-z0-9])(?:pro|eb)[\s.-]?wee	
+没写商家	vps-ps	\bsg\s*369|369(?:\.5)?\s*o\s*sg	
+转售	lazycat	gomami	狗妈
+转售	nobrand	kfc	KFC
+没写商家	bwg	special\s*\d+g\s*kvm\s*promo	
+没写商家	vps-ps	\bvps[\s.]*(?:jp|sg)[\s.]*(?:gen\d|perf)	
+没写商家	netcup	\bvps\s*(?:piko|\d{3,4})\b.*(?:\bg1\d|纽伦堡)	
+没写商家	netcup	\brs\s*\d{4}\b	
+没写商家	wawo	\bhk-kvm-ipv6	
+没写商家	ovh	\bks[\s-]*(?:le|stor)\b	

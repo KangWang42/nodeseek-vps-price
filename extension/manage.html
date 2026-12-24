@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NodeSeek VPS 价签</title><link rel="icon" href="art/icon32.png"><link rel="stylesheet" href="manage.css">
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <i class="cat"></i>
+    <h1>NodeSeek VPS 价签</h1>
+    <div class="hdr-meta">
+      <span class="pill" id="status-pill" role="status"><i class="dot"></i><span>连接中…</span></span>
+      <button type="button" id="theme-btn" class="theme-btn" title="切换界面配色">主题：自动</button>
+    </div>
+  </div>
+</header>
+<nav class="wrap" role="tablist" aria-label="页面">
+  <button role="tab" data-tab="lib" style="--slot:75% 0">机型库</button>
+  <button role="tab" data-tab="shop" style="--slot:100% 50%">商家榜</button>
+  <button role="tab" data-tab="fix" style="--slot:75% 100%">我的纠错</button>
+  <button role="tab" data-tab="queue" style="--slot:100% 0" hidden>审核</button>
+  <button role="tab" data-tab="set" style="--slot:0 75%">设置</button>
+</nav>
+<main class="wrap" id="main"></main>
+<div class="toast" role="status" hidden></div>
+<script src="dict.js"></script><script src="core.js"></script><script src="snapshot.js"></script><script src="offline.js"></script><script src="store.js"></script><script src="scan.js"></script><script src="manage.js"></script>
+</body>
+</html>

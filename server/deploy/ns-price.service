@@ -1,0 +1,29 @@
+[Unit]
+Description=NodeSeek VPS price API
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+ExecStart=/opt/ns-price/node/bin/node --no-warnings /opt/ns-price/app/server/server.mjs
+EnvironmentFile=/etc/ns-price.env
+Environment=NSP_DB=/var/lib/ns-price/ns-price.db
+User=nsprice
+Group=nsprice
+StateDirectory=ns-price
+StateDirectoryMode=0700
+Restart=on-failure
+RestartSec=10
+MemoryHigh=300M
+MemoryMax=400M
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+CapabilityBoundingSet=
+
+[Install]
+WantedBy=multi-user.target

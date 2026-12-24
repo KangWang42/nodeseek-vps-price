@@ -1,0 +1,11 @@
+[Unit]
+Description=NodeSeek VPS price DB snapshot
+
+[Service]
+Type=oneshot
+User=nsprice
+Group=nsprice
+ExecStart=/opt/ns-price/node/bin/node --no-warnings /opt/ns-price/app/server/server.mjs backup /opt/backups/ns-price
+Environment=NSP_DB=/var/lib/ns-price/ns-price.db
+UMask=0077
+MemoryMax=200M

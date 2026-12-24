@@ -1,0 +1,15 @@
+name: 识别错误或新商家
+description: 帖子认错了、漏了，或者有新的商家和俗称
+body:
+  - type: textarea
+    id: title
+    attributes:
+      label: 帖子标题
+      description: 直接粘贴，一行一个。在插件里直接纠错会自动提交，这里适合成批反馈。
+    validations:
+      required: true
+  - type: textarea
+    id: right
+    attributes:
+      label: 应该认成什么
+      placeholder: 例如：“大妈”是 DMIT，机型是 LAX Pro TINY，求购，溢价 200

@@ -1,0 +1,100 @@
+// 后端接口测试：真实 HTTP、内存数据库、真实种子。
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { create } from '../server/server.mjs';
+import { follow } from '../server/rss.mjs';
+const ADMIN = 'test-admin-token', app = create({ admin: ADMIN, log: () => {} });
+await new Promise((r) => { app.server.listen(0, '127.0.0.1', r); });
+test.after(() => { app.server.close(); app.S.close(); });
+const base = `http://127.0.0.1:${app.server.address().port}`;
+const call = async (path, body, { ip = '1.1.1.1', admin } = {}) => { const r = await fetch(base + path, { method: body ? 'POST' : 'GET', headers: { 'content-type': 'application/json', 'cf-connecting-ip': ip, ...(admin ? { authorization: `Bearer ${ADMIN}` } : {}) }, body: body && JSON.stringify(body) }); return { status: r.status, cors: r.headers.get('access-control-allow-origin'), json: await r.json() }; };
+const voter = (n) => `voter-000000-${n}`;
+
+test('种子 285 条全部入库，机型分开统计', async () => {
+  assert.equal(app.seeds.rows.filter((r) => r.id.includes('#s')).length, 285); assert.deepEqual(app.seeds.skipped, []);
+  for (const [id, pool] of [['bero-49', 'deal'], ['bero-12', 'deal'], ['ppf-lift-s-f', 'bid'], ['ppf-lift-s1', 'bid'], ['ppf-lift-s2', 'deal']]) {
+    const { json } = await call(`/api/models/${id}`), c = json.cohorts.find((x) => x.group[pool].premium?.n >= 2); assert.ok(c, id);
+    for (const s of c.group[pool].premium.ids) assert.ok(c.samples.some((x) => x.id === s), '中位数能追到样本'); assert.ok(c.samples.every((x) => x.model === id && x.months === c.months));
+  }
+});
+
+test('整页一次请求，跨域可用，零样本没有结论词', async () => {
+  const r = await call('/api/tag', { posts: [{ id: 1, t: '溢价150出 bero 12o' }, { id: 2, t: '收PPF LIFT 创始人s+150，收S1+100' }, { id: 3, t: '出几个域名' }, { id: 4, t: '100出 zouter us 特殊款' }, { id: 'x', t: '坏的' }] });
+  assert.equal(r.cors, '*'); assert.deepEqual(Object.keys(r.json.posts), ['1', '2', '3', '4']);
+  assert.equal(r.json.posts[1].tag.label, '市场价'); assert.equal(r.json.posts[2].cards.length, 2); assert.equal(r.json.posts[3].tag, null); assert.doesNotMatch(r.json.posts[4].tag.label, /好价|市场价|偏贵|低价/);
+});
+
+test('RSS 新帖入库；标题改成已出后要两个来源确认才算成交', async () => {
+  const xml = (t) => `<rss><item><title><![CDATA[${t}]]></title><link>https://www.nodeseek.com/post-900001-1</link><dc:creator>甲</dc:creator><category>trade</category><pubDate>${new Date().toUTCString()}</pubDate><description>续费 12欧/年</description></item></rss>`;
+  const f = follow(app.S, app.C, { log: () => {}, fetcher: async () => new Response(xml('溢价130出 bero 12o')) }); await f.tick(); f.stop();
+  assert.equal(f.info.added, 1); const sold = () => app.S.rows('bero-12', 12).find((x) => x.post === '900001')?.sold; assert.equal(sold(), false);
+  const see = (ip, admin) => call('/api/tag', { posts: [{ id: 900001, t: '已出' }] }, { ip, admin });
+  await see('2.2.2.2'); await see('2.2.2.2'); assert.equal(sold(), false); const r = await see('3.3.3.3'); assert.equal(sold(), true); assert.equal(r.json.posts[900001].tag.label, '已出'); assert.equal(r.json.posts[900001].tag.show, '+¥130');
+  assert.ok(app.S.get('SELECT sold_at FROM posts WHERE id=900001').sold_at > 0);
+});
+
+test('库里没有的老帖：两个来源看到同一标题才收', async () => {
+  const see = (ip) => call('/api/tag', { posts: [{ id: 890001, t: '【已出】溢价140出 bero 12o', a: '乙' }] }, { ip }), has = () => app.S.rows('bero-12', 12).some((x) => x.post === '890001');
+  await see('21.0.0.1'); assert.equal(has(), false); await see('21.0.0.2'); assert.equal(has(), true);
+  await call('/api/tag', { share: false, posts: [{ id: 890002, t: '溢价140出 bero 12o' }] }, { ip: '21.0.0.3', admin: true }); assert.equal(app.S.get('SELECT 1 x FROM posts WHERE id=890002'), undefined);
+});
+
+test('多台帖可以只改其中一台，撤销会收回纠错', async () => {
+  const r = await call('/api/tag', { posts: [{ id: 78, t: '出 bero 49o +200、bero 12o +100', fix: { items: { 1: { model: 'bero-89', premium: 80 } } } }] }); assert.deepEqual(r.json.posts[78].cards.map((c) => [c.model.id, c.premium]), [['bero-49', 200], ['bero-89', 80]]);
+  const c = await call('/api/correct', { kind: 'fix', post: 78, value: { items: { 1: { model: 'bero-89' } } }, voter: voter(3) }); assert.equal((await call('/api/correct', { kind: 'withdraw', id: c.json.id, voter: voter(9) })).json.ok, false); assert.equal((await call('/api/correct', { kind: 'withdraw', id: c.json.id, voter: voter(3) })).json.ok, true);
+});
+
+test('RSS 出错会退避', async () => { const f = follow(app.S, app.C, { every: 45, log: () => {}, fetcher: async () => new Response('', { status: 403 }) }); await f.tick(); f.stop(); assert.equal(f.info.wait, 90); assert.match(f.info.error, /403/); });
+
+test('投票：一人一票，可改可撤，同一网络有上限', async () => {
+  const v = (n, val, ip = '5.5.5.5') => call('/api/vote', { type: 'model', target: 'bero-12', v: val, voter: voter(n) }, { ip });
+  assert.deepEqual((await v(1, 1)).json.votes, [1, 0]); assert.deepEqual((await v(1, -1)).json.votes, [0, 1]); assert.deepEqual((await v(1, 0)).json.votes, [0, 0]);
+  for (const n of [1, 2, 3]) await v(n, 1); assert.equal((await v(4, 1)).status, 429); assert.deepEqual((await v(4, 1, '6.6.6.6')).json.votes, [4, 0]);
+  assert.equal((await call('/api/vote', { type: 'model', target: '没有', v: 1, voter: voter(1) })).status, 400);
+  await call('/api/vote', { type: 'seller', target: '甲', v: 1, voter: voter(1) }); assert.deepEqual((await call('/api/tag', { posts: [{ id: 1, t: '出 bero 12o', a: '甲' }] })).json.sellers, { 甲: [1, 0] });
+});
+
+test('纠错先进队列，审核后才生效', async () => {
+  const tag = async () => (await call('/api/tag', { posts: [{ id: 77, t: '100出一台神秘小鸡 bero' }] })).json.posts[77].cards[0].model.id;
+  const before = await tag(), c = await call('/api/correct', { kind: 'fix', post: 77, title: 'x', value: { model: 'bero-12' }, voter: voter(1) }); assert.equal(await tag(), before);
+  assert.equal((await call('/api/admin/queue')).status, 401); assert.equal((await call('/api/admin/decide', { id: c.json.id, accept: true })).status, 401);
+  const q = await call('/api/admin/queue', null, { admin: true }); assert.ok(q.json.corrections.some((x) => x.id === c.json.id));
+  await call('/api/admin/decide', { id: c.json.id, accept: true }, { admin: true }); assert.equal(await tag(), 'bero-12');
+  assert.equal((await call('/api/correct', { kind: 'word', value: { word: '测试外号', brand: 'nope' } })).status, 400);
+});
+
+test('坏请求不会让服务出错，也有限流', async () => {
+  const raw = await fetch(`${base}/api/tag`, { method: 'POST', body: '{坏' }); assert.equal(raw.status, 400); assert.equal((await call('/api/tag', {})).status, 400); assert.equal((await call('/api/models/%E6%B2%A1%E6%9C%89')).status, 404); assert.equal((await call('/api/nope')).status, 404);
+  assert.equal((await call('/api/tag', { posts: [{ id: 5, t: '出 bero 12o', fix: { model: '__proto__', total: 'x', kind: 5 } }] })).status, 200);
+  const codes = await Promise.all(Array.from({ length: 100 }, () => call('/api/tag', { posts: [] }, { ip: '9.9.9.9' }).then((r) => r.status))); assert.ok(codes.includes(429)); assert.ok(codes.includes(200));
+});
+
+test('机型库：按商家、行情多少分页，商家汇总和机型对得上', async () => {
+  const get = async (q) => (await call(`/api/models?${q}`)).json, all = await get('limit=300'), ready = await get('part=ready&limit=300&sort=deal');
+  assert.equal(ready.models.length, Math.min(300, ready.ready)); assert.equal(all.total, ready.ready + ready.few); assert.ok(ready.models.every((m) => [...m.cycles, m.all].some((c) => c && (c.deal || c.ask || c.bid))));
+  for (let i = 1; i < ready.models.length; i += 1) assert.ok(ready.models[i - 1].sold >= ready.models[i].sold);
+  const one = await get('part=ready&from=1&limit=1&sort=deal'); assert.equal(one.models[0].id, ready.models[1].id);
+  const { merchants } = (await call('/api/merchants')).json, m = merchants[0], own = await get(`brand=${m.id}&limit=300`);
+  assert.ok(own.models.every((x) => x.brand === m.id)); assert.equal(own.models.reduce((a, x) => a + x.n, 0), m.samples); assert.equal(m.deal + m.ask + m.bid, m.samples); assert.equal(all.brands.find((b) => b.id === m.id).n, m.samples);
+  assert.equal((await get('q=%E5%A4%A7%E5%A6%88')).models.every((x) => x.brand === 'dmit'), true); assert.deepEqual((await get('q=zzzz%E6%B2%A1%E6%9C%89')).models, []);
+});
+
+test('维护者打开过的帖子，正文溢价存下来，列表直接显示；别人带来的正文不入库', async () => {
+  const t = '总价310出 VMR L2 年付45刀', id = 900101, list = () => call('/api/tag', { posts: [{ id, t }], share: false }, { ip: '7.7.7.7' }).then((r) => r.json.posts[id].cards[0].premium);
+  app.S.put({ id, title: t, ts: Date.now() }); assert.equal(await list(), null);
+  await call('/api/tag', { posts: [{ id, t, body: { residual: 5 } }] }, { ip: '8.8.8.8' }); assert.equal(await list(), null);
+  await call('/api/tag', { posts: [{ id, t, body: { residual: 106, premium: '坏', lines: ['x'] } }] }, { admin: true }); assert.equal(await list(), 204);
+  assert.deepEqual(JSON.parse(app.S.get('SELECT body FROM posts WHERE id=?', id).body), { residual: 106 });
+});
+
+test('RSS 正文原文入库，溢价当场算出；重导历史标题不会抹掉已出', () => {
+  const now = Date.now(); app.S.put({ id: 900102, title: '总价310出 VMR L2 年付45刀', ts: now, body: JSON.stringify({ raw: '配置2C2G剩余价值:106元溢价204元' }) });
+  assert.equal(app.S.get('SELECT premium FROM samples WHERE post=900102').premium, 204);
+  app.S.put({ id: 900103, title: '【已出】溢价130出 bero 12o', ts: now }); app.S.put({ id: 900103, title: '溢价130出 bero 12o', ts: now, src: 'corpus' }); assert.ok(app.S.get('SELECT sold_at FROM posts WHERE id=900103').sold_at > 0);
+});
+
+test('看到很老的帖子，日期记未知，不当成今天发的；撤回不算成交', () => {
+  app.S.sight(4492, '【已出】溢价50出 bero 12o', '1.1.1.1', true); assert.equal(app.S.get('SELECT ts FROM posts WHERE id=4492').ts, 0);
+  app.S.put({ id: 900104, title: '溢价130出 bero 12o', ts: Date.now() }); app.S.sight(900104, '溢价130出 bero 12o 不出了', '1.1.1.1', true);
+  assert.equal(app.S.get('SELECT sold_at FROM posts WHERE id=900104').sold_at, 0); assert.equal(app.S.get('SELECT count(*) n FROM samples WHERE post=900104').n, 0);
+});

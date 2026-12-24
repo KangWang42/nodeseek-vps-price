@@ -1,0 +1,10 @@
+[Unit]
+Description=Daily NodeSeek VPS price DB snapshot
+
+[Timer]
+OnCalendar=*-*-* 19:20:00
+RandomizedDelaySec=600
+Persistent=true
+
+[Install]
+WantedBy=timers.target

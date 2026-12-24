@@ -1,0 +1,133 @@
+型号词	分组	正则
+HK	地区	\bhk|香港|hong\s*kong
+JP	地区	\bjp|日本|东京|大阪|\btyo|tokyo|osaka|\bjapan
+SG	地区	\bsg|新加坡|\bsin\b|singapore
+TW	地区	\btw|台湾
+KR	地区	\bkr|韩国
+LAX	城市	\blax|洛杉矶|\bla\b|usla|los\s*angeles
+SJC	城市	\bsj|圣何塞|硅谷
+SEA	城市	西雅图|seattle
+DAL	城市	达拉斯|dallas
+CHI	城市	芝加哥|chicago
+HOU	城市	休斯顿|houston
+PHX	城市	凤凰城|phoenix
+SLC	城市	盐湖城|salt\s*lake
+NYC	城市	纽约|new\s*york|\bnyc
+NJ	城市	新泽西|new\s*jersey
+MCI	城市	堪萨斯|kansas
+IAD	城市	弗吉尼亚|华盛顿|ashburn|manassas|\bmnz\b
+MIA	城市	迈阿密|miami
+ATL	城市	亚特兰大|atlanta
+US	国家	\bus\b|美国|美西|美东
+DE	地区	德国|法兰克福|\bfra\b|\bde(?:9929)?\b|frankfurt|germany|纽伦堡|nuremberg
+UK	地区	英国|伦敦|\buk|london|(?<=[a-z]\s)gb\b
+FR	地区	法国|巴黎|paris
+NL	地区	荷兰|阿姆斯特丹|netherlands
+MY	地区	马来
+TR	地区	土耳其
+MO	地区	澳门|macau|\bmo\s*lite
+ES	地区	西班牙|spain
+AU	地区	澳大利亚|澳洲|悉尼|sydney
+CA	地区	加拿大|多伦多|toronto|\bbhs\b
+沪日	地区	沪日
+沪港	地区	沪港
+深港	地区	深港
+广港	地区	广港
+IPLC	线路	iplc
+IEPL	线路	iepl
+ATT	运营商	at&?t\b
+Verizon	运营商	verizon
+Frontier	系列	frontier
+COX	运营商	\bcox
+HiNet	运营商	hinet
+Seednet	系列	seednet
+HKT	线路	\bhkt
+软银	线路	软银|softbank|\bsb\b
+BIGLOBE	线路	biglobe
+KDDI	线路	kddi
+NTT	线路	\bntt
+GTT	线路	\bgtt
+家宽	家宽	家宽|家寬|双\s*isp|商宽|\bisp\b
+CN2	线路	cn2
+9929	线路	9929
+4837	线路	4837
+CMIN2	线路	cmin2
+仅V6	系列	ipv6\s*only|仅\s*(?:ip)?v6|\bv6\s*lxc
+独立V4	系列	独立\s*(?:ip)?v4
+NAT	系列	\bnat\b
+LIFT	系列	\blift|ppf\s*life
+GLIDE	系列	glide
+LITE	档位 系列	lite|hkl\b
+AN5	系列	\ban5
+AN4	系列	\ban4
+AS3	系列	\bas3
+T1	系列	\bt1\b|tier\s*1
+EB	系列	\beb\b
+Premium	档位 系列	premium|\bpre\b|laxpre
+Pro	档位 系列	\bpro\b
+Perf	档位	\bperf
+Core	档位	\bcore
+TRI	线路	\btri
+INTL	线路	\bintl
+WEE	档位	\bwee
+TINY	档位	\btiny
+Pocket	档位	\bpocket
+Mini	档位	mini(?!mo|box)
+Micro	档位	\bmicro
+Minimo	档位	\bminimo\d?
+Nano	档位	nano
+Basic	档位	\bba(?:si|is)c
+Std	档位	\bstd|standard
+Elite	档位	\belite
+Pulse		\bpulse
+大杯	档位	大杯
+中杯	档位	中杯
+小杯	档位	小杯
+边角料		边[角加]料
+创始		创始|(?:\s|\w)创(?:\W|$)
+翻倍	系列	翻倍|加倍
+1号线	档位	[1一]\s*号线
+2号线	档位	[2二]\s*号线
+3号线	档位	[3三]\s*号线
+华东	系列	华东
+华南	系列	华南
+希腊	地区	希腊
+999	限 po0	(?<!\d)999(?!\d|\s*出)
+1127	限 po0	(?<!\d)1127(?!\d|\s*出)
+1188	限 po0	(?<!\d)1188(?!\d|\s*出)
+1288	限 po0	(?<!\d)1288(?!\d|\s*出)
+1699	限 po0	(?<!\d)1699(?!\d|\s*出)
+1888	限 po0	(?<!\d)1888(?!\d|\s*出)
+49	限 wawo	(?<![\d.])49(?![\d.]|\s*出)
+59	限 wawo	(?<![\d.])59(?![\d.]|\s*出)
+69	限 wawo	(?<![\d.])69(?![\d.]|\s*出)
+79	限 wawo	(?<![\d.])79(?![\d.]|\s*出)
+G9.5	限 netcup 系列	g\s*9\.5
+G11	限 netcup 系列	g\s*11
+G12	限 netcup 系列	g\s*12(?!\.5)
+BF-A	限 datawave 系列	\bbf-?a\b
+HKBN	限 wawo 系列	hkbn
+HIGH01	限 jcloud	high\s*01
+TITAN	限 zoro	titan
+Storage	档位	storage
+KS-LE-1	限 ovh	\bks[\s-]*le[\s-]*1\b
+KS-LE-2	限 ovh	\bks[\s-]*le[\s-]*2\b
+KS-LE-3	限 ovh	\bks[\s-]*le[\s-]*3\b
+KS-LE-4	限 ovh	\bks[\s-]*le[\s-]*4\b
+KS-LE-5	限 ovh	\bks[\s-]*le[\s-]*5\b
+KS-LE-6	限 ovh	\bks[\s-]*le[\s-]*6\b
+KS-LE-A	限 ovh	\bks[\s-]*le[\s-]*a\b
+KS-LE-B	限 ovh	\bks[\s-]*le[\s-]*b\b
+KS-LE-C	限 ovh	\bks[\s-]*le[\s-]*c\b
+KS-LE-D	限 ovh	\bks[\s-]*le[\s-]*d\b
+KS-LE-E	限 ovh	\bks[\s-]*le[\s-]*e\b
+KS-LE-F	限 ovh	\bks[\s-]*le[\s-]*f\b
+KS-1	限 ovh	\bks[\s-]*1\b(?![\s-]*le)
+KS-2	限 ovh	\bks[\s-]*2\b(?![\s-]*le)
+KS-3	限 ovh	\bks[\s-]*3\b(?![\s-]*le)
+KS-4	限 ovh	\bks[\s-]*4\b(?![\s-]*le)
+KS-5	限 ovh	\bks[\s-]*5\b(?![\s-]*le)
+KS-6	限 ovh	\bks[\s-]*6\b(?![\s-]*le)
+KS-A	限 ovh	\bks[\s-]*a\b(?![\s-]*le)
+KS-B	限 ovh	\bks[\s-]*b\b(?![\s-]*le)
+KS-STOR	限 ovh	\bks[\s-]*stor
