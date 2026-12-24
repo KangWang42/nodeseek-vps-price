@@ -8,7 +8,7 @@ pqs	PQS	A	CNY		pqs*
 novix	诺联 Novix	A	CAD		诺联 novix*
 raksmart	RakSmart	B	USD		rak_smart* rasmart
 vmrack	VMRack	B	USD		vmrack* vmr
-shandun	闪盾	B	USD		闪盾 shan_dun*
+shandun	闪盾	B	USD		闪盾 shan_dun* shadnun
 orangevps	OrangeVPS	B	USD		orange_vps
 dartnode	DartNode	C	USD		dart_node rartnode*
 cloudcone	CloudCone	C	USD		cloud_cone
@@ -24,7 +24,7 @@ vpsnerds	VPSNerds		USD		vps_nerds
 vps-ps	V.PS		EUR		v.ps 小秘书 小蜜薯
 v6vps	V6VPS		USD		v6_vps
 zouter	Zouter		CNY		zouter
-ebs	EBSsystems		USD		ebs_systems ebs_system
+ebs	EBSsystems		USD		ebs_systems ebs_system ebs
 cstserver	CSTserver		USD		cst_server* cst
 hostdzire	HostDZire		USD		host_dzire hdz
 lazycat	懒猫云		CNY	是	懒猫 lazy_cat*
@@ -145,7 +145,7 @@ rarecloud	RareCloud		USD		rarecloud
 oracle	甲骨文		USD		甲骨文 龟壳
 cloudleadinno	CloudLeadinno		USD		cloudleadinno
 wuliao	56IDC 无聊云		CNY		56idc 无聊云
-nodemach	Nodemach		USD		nodemach
+nodemach	Nodemach		USD		nodemach nodematch
 isif	ISIF		EUR		isif
 niihost	NiiHost		USD		niihost nillhost
 stormhost	StormHost		USD		storm_host
@@ -161,7 +161,7 @@ gatewaysentry	GatewaySentry		USD		gatewaysentry
 renet	Renet		USD		renet
 miku	MikuNetwork		USD		miku_network
 moecloud	MoeCloud		CNY		moecloud
-moeyun	萌云		CNY		moe.yun 萌云
+moeyun	萌云		CNY		moe.yun moeyun 萌云
 smokyhosts	SmokyHosts		USD		smoky_hosts
 matrix	Matrix		USD		matrix
 gugu	咕咕云		CNY		咕咕云
@@ -205,3 +205,14 @@ unihost	UniHost		EUR		unihost
 hostodo	Hostodo		USD		hostodo
 firevps	FireVPS		USD		firevps
 joysol	JoySol		CNY		joysol
+vpshostingservice	VPSHostingService		USD		vpshostingservice
+gullo	Gullo		USD		gullo
+atmosnode	AtmosNode		USD		atmosnode
+carlhost	CarlHost		USD		carlhost
+realtoxmedia	RealtoxMedia		EUR		realtoxmedia
+kurun	Kurun		USD		kurun
+euserv	EUserv		EUR		euserv
+vircs	Vircs		USD		vircs
+ssnai	SSNAI		USD		ssnai
+bitsflow	BitsFlow		CNY		bitsflow
+flawlessnode	FlawlessNode		CNY		flawlessnode

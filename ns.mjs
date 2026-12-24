@@ -4,14 +4,17 @@
 //   node ns.mjs catalog          看机型目录缺什么、匹配准不准
 //   node ns.mjs merge <文件>     收下后端导出的、审核通过的纠错
 //   node ns.mjs check            验表格和判例，列出这次改动影响哪些标题
-//   node ns.mjs build            check 通过后生成词库、离线行情和安装包
+//   node ns.mjs build            check 通过后生成词库、离线行情、安装包和油猴脚本
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
+import crypto from 'node:crypto';
 import { seeds, extra, clock } from './server/seed.mjs';
+import { buildCrx } from './crx.mjs';
+import { userscript } from './userscript.mjs';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const at = (...p) => (p[0] === 'data' && process.env.NSP_DATA ? path.join(process.env.NSP_DATA, ...p.slice(1)) : path.join(ROOT, ...p)); // 测试用 NSP_DATA 换成临时表格
@@ -259,18 +262,41 @@ async function build() {
   fs.writeFileSync(at('extension', 'snapshot.js'), wrap('NSP_SNAPSHOT', '[样本, 机型, 周期(月), 求购, 已出, 总价, 剩余价值, 溢价, 折扣率, 剩余天数, 日期(天), 标题, 备注, 不计入]', `[\n${rows.map((r) => JSON.stringify(r)).join(',\n')}\n]`));
   console.log(`离线行情 ${rows.length} 条，其中成交 ${rows.filter((r) => r[4]).length} 笔`);
   pack();
+  // 维护者的工作区里有同步脚本时，升了版本号就自动推送；加 --local 只在本地生成。
+  const sync = path.resolve(ROOT, '..', 'ns_price_sync.mjs');
+  if (!process.argv.includes('--local') && fs.existsSync(sync)) execFileSync(process.execPath, [sync, '--auto'], { stdio: 'inherit' });
   return true;
 }
+function stampBuild() {
+  const dir = at('extension'), mf = JSON.parse(fs.readFileSync(path.join(dir, 'manifest.json'), 'utf8'));
+  const h = crypto.createHash('sha256');
+  const walk = (d, rel = '') => {
+    for (const e of fs.readdirSync(d, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
+      const p = path.join(d, e.name), r = rel ? `${rel}/${e.name}` : e.name;
+      if (e.isDirectory()) walk(p, r);
+      else if (r !== 'build.json') { h.update(r); h.update(fs.readFileSync(p)); }
+    }
+  };
+  walk(dir);
+  const info = { version: mf.version, build: h.digest('hex').slice(0, 12) };
+  fs.writeFileSync(path.join(dir, 'build.json'), JSON.stringify(info) + '\n');
+  return info;
+}
 function pack() {
-  const v = JSON.parse(fs.readFileSync(at('extension', 'manifest.json'), 'utf8')).version, out = at('dist', `ns-price-${v}.zip`);
+  const info = stampBuild(), v = info.version, out = at('dist', `ns-price-${v}.zip`);
   fs.mkdirSync(at('dist'), { recursive: true }); fs.rmSync(out, { force: true });
   const files = fs.readdirSync(at('extension'));
   if (process.platform === 'win32') execFileSync(path.join(process.env.SystemRoot, 'System32', 'tar.exe'), ['-a', '-cf', out, '-C', at('extension'), ...files]); else execFileSync('zip', ['-qr', out, ...files], { cwd: at('extension') });
-  console.log(`安装包 ${path.relative(ROOT, out)}，${Math.round(fs.statSync(out).size / 1024)} KB`);
+  console.log(`安装包 ${path.relative(ROOT, out)}，${Math.round(fs.statSync(out).size / 1024)} KB（build ${info.build}）`);
+  const us = userscript(ROOT); fs.writeFileSync(at('userscript', 'ns-price.user.js'), us);
+  console.log(`油猴脚本 userscript/ns-price.user.js，${Math.round(Buffer.byteLength(us) / 1024)} KB`);
+  const keyPath = process.env.NSP_KEY || path.resolve(ROOT, '..', '..', '.local-secrets', 'ns-price', 'extension.pem');
+  const crx = buildCrx(out, v, at('dist'), keyPath);
+  if (crx) console.log(`签名包 ${path.relative(ROOT, crx.crxPath)}，${Math.round(crx.size / 1024)} KB（ID ${crx.id}）`);
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const [cmd, arg] = process.argv.slice(2), run = { collect: () => collect(arg ? +arg : undefined), report, catalog: () => catalog(arg ? +arg : undefined), check: () => !!check(), merge: () => { if (!arg) throw new Error('写上要合并的文件'); merge(arg); }, build };
+  const [cmd, arg] = process.argv.slice(2), run = { collect: () => collect(arg ? +arg : undefined), report, catalog: () => catalog(arg ? +arg : undefined), check: () => !!check(), merge: () => { if (!arg) throw new Error('写上要合并的文件'); merge(arg); }, build, pack: () => { pack(); return true; } };
   if (!run[cmd]) { console.log(fs.readFileSync(fileURLToPath(import.meta.url), 'utf8').split('\n').slice(1, 7).map((l) => l.slice(3)).join('\n')); process.exitCode = 2; }
   else try { if ((await run[cmd]()) === false) process.exitCode = 1; } catch (e) { console.error(e.message); process.exitCode = 1; }
 }

@@ -38,7 +38,7 @@
     },
     // 所有网络请求都由后台发出。返回 { data } 或 { error }。
     async call(path, body) {
-      try { return (await chrome.runtime.sendMessage({ api: path, body })) || { error: '后台没有响应' }; } catch (e) { return { error: chrome.runtime?.id ? e.message : '扩展已更新，刷新页面后继续使用' }; }
+      try { return (await chrome.runtime.sendMessage({ api: path, body })) || { error: '后台没有响应' }; } catch (e) { return { error: chrome.runtime?.id ? e.message : '插件已自动更新，刷新页面后继续使用' }; }
     },
     // 随机编号，只用来保证一人一票，和账号无关。
     async who(d) { if (!d.who) { d.who = [...crypto.getRandomValues(new Uint8Array(12))].map((b) => b.toString(16).padStart(2, '0')).join(''); await chrome.storage.local.set({ who: d.who }); } return d.who; },

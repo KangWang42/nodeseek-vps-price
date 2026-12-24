@@ -233,3 +233,167 @@ test('低于剩余价值叫折价，高于才叫溢价，只有总价就写总�
   assert.equal(P('bero 49o - 299出'), null); assert.equal(P('溢价20-30出bero 49o') < 0, false);
   assert.equal(C.plus(0), '不加价'); assert.equal(C.plus(-20), '折价 -¥20'); assert.equal(C.plus(200), '溢价 +¥200');
 });
+
+test('没写“付”或用斜杠写的续费价照样识别，不再标续费未知', () => {
+  const b = C.parseBody('收华纳云246半年HK剩余价值收+20tg@AS_4134', NOW, true);
+  assert.equal(b.premium, 20);
+  const p = P('收华纳云 246半年HK', b), v = C.view(p, () => [], { id: '1151993' });
+  assert.deepEqual(p.renew, { amount: 246, cur: 'CNY', months: 6 });
+  assert.equal(p.months, 6);
+  assert.equal(v.tag.renew.name, '续费');
+  assert.equal(v.tag.renew.show, '¥246/半年');
+  assert.equal(v.tag.show, '+¥20');
+  assert.deepEqual(P('【出】剩余价值出Kuroit 21英镑3年').renew, { amount: 21, cur: 'GBP', months: 36 });
+  assert.deepEqual(P('【出机】 RakSmart cn2 3.99/月').renew, { amount: 3.99, cur: 'USD', months: 1 });
+  assert.deepEqual(P('溢价400出华纳云 香港轻量 236/年').renew, { amount: 236, cur: 'CNY', months: 12 });
+  assert.deepEqual(P('+50 收HHost US 39🔪年').renew, { amount: 39, cur: 'USD', months: 12 });
+  assert.deepEqual(P('出 VMISS HK-STD 10.8CAD月').renew, { amount: 10.8, cur: 'CAD', months: 1 });
+});
+
+test('VPS.ss 剩余价值模板：实付卖家、卖家折价和带点续费均正确识别', () => {
+  const raw = '【VPS 剩余价值详情】\n续费金额: 6.00 USD · 月付\n汇率: 1 USD = 6.707 CNY\n交易日期: 2026-12-24\n到期日期: 2027-01-23\n剩余天数: 30 天 / 30 天 (100.0%)\n剩余价值: ¥ 40.24 ≈ 6.00 USD\n实付卖家: ¥ 40.00\n卖家折价: -¥ 0.24\n买家总支出: ¥ 40.00\n综合日均: ¥1.333 / 天\n── by VPS.ss';
+  for (const flat of [false, true]) {
+    const b = C.parseBody(flat ? raw.replace(/\n/g, '') : raw, NOW, flat);
+    assert.deepEqual(b.renew, { amount: 6, cur: 'USD', months: 1 }, `flat=${flat}`);
+    assert.deepEqual(b.total, { amount: 40, cur: 'CNY' }, `flat=${flat}`);
+    assert.equal(b.residual, 40.24, `flat=${flat}`);
+    assert.equal(b.premium, -0.24, `flat=${flat}`);
+    const p = P('【出】PPFlight LIFT S3 6$款', b);
+    assert.equal(p.price, 40);
+    assert.equal(p.premium, -0.24);
+  }
+});
+
+test('LowEndRack 3.99/5.99/7.99 大盘鸡拆成三款并自动带出月付续费周期', () => {
+  const p = P('【收】lowendrack 3.99 5.99 7.99 大盘鸡 带价来'), v = C.view(p, () => [], { id: '1' });
+  assert.equal(p.relation, 'or');
+  assert.deepEqual(p.items.map((i) => [i.model.id, i.months]), [['lowendrack-storage-399', 1], ['lowendrack-storage-599', 1], ['lowendrack-storage-799', 1]]);
+  assert.deepEqual(v.tag.items.map((x) => x.ref), ['续费 $3.99/月', '续费 $5.99/月', '续费 $7.99/月']);
+});
+
+test('两位年份到期日（如 27.10.26到期）能算出剩余价值和溢价，不误认 IP', () => {
+  const p = P('［已出］800出bero 89o 27.10.26到期');
+  assert.equal(p.expiry, '2027-10-26');
+  assert.ok(p.days > 250 && p.residual > 500 && p.premium > 150 && p.premium < 300);
+  assert.equal(P('出搬瓦工 27年1月17到期').expiry, '2027-01-17');
+  assert.equal(P('出小鸡 192.27.10.26 到期未定').expiry, null);
+});
+
+test('无溢价参考时回退到总价参考，并支持 1-2 条挂牌/求购参考，不下贵贱结论且不混跨周期总价', () => {
+  const mk = (list) => list.map(([price, o], k) => ({ id: `${k}#0`, post: String(k + 1), model: 'vpstaxi-jp-mini', months: 12, side: 'sell', sold: true, premium: null, ratio: null, price, ts: NOW - k * 864e5, title: `t${k}`, ...o }));
+  // 1) 同周期 5 笔总价成交：显示成交总价中位，绝不下贵贱结论
+  const deals = mk([[170, {}], [180, {}], [185, {}], [190, {}], [200, {}]]);
+  const v = C.view(P('总价210出一个TAXI JP 10刀年付'), () => deals, { id: '999' });
+  assert.equal(v.cards[0].sure, false);
+  assert.equal(v.cards[0].tone, 'plain');
+  assert.equal(v.tag.mid.key, 'price');
+  assert.equal(v.tag.mid.pool, 'deal');
+  assert.equal(v.tag.mid.median, 185);
+  assert.match(C.midName(v.tag.mid), /成交总价中位/);
+  assert.match(C.refs(v.tag.mid)[0][0], /成交总价/);
+  assert.match(v.cards[0].reason, /含剩余价值/);
+
+  // 2) 有 1-2 笔真实总价成交 vs 1 条未成交溢价挂牌：优先真实总价成交
+  const mix = [row(50, { sold: false }), ...mk([[180, {}], [200, {}]])];
+  const vm = C.judge(P('总价210出一个TAXI JP 10刀年付').items[0], mix);
+  assert.equal(vm.mid.key, 'price');
+  assert.equal(vm.mid.pool, 'deal');
+  assert.equal(C.midName(vm.mid), '成交过总价');
+  assert.equal(C.midValue(vm.mid), '¥180 和 ¥200');
+
+  // 3) 无成交但有 1-2 条挂牌：展示“挂牌过”/“挂牌过总价”并注明不代表能成交
+  const ask1 = C.judge(P('溢价100出 bero 12o').items[0], [row(80, { sold: false })]);
+  assert.equal(ask1.mid.pool, 'ask');
+  assert.equal(C.midName(ask1.mid), '挂牌过');
+  assert.equal(C.refs(ask1.mid)[0][0], '挂牌过');
+  assert.match(ask1.reason, /不代表能成交/);
+
+  const askPrice1 = C.judge(P('总价210出一个TAXI JP 10刀年付').items[0], mk([[190, { sold: false }]]));
+  assert.equal(askPrice1.mid.key, 'price');
+  assert.equal(askPrice1.mid.pool, 'ask');
+  assert.equal(C.midName(askPrice1.mid), '挂牌过总价');
+  assert.match(askPrice1.reason, /不代表能成交/);
+
+  // 4) 不同付款周期的总价不混算（月付帖子不拿年付总价当参考）
+  const monthlyItem = P('总价30出 VMISS LAX TRI.Basic 月付').items[0];
+  const yearlyDeals = mk([[170, { months: 12 }], [180, { months: 12 }], [190, { months: 12 }]]);
+  assert.equal(C.judge(monthlyItem, [], C.MIN, yearlyDeals).mid, null);
+});
+
+test('KFCHost JP T1 4.31刀与酷网云五折 C/D 归入统一目录机型并带出月付续费', () => {
+  for (const t of ['【出】20出 KFCHost JP T1 4.31刀 2500G流量 500Mbps口 ns邮箱push', '【20出】ns原邮出PO0对端KFCHOST Tier1 2C1G 500M@2500G，月付4.31刀，今天刚抽的']) {
+    const p = P(t);
+    assert.equal(p.items[0].model.id, 'kfc-jp-t1-431', t);
+    assert.equal(p.items[0].months, 1, t);
+    assert.equal(C.view(p, () => []).tag.renew.show, '$4.31/月', t);
+  }
+  for (const t of ['90出酷网云五折C', '【总价90出】酷网云 HK.EN1.C 五折款 月付 3.5刀']) {
+    const p = P(t);
+    assert.equal(p.items[0].model.id, 'kuwang-en1-c-5', t);
+    assert.equal(p.items[0].months, 1, t);
+    assert.equal(C.view(p, () => []).tag.renew.show, '$3.5/月', t);
+  }
+  assert.equal(P('溢价150收酷网云5折D').items[0].model.id, 'kuwang-en1-d-5');
+});
+
+test('商家名紧贴数字（如 V6VPS4.8年付）正常识别续费价和机型，4.79刀不误归 4.8 款', () => {
+  const p = P('【85出】V6VPS4.8年付，包PUSH');
+  assert.equal(p.items[0].model.id, 'v6vps-mini-48');
+  assert.equal(p.items[0].months, 12);
+  assert.deepEqual(p.items[0].renew, { amount: 4.8, cur: 'USD', months: 12 });
+  assert.equal(p.items[0].price, 85);
+  assert.equal(P('130出 v6vps hk 4.79刀').items[0].model.id, 'v6vps-hk-v4');
+  assert.equal(P('120出包PUSH V6VPS hk 8折款的4.79月').items[0].model.id, 'v6vps-hk-v4');
+  assert.deepEqual(P('出v6vps优化0.6刀和4.79刀').items.map((i) => i.model.id), ['v6vps-mini-60', 'v6vps-hk-v4']);
+});
+
+test('成类解析修复：词缀粘数字、每月/斜杠/欧式逗号续费、+溢价接年付、剩余价值变体、上游与转售不误拆', () => {
+  assert.deepEqual(P('35出Akile HKL9.9月付').items[0].renew, { amount: 9.9, cur: 'CNY', months: 1 });
+  assert.deepEqual(P('出个懒猫绿绿的日本kddi家宽，五折每月7.5r').items[0].renew, { amount: 7.5, cur: 'CNY', months: 1 });
+  assert.deepEqual(P('15出 wap.ac US VPS Netflix解锁 每月2🔪').items[0].renew, { amount: 2, cur: 'USD', months: 1 });
+  assert.equal(P('[收】 isvoro uspro 每月20以内的').items[0].renew, null);
+  assert.deepEqual(P('(出)+50出Newnb/nobrand 沪港300GIB款,带CM前置,23/m,220.8/y').items[0].renew, { amount: 23, cur: 'CNY', months: 1 });
+  assert.deepEqual(P('想出一个 VPS 2000 ARM G11 MNZ 续费 9,67 € 一个月').items[0].renew, { amount: 9.67, cur: 'EUR', months: 1 });
+  assert.equal(P('出 netcup 德国纽伦堡 RS 1000 G12 Pro 硬盘翻倍 剩余价值+500 年付 10.35EUR/月').items[0].premium, 500);
+  assert.equal(P('【剩余价值20￥出】Taipei101 SklineJP 3.2$/月').items[0].price, 20);
+  assert.equal(P('[已出] 剩余价值 VMRACK L2.VPS.1C1G.Base 年付 26刀').items[0].premium, 0);
+  assert.equal(P('【收】原价原油收个面包云breadcloud US 12刀/年').items[0].premium, 0);
+  assert.equal(P('剩余价值折价出 Bestvm 德国Pro 9929 预售287年付').items[0].premium, null);
+  assert.equal(P('【出】15出大大怪shlii狗妈奶爸HK-Nano').items.length, 1);
+  assert.equal(P('【出】15出大大怪shlii狗妈奶爸HK-Nano').items[0].price, 15);
+  assert.deepEqual(P('【出】收到bero了，溢价50出月付4刀 bagevm jps').items.map((i) => i.brand), ['bage']);
+  assert.deepEqual(P('剩余价值378出zgo 58刀年付 上游是netlab').items.map((i) => i.brand), ['zgo']);
+  assert.deepEqual(P('45出懒猫DE9929月付4.5 小杯700g5折').items[0].renew, { amount: 4.5, cur: 'CNY', months: 1 });
+  assert.equal(P('【出】一口价222元（剩余价值的8.9折） 出 年付Ciallo DE 9929。折合每月19元').items[0].renew, null);
+});
+
+test('无币种裸整数套餐价与档位号统一识别（mk广港268、boil 297、白丝299、datawave 108 等），不误吃售价/流量', () => {
+  const m = (t) => P(t).items[0].model;
+  assert.equal(m('（已出）总价1500出mk广港268').id, 'mkcloud-gzhk-268');
+  assert.equal(m('【包 Push 出】 MK 沪日IX 6T G口 474').id, 'a:mkcloud:沪日|¥474');
+  assert.equal(m('（已出）总价1500出mk广港268').vague, false);
+  assert.equal(m('【出】降价+850出Boil 297 600M').id, 'boil-hkt-297');
+  assert.equal(m('收一个白丝4837，299那款').id, 'cloudsilk-4837');
+  assert.equal(m('【收】128收 Datawave JP BF-A 1T 108').id, 'datawave-jp-std');
+  assert.equal(m('【出】原油出 resiUX 128 预售').id, 'resiux-chi');
+  assert.equal(m('【出】剩余➕100出resiux 118 现货').id, 'resiux-tx');
+  assert.equal(m('+100收 akko 英国299').id, 'akko-uk-299');
+  assert.equal(m('【出】总价 ¥140.00 · 溢价 ¥39.99 · Datawave · TW Standard BF-A · 1C · 0.5G · 10G · 2000M · 1T').id, 'datawave-tw-std');
+  assert.equal(m('150总价收TAXI LA ISP').id, 'a:vpstaxi:LAX|家宽');
+});
+
+test('2.8.0 样本库扩充：新商家、补全续费与热门机型正确归类', () => {
+  const one = (t) => { const p = P(t); return [p.items[0]?.model?.id, C.view(p, () => []).tag?.renew?.show || '']; };
+  assert.deepEqual(one('（已出）总价1500出mk广港268'), ['mkcloud-gzhk-268', '¥268/月']);
+  assert.deepEqual(one('总价 200 出 DDPS JP 日本原生IP CDN77 年付 4335'), ['ddps-jp-4335', 'J¥4335/年']);
+  assert.deepEqual(one('+100收Hostdzire SG 7o年付'), ['hostdzire-sg-7', '€7/年']);
+  assert.deepEqual(one('【收】55r收vpshostingservice LA 年付$7款'), ['vpshostingservice-la-7', '$7/年']);
+  assert.deepEqual(one('[出] +30 SSNAI cloud 家宽 1 号线-plus 月付 18.99 USD'), ['ssnai-us-plus', '$18.99/月']);
+  assert.deepEqual(one('微溢价收个DMIT-LAX.AS3.EB.TINY'), ['dmit-lax-eb-tiny', '$10.9/月']);
+  assert.deepEqual(one('【收】溢价300收 DMIT TYO.AS3.T1.WEE'), ['dmit-tyo-wee', '$36.9/年']);
+  assert.deepEqual(one('溢价300出Dmit的日本Pro 21.9刀款'), ['dmit-tyo-tiny', '$21.9/月']);
+  assert.deepEqual(one('+10 收个bero4.9'), ['bero-2c8g-xmas', '€36.75/年']);
+  assert.deepEqual(one('【收】+300收EBS 4.99刀/月 美家宽'), ['ebs-verizon', '$4.99/月']);
+  assert.deepEqual(one('溢价2500+剩余价值收个改邮搬瓦工667有人出吗'), ['bwg-the-plan-v2', '$119/年']);
+  assert.deepEqual(one('【已出】Radonet Softbank Shared Package 45刀半年款 PUSH出'), ['radonet-jp-sb-45', '$45/半年']);
+});

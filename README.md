@@ -2,7 +2,7 @@
 
 <h1 align="center">NodeSeek VPS 价签</h1>
 
-<p align="center">给 NodeSeek 交易帖标上行情：<b>成交价、挂牌价、求购价分开算</b>，一帖几台就分几块。<br>没有成交就写续费原价。认得论坛黑话和错别字，认错了点一下就能改。适用于 Edge 和 Chrome。</p>
+<p align="center">给 NodeSeek 交易帖标上行情：<b>成交价、挂牌价、求购价分开算</b>，一帖几台就分几块。<br>没有成交就写续费原价。认得论坛黑话和错别字，认错了点一下就能改。有 Edge / Chrome 扩展和油猴脚本两种装法。</p>
 
 ![列表里的价签](docs/list.png)
 
@@ -11,6 +11,17 @@
 截图里的标题取自真实交易帖或据此改写，发帖人已隐去。
 
 ## 安装
+
+扩展和油猴脚本功能相同，**二选一，不要同时装**。
+
+### 油猴脚本
+
+1. 装好 [Tampermonkey](https://www.tampermonkey.net/)。Edge 和 Chrome 还要在扩展详情页打开“允许用户脚本”，没有这一项就打开“开发人员模式”。
+2. 打开 [ns-price.user.js](../../raw/main/userscript/ns-price.user.js)，点“安装”，再刷新 NodeSeek。
+
+机型库和设置在当前页里打开，按 `Esc` 返回；也可以从油猴图标的菜单进入。纠错存在油猴里，和扩展不互通，换装时用设置里的“导出”“导入”搬过去。
+
+### 浏览器扩展
 
 1. 在 [Releases](../../releases) 下载 `ns-price-版本号.zip`，解压到一个固定的文件夹。
 2. Edge 打开 `edge://extensions`，Chrome 打开 `chrome://extensions`，开启“开发人员模式”。
@@ -168,11 +179,21 @@ node ns.mjs collect 13000    # 采集历史标题（公开的 RSS 转发频道�
 node ns.mjs report           # 看缺什么：新商家、新外号、认不出的型号
 node ns.mjs catalog          # 看机型目录：没收录的写法、认错的比例
 node ns.mjs check            # 验表格和判例，列出这次改动影响了哪些标题
-node ns.mjs build            # 通过后生成词库、离线行情和安装包
+node ns.mjs build            # 通过后生成词库、离线行情、安装包和油猴脚本
 node --test test/*.test.mjs  # 识别、统计和接口测试
 ```
 
 审核过的纠错要写回表格，下个版本才会带上：在服务器运行 `node server/server.mjs export > 纠错.json`，拿回来运行 `node ns.mjs merge 纠错.json`。
+
+### 发布油猴脚本
+
+`userscript/ns-price.user.js` 随仓库提交，Greasy Fork 从 main 分支的这个文件同步。
+
+1. 改完源文件，在 `extension/manifest.json` 里升版本号，运行 `node ns.mjs build`。版本号不变，用户的油猴不会更新。
+2. 提交并推送到 main。设了 Webhook 时，Greasy Fork 随推送更新；没设时由它定期检查。
+3. 只在 GitHub 改，不要在 Greasy Fork 网页上改代码，下次同步会覆盖。
+
+生成的文件不压缩，不能超过 2 MB，这是 Greasy Fork 的规定，超出时 build 会报错。
 
 ## 自己部署后端
 
@@ -204,8 +225,12 @@ extension/
   content.js        页面上的价签和面板；站点改版先看 readRow 和 readPost
   scan.js           维护者用的慢速翻页
   offline.js        连不上服务器时的后备
+  api.js            访问服务器，扩展后台和油猴版共用
   manage.*          机型库、商家榜、纠错、审核、设置
   dict.js snapshot.js  由 build 生成，不要手改
+userscript/
+  shim.js           油猴版的适配层，用油猴接口代替 chrome.*
+  ns-price.user.js  由 build 从 extension/ 拼成，不要手改
 server/
   server.mjs        接口、限流、审核
   db.mjs            表结构、入库、内存索引

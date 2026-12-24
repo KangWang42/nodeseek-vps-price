@@ -4,9 +4,12 @@
 没写商家	vps-ps	\bsg\s*369|369(?:\.5)?\s*o\s*sg	
 转售	lazycat	gomami	狗妈
 转售	nobrand	kfc	KFC
+转售	shlii	gomami	狗妈
+转售	shlii	neburst	奶爸
 没写商家	bwg	special\s*\d+g\s*kvm\s*promo	
 没写商家	vps-ps	\bvps[\s.]*(?:jp|sg)[\s.]*(?:gen\d|perf)	
 没写商家	netcup	\bvps\s*(?:piko|\d{3,4})\b.*(?:\bg1\d|纽伦堡)	
 没写商家	netcup	\brs\s*\d{4}\b	
 没写商家	wawo	\bhk-kvm-ipv6	
 没写商家	ovh	\bks[\s-]*(?:le|stor)\b	
+没写商家	vps-ps	tokyo\s*epyc\s*friendship\s*gen\s*2	

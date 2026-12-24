@@ -9,7 +9,7 @@ dmit-lax-malibu	dmit	DMIT LAX Pro.MALIBU	(?:pro[\s._-]*)?(?:malibu|迈锐宝)			
 dmit-lax-an4-pro-tiny	dmit	DMIT LAX.AN4.Pro.TINY	an4[\s._-]*(?:pro[\s._-]*)?tiny|(?:pro[\s._-]*)?tiny(?=[^,，/、+|;；]*?88\.88?)				洛杉矶 AN4			
 dmit-lax-an5-pro-tiny	dmit	DMIT LAX.AN5.Pro.TINY	an5[\s._-]*(?:pro[\s._-]*)?tiny				洛杉矶 AN5			
 dmit-hkg-tiny	dmit	DMIT HKG TINY	(?:hkg?|香港)[^,，/、+|;；]*?tiny|tiny[^,，/、+|;；]*?(?:hkg?|香港)				香港			
-dmit-tyo-tiny	dmit	DMIT TYO TINY	(?:tyo|jp|日本|东京)[^,，/、+|;；]*?tiny|tiny[^,，/、+|;；]*?(?:tyo|jp|日本|东京)				东京			
+dmit-tyo-tiny	dmit	DMIT TYO TINY	(?:tyo|jp|日本|东京)[^,，/、+|;；]*?tiny|tiny[^,，/、+|;；]*?(?:tyo|jp|日本|东京)	价 JP ?Pro			东京			
 dmit-lax-eb-tiny	dmit	DMIT LAX.AS3.EB.TINY	eb[\s._-]*tiny				洛杉矶 EB			
 dmit-lax-pro-tiny	dmit	DMIT LAX.AS3.Pro.TINY	(?:as3[\s._-]*)?(?:pro[\s._-]*)?tiny			1C2G / 20GB / 1TB 流量	洛杉矶 Premium		年付和月付分开统计。	DMIT LAX Pro.TINY 年付;DMIT LAX Pro.TINY 月付
 dmit-lax-eb-pocket	dmit	DMIT LAX.AS3.EB.POCKET	eb[\s._-]*pocket				洛杉矶 EB			
@@ -75,7 +75,7 @@ bestvm-hk-bgp	bestvm	BestVM HK BGP-Lite-1T	(?:hkg?|香港)[^,，/、+|;；]*?bgp
 bestvm-sg-bgp	bestvm	BestVM SG BGP-Lite-1T	(?:sg|新加坡)[^,，/、+|;；]*?bgp|bgp[^,，/、+|;；]*?(?:sg|新加坡)			1TB 流量	新加坡 BGP			BestVM SG BGP-Lite-1T
 bestvm-jp-bgp	bestvm	BestVM JP BGP-1T	(?:tyo|jp|日本|东京)[^,，/、+|;；]*?bgp|bgp[^,，/、+|;；]*?(?:tyo|jp|日本|东京)			1TB 流量	日本 BGP			BestVM JP BGP-1T 五折14.75元/月
 lazycat-pavlov-big	lazycat	懒猫云 Pavlov 大杯 免费档	pavlov[^,，/]*?(?:大杯|免费|840g)|(?:大杯|免费)[^,，/]*?pavlov			840G	美西家宽			懒猫 Pavlov大杯 免费档
-lazycat-pavlov-nano	lazycat	懒猫云 Pavlov 小杯	pavlov[^,，/]*?(?:小杯|nano|200g)|(?:小杯|nano)[^,，/]*?pavlov			200G	美西家宽			懒猫 Pavlov小杯/Nano
+lazycat-pavlov-nano	lazycat	懒猫云 Pavlov 小杯	pavlov[^,，/]*?(?:小杯|nano|200g)|(?:小杯|nano)[^,，/]*?pavlov	US ?家宽 ?Nano	biglobe|kddi|hkt|hinet	200G	美西家宽			懒猫 Pavlov小杯/Nano
 lazycat-global	lazycat	懒猫云 Global 全球家宽	global|全球家宽				全球家宽		Mini、Basic、大杯等档位要看原帖。	懒猫 Global全球家宽
 lazycat-hkg3	lazycat	懒猫云 香港 HKG3	hkg3				香港			懒猫 香港HKG3
 lazycat-kt	lazycat	懒猫云 韩国 KT 家宽	\bkt\b|韩国[^,，/]*?家宽				韩国 KT			懒猫 韩国KT家宽
@@ -128,12 +128,12 @@ bero-79	bero	Bero 79欧	(?:4c\s*16g[^/、+|]*?)?(?:(?:€\s*)?(?<![\d.])79(?![\d
 bero-89	bero	Bero 89欧	(?:4c\s*16g[^/、+|]*?)?(?:(?:€\s*)?(?<![\d.])89(?![\d.])(?:\s*(?:o(?![a-z0-9])|€|欧元?|eur))|€\s*89(?![\d.]))(?:[^/、+|]*?4c\s*16g)?				德国			
 bero-99	bero	Bero 99欧	(?:€\s*)?(?<![\d.])99(?![\d.])(?:\s*(?:o(?![a-z0-9])|€|欧元?|eur))|€\s*99(?![\d.])|6c\s*24g			6C24G	德国			Bero/99o-6C24G
 bero-129	bero	Bero 129欧	(?:€\s*)?(?<![\d.])129(?![\d.])(?:\s*(?:o(?![a-z0-9])|€|欧元?|eur))|€\s*129(?![\d.])|(?<![\d.])12\.9\s*(?:o(?![a-z0-9])|€|欧元?|eur)|8c\s*/?\s*32g			8C32G	德国			Bero/129o
-bero-2c8g-xmas	bero	Bero 圣诞 2C8G 9950X 4.9欧	(?:2c\s*8g[^,，/、+|;；]*?)?(?:(?:€\s*)?(?<![\d.])4\.9(?![\d.])(?:\s*(?:o(?![a-z0-9])|€|欧元?|eur))|€\s*4\.9(?![\d.]))(?:[^,，/、+|;；]*?2c\s*8g)?|36\.75\s*(?:o(?![a-z0-9])|€|欧元?|eur)|2[ch]\s*8g		(?<![\d.])49(?![\d.])\s*(?:o(?![a-z0-9])|€|欧|eur)	2C8G / 9950X	德国	特价		Bero/2C8G圣诞4.9o
+bero-2c8g-xmas	bero	Bero 圣诞 2C8G 9950X 4.9欧	(?:2c\s*8g[^,，/、+|;；]*?)?(?:(?:€\s*)?(?<![\d.])4\.9(?![\d.])(?:\s*(?:o(?![a-z0-9])|€|欧元?|eur|款))?|€\s*4\.9(?![\d.]))(?:[^,，/、+|;；]*?2c\s*8g)?|36\.75\s*(?:o(?![a-z0-9])|€|欧元?|eur)|2[ch]\s*8g		(?<![\d.])49(?![\d.])\s*(?:o(?![a-z0-9])|€|欧|eur)	2C8G / 9950X	德国	特价		Bero/2C8G圣诞4.9o
 bero-4c16g-xmas	bero	Bero 圣诞 4C16G 9.9欧	(?:4c\s*16g[^,，/、+|;；]*?)?(?:(?:€\s*)?(?<![\d.])9\.9(?![\d.])(?:\s*(?:o(?![a-z0-9])|€|欧元?|eur))|€\s*9\.9(?![\d.]))(?:[^,，/、+|;；]*?4c\s*16g)?|4[ch]\s*16g			4C16G	德国	特价		Bero/9.9o圣诞4C16G
 bero-4c12g-98	bero	Bero 4C12G 98欧两年	4c\s*12g|(?:€\s*)?(?<![\d.])98(?![\d.])(?:\s*(?:o(?![a-z0-9])|€|欧元?|eur))|€\s*98(?![\d.])			4C12G	德国			
 v6vps-mini-60	v6vps	V6VPS HK Mini-V6 0.6刀		Mini ?HK ?仅V6					HKCloudX Mini-V6 迁移过来的就是这款。	
 v6vps-mini-48	v6vps	V6VPS HK Mini-V6 0.48刀（八折）		?HK ?Mini ?仅V6					和 0.6 刀款是同一台机器，续费打八折。	
-v6vps-hk-v4	v6vps	V6VPS HK 独立V4 4.79刀		价 ?HK 独立V4 ?CN2 ?9929 ?CMIN2						
+v6vps-hk-v4	v6vps	V6VPS HK 独立V4 4.79刀		价 ?HK ?独立V4 ?CN2 ?9929 ?CMIN2						
 v6vps-hk-v4-599	v6vps	V6VPS HK 独立V4 5.99刀		?HK ?独立V4 ?1C1G						
 v6vps-nano	v6vps	V6VPS HK Nano 1.6刀		?HK Nano						
 hkcloudx-mini	hkcloudx	HKCloudX HK Mini-V6		?HK Mini ?仅V6		1000GB 流量			已迁移到 V6VPS。	
@@ -144,9 +144,9 @@ dartnode-4c8g-2499	dartnode	DartNode 4C8G 24.99刀		?HOU ?US ?Premium		4C8G
 dartnode-4c8g-1999	dartnode	DartNode 4C8G 19.99刀		?US ?Premium		4C8G				
 dartnode-4c8g-2999	dartnode	DartNode LAX 4C8G 29.99刀		?LAX		4C8G				
 dartnode-2c4g-1399	dartnode	DartNode 2C4G 13.99刀		?LAX ?US ?HOU		2C4G				
-dartnode-2c4g-19	dartnode	DartNode 2C4G 19刀		?LAX ?US ?HOU		2C4G				
+dartnode-2c4g-19	dartnode	DartNode 2C4G 19刀		?LAX ?US ?HOU ?IAD		2C4G				
 dartnode-2c4g-29	dartnode	DartNode 2C4G 29刀				2C4G				
-dartnode-2c4g-35	dartnode	DartNode 2C4G 35刀		?LAX ?US		2C4G				
+dartnode-2c4g-35	dartnode	DartNode 2C4G 35刀		?LAX ?US ?HOU ?MCI		2C4G				
 dartnode-1c1g-7	dartnode	DartNode 1C1G 7刀		?LAX		1C1G				
 dartnode-49	dartnode	DartNode 6C16G 49刀		?US ?HOU		6C16G				
 dartnode-69	dartnode	DartNode 69刀								
@@ -207,6 +207,9 @@ vmiss-hk-intl-basic	vmiss	VMISS HK INTL.Basic		INTL Basic ?HK
 resiux-tx	resiux	Resiux ATT 家宽 1/2号线（得州）		1号线/2号线 ?ATT ?US						
 resiux-chi	resiux	Resiux ATT 家宽 3号线（芝加哥）		3号线 ?ATT ?CHI ?US		2C2G / 200Mbps				
 lowendrack-att	lowendrack	LowEndRack ATT 家宽 9.9刀		价 ATT ?1C2G						
+lowendrack-storage-399	lowendrack	LowEndRack 大盘鸡 3.99刀		价 ?Storage ?ATT ?US		1C2G / 2TB / 1Gbps 不限	休斯顿		
+lowendrack-storage-599	lowendrack	LowEndRack 大盘鸡 5.99刀		价 ?Storage ?ATT ?US		2C4G / 3TB / 1Gbps 不限	休斯顿		
+lowendrack-storage-799	lowendrack	LowEndRack 大盘鸡 7.99刀		价 ?Storage ?ATT ?US		3C6G / 4TB / 1Gbps 不限	休斯顿		
 cloudnium-lax-79	cloudnium	Cloudnium LAX 0.79刀		价 LAX		2C2G				
 cloudnium-sea-79	cloudnium	Cloudnium SEA 0.79刀		价 SEA		2C2G				
 cloudnium-dal-79	cloudnium	Cloudnium DAL 0.79刀		价 DAL		2C2G				
@@ -324,3 +327,49 @@ ovh-ks-a	ovh	OVH KS-A		KS-A ?CA ?DE ?FR ?UK ?US
 ovh-ks-2	ovh	OVH KS-2		KS-2 ?CA ?DE ?FR ?UK ?US		32GB 起				
 ovh-ks-3	ovh	OVH KS-3		KS-3 ?CA ?DE ?FR ?UK ?SG						
 ovh-ks-5	ovh	OVH KS-5		KS-5 ?CA ?DE ?FR ?UK ?SG						
+kfc-jp-t1-431	kfc	KFCHost JP T1 4.31刀		价 ?JP ?T1		2C1G / 2500GB / 500Mbps	日本 T1			
+kuwang-en1-c-5	kuwang	酷网云 HK.EN1.C 五折	(?:(?:五|5)\s*折[\s._-]*c|en1[\s._-]*c[^,，/、+|;；]*?(?:五|5)\s*折|(?:五|5)\s*折[^,，/、+|;；]*?en1[\s._-]*c)(?![a-z0-9])				香港			
+kuwang-en1-d-5	kuwang	酷网云 HK.EN1.D 五折	(?:(?:五|5)\s*折[\s._-]*d|en1[\s._-]*d[^,，/、+|;；]*?(?:五|5)\s*折|(?:五|5)\s*折[^,，/、+|;；]*?en1[\s._-]*d)(?![a-z0-9])				香港			
+bero-10	bero	Bero 老10欧 仅V6	(?:€\s*)?(?<![\d.])10(?![\d.])(?:\s*(?:o(?![a-z0-9])|€|欧元?|eur))|€\s*10(?![\d.])			2C4G / 50GB	德国			
+qqpw-35	qqpw	QQ.PW 美国 VDS 35刀		价 ?US ?家宽						
+akko-uk-299	akko	AkkoCloud UK 299元		价 UK ?CN2						
+ganbei-148	ganbei	干杯 ATT 148元特价款		价 ?ATT ?Pro ?US ?家宽						
+ganbei-138	ganbei	干杯 3号线 138元		价 ?3号线 ?ATT ?US ?家宽						
+ddps-jp-4335	ddps	DDPS JP CDN77 4335日元	(?<![\d.])4335(?![\d.])			1C1G / 20GB NVMe / 10Gbps	日本原生 IP CDN77			
+vps-ps-sg-perf-266	vps-ps	V.PS SG Performance 266欧		价 ?SG ?Perf						
+radonet-jp-sb-45	radonet	Radonet JP 软银 NAT 45刀半年		价 ?JP ?软银 ?NAT ?家宽						
+isvoro-jp-mini-399	isvoro	Isvoro JP Mini 39.9元		价 JP ?Mini						
+isvoro-hk-cn2-15	isvoro	Isvoro HK CN2 15元		价 HK ?CN2 ?Core ?Mini						
+zoro-sg-1388	zoro	ZoroCloud SG SPTel 1388盲盒	(?<![\d.])1388(?![\d.])				新加坡 SPTel			
+dedirock-675	dedirock	DediRock LAX 6.75刀		价 ?LAX ?US		1C2G				
+cstserver-hk-99	cstserver	CSTServer HK 9.9刀		价 HK						
+naranja-nl-20	naranja	Naranja NL 20欧		价 ?NL		2C4G				
+cloudleadinno-us-4	cloudleadinno	CloudLeadinno US 家宽 4刀		价 ?US ?LAX ?NTT ?GTT ?家宽		2C2G / 350Mbps / 1.5TB				
+cloudleadinno-us-3	cloudleadinno	CloudLeadinno US NTT 3刀		价 ?US ?NTT ?家宽						
+bwg-the-plan-v2	bwg	搬瓦工 The Plan v2 (667)	plan[\s._-]*v2|(?<![\d.])667(?![\d.])		tokyo|东京|日本|dc39	2C2G / 40GB / 2TB	多机房切换			
+v6vps-5	v6vps	V6VPS 5刀 3T 年付		价 ?HK ?仅V6		3TB 单向流量				
+moecloud-sjc-349	moecloud	萌云 SJC CN2 349元		价 ?SJC ?CN2 ?Mini						
+jtti-hk-49	jtti	JTTI HK 49刀		价 ?HK		200Mbps				
+highend-tw-peony	highend	HighEndNetwork TW So-Net Peony 200刀		价 TW ?家宽		300Mbps 无限流量				
+cloudsilk-4837-159	cloudsilk	CloudSilk SJC 4837 159元		价 ?4837 ?SJC						
+aether-iad-22	aether	AetherCloud IAD ATT 2.2刀		价 IAD ?ATT						
+yecao-hk-99	yecao	野草云 HK 2C2G 99元		价 ?HK		2C2G				
+hostdzire-jp-7	hostdzire	HostDZire JP 7欧		价 JP		2C4G / 50GB NVMe / 4TB				
+hostdzire-sg-7	hostdzire	HostDZire SG 7欧		价 SG		2C4G / 50GB NVMe / 4TB				
+rfc-jp-t1-399	rfc	RFCHost JP T1 Golden 39.9刀		价 JP ?T1						
+rfc-hk-t1-399	rfc	RFCHost HK T1 Golden 39.9刀		价 HK ?T1						
+rfc-jp-co-449	rfc	RFCHost JP CO Lite 4.49刀		价 JP ?LITE ?Micro						
+rfc-hk-jinx-449	rfc	RFCHost HK Jinx 4.49刀		价 HK ?LITE						
+yinnet-jp-5	yinnet	荫云 JP 双ISP 5刀		价 JP ?家宽						
+dartnode-4c8g-35	dartnode	DartNode 4C8G 35刀		价 ?US ?LAX ?HOU ?MCI		4C8G / 200GB				
+vpsnerds-jp-7	vpsnerds	VPSNerds JP 7刀		价 JP		1C1G				
+cloudnium-chi-79	cloudnium	Cloudnium CHI 0.79刀		价 CHI		2C2G				
+cloudnium-ca-79	cloudnium	Cloudnium CA 0.79刀		价 CA		2C2G				
+cloudnium-nyc-79	cloudnium	Cloudnium NYC 0.79刀		价 NYC		2C2G				
+vpshostingservice-la-7	vpshostingservice	VPSHostingService LA 7刀		价 ?LAX ?US		1C1.4G / 15GB				
+mkcloud-gzhk-268	mkcloud	MKCloud 广港 IEPL 268		价 广港 ?IEPL						
+mkcloud-gzhk-168	mkcloud	MKCloud 广港 168 典藏版		价 广港 ?IEPL						
+mkcloud-shjp-1188	mkcloud	MKCloud 沪日 IX 1188		价 沪日		2C4G / 40GB / 1TB				
+mkcloud-szhk-499	mkcloud	MKCloud 深港 499		价 深港						
+mkcloud-szhk-86	mkcloud	MKCloud 深港先锋 86		价 深港						
+ssnai-us-plus	ssnai	SSNAI 美东 Verizon 1号线 PLUS	1\s*号线[\s._-]*plus|verizon[^,，/、+|;；]*?plus				美东 Verizon 家宽			
