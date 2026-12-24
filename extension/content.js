@@ -97,7 +97,7 @@
           (tag.items || []).map((i) => h('em', { class: 'nsp-one' }, i.name, i.show && h('strong', {}, i.show), i.ref && h('small', {}, i.ref))),
           tag.more && h('em', {}, `还有 ${tag.more} 款`),
           tag.dedi && h('em', { class: 'nsp-fact' }, '独服'),
-          tag.unknown && h('em', { class: 'nsp-fact' }, '没认出商家'),
+          tag.unknown && h('em', { class: 'nsp-fact' }, '商家未知'),
           tag.renew && h('em', { class: 'nsp-renew', 'data-from': tag.renew.from || 'none' }, tag.renew.name, tag.renew.show && h('strong', {}, tag.renew.show)),
           (tag.facts || []).map((f) => h('em', { class: 'nsp-fact' }, f)),
           tag.mid && C.refs(tag.mid).map(([name, v]) => h('em', { class: 'nsp-ref' }, name, h('strong', {}, v))),
