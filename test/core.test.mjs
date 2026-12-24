@@ -115,6 +115,11 @@ test('同类都改：建议词要够具体，价位对不上的不套用', () =>
   const id = (t) => C.parse(t, null, null, { rules: [{ phrase: 'shandun de', model: 'shandun-de-3' }] }).items[0].model.id;
   assert.equal(id('50出 shandun de9929'), 'shandun-de-3'); assert.equal(id('50出 shandun de9929 2刀月付'), 'shandun-de-2');
 });
+test('谐音的“出”认得，指 AI 公司的 ➗ 不受影响', () => {
+  for (const t of ['bero 12o 剩余价值➗', '剩余价值÷ bero 12o', '【➗】bero 12o 剩余价值', '➗ bero 12o 剩余价值', 'bero 12o 剩余价值除']) { const p = P(t); assert.equal(p.side, 'sell', t); assert.equal(p.items[0].premium, 0, t); assert.equal(p.items[0].model.id, 'bero-12', t); }
+  assert.equal(P('溢价40➗ bero 12o').items[0].premium, 40); assert.equal(P('（已➗）溢价40 bero 12o').state, 'done'); assert.equal(P('（已chu）溢价40+剩余价值 出一台v6vps').state, 'done');
+  for (const t of ['A➗最近封号', 'O÷的双倍额度', '收 bero 12o，A➗账号不要', '100÷2 怎么算']) assert.equal(C.clean(t), t.normalize('NFKC'), t);
+});
 test('错别字：只差一个字母且只像一个词才改，正常英文词不动', () => {
   for (const [a, b] of [['raskmart', 'raksmart'], ['dortnode', 'dartnode'], ['netcpu', 'netcup'], ['maliubu', 'malibu'], ['permium', 'premium']]) assert.equal(C.spell(a), b);
   for (const w of ['cloud', 'reset', 'router', 'server', 'speed', 'nodematch', 'slice', 'example.com']) assert.equal(C.spell(w), w);

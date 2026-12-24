@@ -94,8 +94,11 @@
   const monthsOf = (s) => (/三年|3\s*[年y]/.test(s) ? 36 : /两年|2\s*[年y]/.test(s) ? 24 : /半年/.test(s) ? 6 : /季/.test(s) ? 3 : /月|^m/i.test(s) ? 1 : 12);
   const num = (s) => parseFloat(String(s).replace(/,/g, ''));
 
+  // 谐音的“出”：➗、÷、除、岀、chu。论坛里“A➗”“O÷”多半指 AI 公司，所以只认跟在价格后面、写在“已”后面，或单独在标题开头和括号里的。
+  const HOMO = [[/((?:价值?|溢|折|元|块|刀|[rR]|\d)\s*)(?:[➗÷岀]|chu\b)(?!\s*\d)/gu, '$1出'], [/((?:价值|溢价|原价|平价|折价)\s*\d*\s*)除(?![了以去外夕非])/g, '$1出'], [/已\s*(?:[➗÷岀]|chu\b)/gu, '已出'], [/([\[【(]\s*)(?:[➗÷岀除]|chu)(?=\s*[\]】)])/gu, '$1出'], [/^\s*[➗÷岀](?=\s*[^\s\d])/u, '出']];
+  const homo = (t) => HOMO.reduce((x, [re, to]) => x.replace(re, to), t);
   function clean(text) {
-    return String(text || '').normalize('NFKC').replace(/➕/g, '+').replace(/\++/g, '+').replace(/加(?=\d+\s*[收出])/g, '+').replace(/〇/g, '0').replace(/[\u200b-\u200f\ufeff]/g, '').replace(/[ \t]+/g, ' ').trim();
+    return homo(String(text || '').normalize('NFKC')).replace(/➕/g, '+').replace(/\++/g, '+').replace(/加(?=\d+\s*[收出])/g, '+').replace(/〇/g, '0').replace(/[\u200b-\u200f\ufeff]/g, '').replace(/[ \t]+/g, ' ').trim();
   }
 
   function sideOf(t) {
@@ -180,7 +183,7 @@
     if (!out.total && out.residual != null && /剩余(?:价值)?\s*[:：约]*\s*[\d.]+\s*(?:元|r)?\s*出/i.test(t)) out.total = { amount: out.residual, cur: 'CNY' };
     if (cutTo && out.premium == null) out.ratio = cutTo;
     else if (out.premium == null && !out.total) {
-      if (/剩余(?:价值)?[\s,，]*(?:直接)?[出收]|原价\s*[出收]/.test(t)) out.ratio = 1;
+      if (/剩余(?:价值)?[\s,，]*(?:直接)?[出收]|原价\s*[出收]|剩余价值\s*(?:$|[，,。!！~])/.test(t)) out.ratio = 1; // “【出】… 剩余价值”写在末尾也是
       const r = t.match(/(?:^|[^\d.])([五六七八九]|[5-9](?:\.\d)?|[5-9]\d)\s*折/);
       if (r) out.ratio = ('五六七八九'.indexOf(r[1]) >= 0 ? '五六七八九'.indexOf(r[1]) + 5 : num(r[1]) > 10 ? num(r[1]) / 10 : num(r[1])) / 10;
     }
