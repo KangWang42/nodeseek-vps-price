@@ -17,7 +17,7 @@
 ### 油猴脚本
 
 1. 装好 [Tampermonkey](https://www.tampermonkey.net/)。Edge 和 Chrome 还要在扩展详情页打开“允许用户脚本”，没有这一项就打开“开发人员模式”。
-2. 打开 [ns-price.user.js](../../raw/main/userscript/ns-price.user.js)，点“安装”，再刷新 NodeSeek。
+2. 打开 [Greasy Fork 上的脚本页](https://greasyfork.org/zh-CN/scripts/612727)，点“安装此脚本”，再刷新 NodeSeek。以后由油猴自动更新。
 
 机型库和设置在当前页里打开，按 `Esc` 返回；也可以从油猴图标的菜单进入。纠错存在油猴里，和扩展不互通，换装时用设置里的“导出”“导入”搬过去。
 
@@ -187,10 +187,10 @@ node --test test/*.test.mjs  # 识别、统计和接口测试
 
 ### 发布油猴脚本
 
-`userscript/ns-price.user.js` 随仓库提交，Greasy Fork 从 main 分支的这个文件同步。
+`userscript/ns-price.user.js` 随仓库提交，[Greasy Fork](https://greasyfork.org/zh-CN/scripts/612727) 从 main 分支的这个文件同步。
 
 1. 改完源文件，在 `extension/manifest.json` 里升版本号，运行 `node ns.mjs build`。版本号不变，用户的油猴不会更新。
-2. 提交并推送到 main。设了 Webhook 时，Greasy Fork 随推送更新；没设时由它定期检查。
+2. 提交并推送到 main。Greasy Fork 会定期检查并更新。
 3. 只在 GitHub 改，不要在 Greasy Fork 网页上改代码，下次同步会覆盖。
 
 生成的文件不压缩，不能超过 2 MB，这是 Greasy Fork 的规定，超出时 build 会报错。
