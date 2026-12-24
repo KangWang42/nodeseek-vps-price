@@ -727,7 +727,7 @@ self.NSP_DICT = {
    "CentrixNodes",
    "",
    "USD",
-   "centrix_nodes"
+   "centrix_nodes centrix"
   ],
   [
    "readydedis",
@@ -1624,6 +1624,13 @@ self.NSP_DICT = {
    "",
    "USD",
    "hyperhostsolution* hyperhost"
+  ],
+  [
+   "a400",
+   "A400 互联",
+   "",
+   "CNY",
+   "a400互联 a400"
   ]
  ],
  "discounted": [

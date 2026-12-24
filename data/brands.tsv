@@ -102,7 +102,7 @@ vpstown	VPS.Town		CNY		vps.town v.t vpstown
 acck	ACCK		CNY		acck
 lamhosting	LamHosting		CNY		lamhosting
 digitalfyre	DigitalFyre		USD		digital_fyre
-centrixnodes	CentrixNodes		USD		centrix_nodes
+centrixnodes	CentrixNodes		USD		centrix_nodes centrix
 readydedis	ReadyDedis		USD		ready_dedis
 dedirock	DediRock		USD		dedirock
 heptasky	Heptasky		USD		heptasky
@@ -231,3 +231,4 @@ interserver	InterServer		USD		interserver
 netfront	HKNetFront		USD		hknetfront* netfront
 nevv	NEVV		CNY		nevv
 hyperhost	HyperHost		USD		hyperhostsolution* hyperhost
+a400	A400 互联		CNY		a400互联 a400

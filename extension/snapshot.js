@@ -1241,6 +1241,7 @@ self.NSP_SNAPSHOT = [
 ["1143712#0","centrix-64",1,0,0,9,null,null,null,null,20807,"Centrixnodes 0.64刀, 1C1G 10GB 10Gbps 20TB , 已升10G口, ns 邮箱转移 9元出","",0],
 ["1118366#0","centrix-64",1,0,0,20,null,null,null,null,20796,"20 出 CentrixNodes 0.64","",0],
 ["1114186#0","centrix-64",1,0,0,6,null,null,null,null,20795,"6元出 Centrixnodes 0.64刀 20T","",0],
+["1109212#0","centrix-64",1,0,0,10,null,null,null,null,20792,"摸摸党,10r出个Centrix $0.64/m 小鸡","",0],
 ["1103744#0","centrix-64",1,0,0,6.66,null,null,null,null,20790,"6.66出 centrinodes 0.64 刀小鸡","",0],
 ["1099033#0","centrix-64",1,0,0,10,null,null,null,null,20788,"10元出个Centrixnodes 0.64刀","",0],
 ["1150506#0","greencloud-2222",12,1,0,null,null,0,null,null,20810,"剩余价值收绿云2222 3年60刀加倍款 或者 3年付70刀翻倍款 JP/SG都可以","",0],

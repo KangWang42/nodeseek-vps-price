@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         NodeSeek VPS 价签
 // @namespace    https://github.com/KangWang42/nodeseek-vps-price
-// @version      2.11.0
+// @version      2.11.1
 // @description  给 NodeSeek 交易帖标上 VPS 行情：成交价、挂牌价、求购价和续费价，认错了可以当场改。为计算价签，会把交易帖的编号、标题、发帖人和正文里的价格、到期日发给 ns.alol.im，默认保存下来供所有人对照，可在设置里关掉；不发送账号和 Cookie。
 // @author       KangWang42
 // @license      MIT
@@ -30,7 +30,7 @@
 
 (function () {
 'use strict';
-const scope = {}, VERSION = "2.11.0";
+const scope = {}, VERSION = "2.11.1";
 // 内嵌的样式、图片和字体：[类型, base64]
 const FILES = {
  "panel.css": [
@@ -885,7 +885,7 @@ self.NSP_DICT = {
    "CentrixNodes",
    "",
    "USD",
-   "centrix_nodes"
+   "centrix_nodes centrix"
   ],
   [
    "readydedis",
@@ -1782,6 +1782,13 @@ self.NSP_DICT = {
    "",
    "USD",
    "hyperhostsolution* hyperhost"
+  ],
+  [
+   "a400",
+   "A400 互联",
+   "",
+   "CNY",
+   "a400互联 a400"
   ]
  ],
  "discounted": [
@@ -14099,6 +14106,7 @@ self.NSP_SNAPSHOT = [
 ["1143712#0","centrix-64",1,0,0,9,null,null,null,null,20807,"Centrixnodes 0.64刀, 1C1G 10GB 10Gbps 20TB , 已升10G口, ns 邮箱转移 9元出","",0],
 ["1118366#0","centrix-64",1,0,0,20,null,null,null,null,20796,"20 出 CentrixNodes 0.64","",0],
 ["1114186#0","centrix-64",1,0,0,6,null,null,null,null,20795,"6元出 Centrixnodes 0.64刀 20T","",0],
+["1109212#0","centrix-64",1,0,0,10,null,null,null,null,20792,"摸摸党,10r出个Centrix $0.64/m 小鸡","",0],
 ["1103744#0","centrix-64",1,0,0,6.66,null,null,null,null,20790,"6.66出 centrinodes 0.64 刀小鸡","",0],
 ["1099033#0","centrix-64",1,0,0,10,null,null,null,null,20788,"10元出个Centrixnodes 0.64刀","",0],
 ["1150506#0","greencloud-2222",12,1,0,null,null,0,null,null,20810,"剩余价值收绿云2222 3年60刀加倍款 或者 3年付70刀翻倍款 JP/SG都可以","",0],
