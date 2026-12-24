@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "NodeSeek VPS 价签",
-  "version": "2.11.1",
+  "version": "2.11.2",
   "update_url": "https://ns.alol.im/ext/updates.xml",
   "description": "在 NodeSeek 交易帖旁显示每台 VPS 的行情，区分成交价、挂牌价和求购价，识别错了可以当场改。",
   "permissions": [

@@ -121,3 +121,21 @@ test('打开帖子读到的正文价格：一个来源只用来显示，两个�
   await send('31.0.0.3'); assert.equal(stored().length, 0); assert.equal(sample().price, 260); assert.equal(await price(), 260);
   await call('/api/tag', { posts: [{ id: 930002, t: T, body }], keep: true }, { ip: '31.0.0.4' }); assert.equal(app.S.all('SELECT 1 FROM bodies WHERE post=930002').length, 0); // 库里没有的帖子不存
 });
+
+test('已无/已🈚️单源状态变更生效、正文报价在列表显示、重算补齐历史 sold_at', async () => {
+  const id = 940001, now = Date.now();
+  app.S.put({ id, title: '出 taxi lax v6only', ts: now, body: JSON.stringify({ raw: '玩不来¥65出' }), src: 'rss' });
+  const r1 = await call('/api/tag', { posts: [{ id, t: '【已🈚️】 taxi lax v6only' }] }, { ip: '41.0.0.1' });
+  const v = r1.json.posts[id];
+  assert.equal(v.state, 'done');
+  assert.equal(v.tag.label, '已出');
+  assert.equal(v.tag.show, '¥65');
+  assert.equal(v.cards[0].model.id, 'vpstaxi-lax-v6');
+  assert.equal(v.tag.renew.show, '$6/年');
+  assert.ok(app.S.get('SELECT sold_at FROM posts WHERE id=?', id).sold_at > 0);
+  // 模拟旧版已存下 latest 但 sold_at=0 的历史记录：reload 后自动补齐
+  app.S.run('UPDATE posts SET sold_at=0 WHERE id=?', id);
+  app.S.reload('');
+  assert.ok(app.S.get('SELECT sold_at FROM posts WHERE id=?', id).sold_at > 0);
+  assert.equal(app.S.rows('vpstaxi-lax-v6', 12).find((x) => x.post === String(id))?.sold, true);
+});

@@ -52,7 +52,7 @@ CN2	线路	cn2
 9929	线路	9929
 4837	线路	4837
 CMIN2	线路	cmin2
-仅V6	系列	ipv6\s*only|仅\s*(?:ip)?v6|\bv6\s*lxc
+仅V6	系列	(?:ip)?v6[\s._-]*only|(?:仅|纯|单)\s*(?:ip)?v6|\bv6\s*lxc
 独立V4	系列	独立\s*(?:ip)?v4
 NAT	系列	\bnat\b
 LIFT	系列	\blift|ppf\s*life

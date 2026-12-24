@@ -100,10 +100,13 @@
       if (!all) { const r = await S.call(`/api/models?${new URLSearchParams(o)}`); if (r.data?.brands) return r.data; state.replaceChildren(warn(r.error || '服务器还是旧版本')); all = OFF.models(); }
       return C.browse(all, o);
     };
-    const mid = (c, k) => h('td', { class: 'num', 'data-l': C.NAME[k] },
-      c[k] ? [h('b', { class: k }, vspan(prem(c[k].median))), h('small', {}, `${c[k].days ? `近${c[k].days}天 ` : ''}${c[k].n} ${k === 'deal' ? '笔' : '条'}`),
-        k === 'deal' && c[k].mean != null && h('small', {}, ...[c[k].last && vspan(`上次 ${prem(c[k].last.v)}`), vspan(`平均 ${prem(c[k].mean)}`)].filter(Boolean).flatMap((x, i) => (i ? [' · ', x] : [x])))]
-        : k === 'deal' && c.few ? [h('b', { class: k }, c.few.lo === c.few.hi ? vspan(prem(c.few.lo)) : [vspan(prem(c.few.lo)), ' / ', vspan(prem(c.few.hi))]), h('small', {}, `${c.few.n} 笔，原价`)] : '');
+    const mid = (c, k) => {
+      const key = c.key || 'premium', fmt = (v) => C.brief(key, v), unit = key === 'price' ? '总价 ' : '';
+      return h('td', { class: 'num', 'data-l': C.NAME[k] },
+        c[k] ? [h('b', { class: k }, vspan(fmt(c[k].median))), h('small', {}, `${unit}${c[k].days ? `近${c[k].days}天 ` : ''}${c[k].n} ${k === 'deal' ? '笔' : '条'}`),
+          k === 'deal' && c[k].mean != null && h('small', {}, ...[c[k].last && vspan(`上次 ${fmt(c[k].last.v)}`), vspan(`平均 ${fmt(c[k].mean)}`)].filter(Boolean).flatMap((x, i) => (i ? [' · ', x] : [x])))]
+          : k === 'deal' && c.few ? [h('b', { class: k }, c.few.lo === c.few.hi ? vspan(fmt(c.few.lo)) : [vspan(fmt(c.few.lo)), ' / ', vspan(fmt(c.few.hi))]), h('small', {}, `${unit}${c.few.n} 笔，原价`)] : '');
+    };
     const group = (m) => {
       const usable = m.cycles.filter((c) => c.deal || c.ask || c.bid), cy = usable.length ? usable.slice(0, 3) : m.all ? [m.all] : m.cycles.length ? m.cycles.slice(0, 1) : [null], t = h('tbody', { 'data-mid': m.id }), span = String(cy.length), known = [...new Set(m.plans.map((p) => p.months))];
       const official = (c) => { const p = m.plans.filter((x) => c && x.months === c.months).sort((x, y) => x.price - y.price)[0]; return p ? money(p) : ''; };
@@ -196,7 +199,7 @@
       h('td', { class: 'mix', 'data-l': '买卖帖' }, h('span', { class: 'bar', 'aria-hidden': 'true', style: `width:${Math.max(3, m.samples / top * 100)}%` }, POOL.filter((k) => m[k]).map((k) => h('i', { class: k, style: `flex-grow:${m[k]}` }))), h('small', {}, POOL.map((k) => h('span', { class: k }, `${C.NAME[k]} ${m[k]}`)))),
       h('td', { class: 'tops', 'data-l': '常见机型' }, m.top.length ? m.top.map((x) => btn('', to(m.id, x.name, x.id), { class: 'pickup' })) : h('small', { class: 'none' }, '样本还不够算中位')),
       voted && h('td', { class: 'num', 'data-l': '口碑' }, m.votes[0] || m.votes[1] ? [h('b', {}, `好价 ${m.votes[0]}`), h('small', {}, `避雷 ${m.votes[1]}`)] : h('small', { class: 'none' }, '无')));
-    const make = (m, i) => { const el = line(m, i); el.querySelectorAll('.pickup').forEach((b, k) => { const x = m.top[k]; b.append(h('span', {}, x.name), h('small', { class: x.pool }, `${C.NAME[x.pool]} `, vspan(prem(x.median)))); }); return el; };
+    const make = (m, i) => { const el = line(m, i); el.querySelectorAll('.pickup').forEach((b, k) => { const x = m.top[k]; b.append(h('span', {}, x.name), h('small', { class: x.pool }, `${C.NAME[x.pool]}${x.key === 'price' ? '总价' : ''} `, vspan(C.brief(x.key || 'premium', x.median)))); }); return el; };
     const box = h('div'), headTitle = h('h2', { class: 'grow' }, `${list.length} 家商家`);
     const renderList = () => {
       const q = shopFind.trim().toLowerCase(), hit = q ? C.scan(q).brands : [];

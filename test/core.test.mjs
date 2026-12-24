@@ -445,3 +445,38 @@ test('真实页面上读错过的写法', () => {
   assert.deepEqual(all('降价, 溢价20出 raksmart 4.99 月付精品CN2--平替dmit'), [[null, 20]]); assert.equal(P('我还出 netcup 老1o').side, 'sell'); assert.equal(P('买一个Dmit11刀的pro').side, 'buy');
   assert.deepEqual(all('总价20出 bestvm uspro五折 11.5 。+40出懒猫 韩国 3折月4.5r'), [[20, null], [null, 40]]); assert.notEqual(C.view(P('[已出]+1700出ovh ks-le-6 1.92*2TB gra机房'), () => []).cards[0].renewal?.show, '€1.92，没写周期');
 });
+
+test('已无/已🈚️/无/没了/出完/出了等已售状态与正文非空白前导报价正确识别，不误伤正常标题', () => {
+  for (const t of ['已无 taxi lax v6only', '【已🈚️】 taxi lax v6only', '【无】明盘¥900出 OVH KS-LE-3', '「无」vps.taxi LA 3刀/月', '【没了】100元出 bero 12o', '【出完】原邮出 KFCHOST JP T1 4.31刀', '【全出完】bero49o周年庆', '【交易完成】 70 出个 DMIT LAX.AS3.Pro.TINY', '出了lowendrack ATT 9.9刀/月', '没了，包push出 bero 12o']) {
+    assert.equal(C.stateOf(t), 'done', t);
+  }
+  for (const t of ['【快讯】NS邮箱现已无法注册V6VPS', '【健在】Claude Pro 已无感续费', 'isif已无优化线路？', '【收】老款malibu，无pp无工单', '没机用了，收台 V6VPS 0.6刀 +60']) {
+    assert.equal(C.stateOf(t), 'open', t);
+  }
+  const B = (t, flat = true) => C.parseBody(t, NOW, flat);
+  assert.deepEqual(B('玩不来¥65出').total, { amount: 65, cur: 'CNY' });
+  assert.deepEqual(B('玩不来¥65出', false).total, { amount: 65, cur: 'CNY' });
+  assert.deepEqual(B('今晚出的人好多，才想起来自己抢过一台111出一台，ns原邮push').total, { amount: 111, cur: 'CNY' });
+  assert.deepEqual(B('剩余47.71CAD，折合人民币225出吧').total, { amount: 225, cur: 'CNY' });
+  assert.deepEqual(B('账号内还有128CNY余额，一共180出了').total, { amount: 180, cur: 'CNY' });
+  assert.deepEqual(B('续费149元/月。转让报价135元。').total, { amount: 135, cur: 'CNY' });
+  assert.deepEqual(B('前三个月减5刀,剩余价值140出').total, { amount: 140, cur: 'CNY' });
+  assert.equal(B('年付6刀出').total, undefined);
+  assert.equal(B('DS1-SEEDNET-300MDYN这个，100出账单').total, undefined);
+  assert.equal(B('看到别人有剩余出54的，可以出push和中介费').total, undefined);
+  assert.equal(B('从这210收的https://www.nodeseek.com').total, undefined);
+});
+
+test('VPS.Taxi LAX 仅V6 6刀各写法统一归类，纯总价机型在机型库可统计并标注总价', () => {
+  for (const t of ['出 taxi lax v6only', '【已🈚️】 taxi lax v6only', '已无 taxi lax v6only', '80出 taxi laipv6 年付6刀', '【已收】60收个taxi v6only mini', '总价75出Vps.Taxi LA IPv6 Only Mini年付6刀', '65收刚刚的6刀 v6 taxi', '（已出）80出Vps.Taxi LA IPv6 Only Mini年付']) {
+    const p = P(t);
+    assert.equal(p.items[0]?.model?.id, 'vpstaxi-lax-v6', t);
+    assert.equal(p.items[0]?.months, 12, t);
+  }
+  const p = P('【已🈚️】 taxi lax v6only', C.parseBody('玩不来¥65出', NOW, true));
+  assert.equal(p.state, 'done'); assert.equal(p.price, 65); assert.equal(p.model.id, 'vpstaxi-lax-v6');
+  const rows = [65, 75, 80, 80].map((price, k) => ({ id: `${k}#0`, post: String(k + 1), model: 'vpstaxi-lax-v6', months: 12, side: 'sell', sold: true, price, premium: null, ratio: null, ts: NOW - k * 864e5, title: `t${k}` }));
+  const e = C.entry(C.known('vpstaxi-lax-v6'), [12], () => rows);
+  assert.equal(e.ready, true); assert.equal(e.n, 4); assert.equal(e.sold, 4);
+  assert.equal(e.cycles[0].key, 'price'); assert.equal(e.cycles[0].deal.median, 77.5);
+});

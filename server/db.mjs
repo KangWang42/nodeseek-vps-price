@@ -46,10 +46,13 @@ export function open(file, C, seedRows = []) {
   const seeded = new Set(seedRows.map((r) => r.post));
   seedRows = seedRows.filter((r) => !C.known(r.model)?.vague); // 没写档位的种子不进行情
   function index(p, save = true) {
-    const post = String(p.id), parsed = read(p);
-    if (save && !fixes.has(post)) { const done = C.stateOf(p.latest || p.title) === 'done'; if (!done && p.sold_at) { p.sold_at = 0; run('UPDATE posts SET sold_at=0 WHERE id=?', p.id); } }
-    if (C.stateOf(p.latest || p.title) === 'void') { parsed.state = 'void'; for (const i of parsed.items) i.state = 'void'; }
-    if (p.sold_at) { parsed.state = 'done'; for (const i of parsed.items) i.state = 'done'; }
+    const post = String(p.id), parsed = read(p), st = C.stateOf(p.latest || p.title);
+    if (save && !fixes.has(post)) {
+      if (st === 'done' && !p.sold_at) { p.sold_at = p.ts || 1; run('UPDATE posts SET sold_at=? WHERE id=?', p.sold_at, p.id); }
+      else if (st !== 'done' && p.sold_at) { p.sold_at = 0; run('UPDATE posts SET sold_at=0 WHERE id=?', p.id); }
+    }
+    if (st === 'void') { parsed.state = 'void'; for (const i of parsed.items) i.state = 'void'; }
+    if (p.sold_at || st === 'done') { parsed.state = 'done'; for (const i of parsed.items) i.state = 'done'; }
     if (!seeded.has(post)) drop(post);
     const rows = seeded.has(post) ? [] : C.samplesOf(parsed, { id: post, author: p.author, ts: p.ts, soldAt: p.sold_at }); // 种子里已经人工核过的帖子，以种子为准
     rows.forEach(add);
@@ -136,7 +139,7 @@ export function open(file, C, seedRows = []) {
   // 使用者浏览时看到标题变了。陌生人的上报要两个不同来源才算数，机主自己的一次就够。
   const isTrade = (t) => { const p = C.parse(t, null, null, ctx); return p.kind === 'vps' && (p.side === 'sell' || p.side === 'buy') && p.items.some((i) => i.model); };
   // 只改了“出 → 已出”，别的字一个没动，伪造也改不了价格，一个人看到就算；每个来源每天最多 80 条。
-  const bare = (t) => t.replace(/\s+\d{1,3}$/, '').replace(/已|秒|收到|出|收|售|卖|掉|了|完成|交易中|[\s\[\]【】()（）「」『』{}|:：,，.。!！~-]/g, '').toLowerCase(), daily = new Map();
+  const bare = (t) => C.clean(t).replace(/\s+\d{1,3}$/, '').replace(/已|秒|收到|出|收|售|卖|无|没|掉|了|完|完成|交易中|暂无|[\s\[\]【】()（）「」『』{}|:：,，.。!！~-]/g, '').toLowerCase(), daily = new Map();
   const onlyState = (old, title) => { const a = bare(old.latest); return a.length >= 4 && a === bare(title) && ['done', 'void'].includes(C.stateOf(title)) && ['open', 'pending'].includes(C.stateOf(old.latest)); };
   const quota = (ip) => { const k = `${Math.floor(Date.now() / 864e5)} ${ip}`; if (daily.size > 5000) daily.clear(); const n = (daily.get(k) || 0) + 1; daily.set(k, n); return n <= 80; };
   S.sight = (id, title, ip, trusted, author = '') => {

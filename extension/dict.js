@@ -1960,7 +1960,7 @@ self.NSP_DICT = {
   [
    "仅V6",
    "系列",
-   "ipv6\\s*only|仅\\s*(?:ip)?v6|\\bv6\\s*lxc"
+   "(?:ip)?v6[\\s._-]*only|(?:仅|纯|单)\\s*(?:ip)?v6|\\bv6\\s*lxc"
   ],
   [
    "独立V4",
@@ -7972,6 +7972,28 @@ self.NSP_DICT = {
      "price": 10,
      "promo": "常规",
      "src": "NodeSeek 标题 55 帖"
+    }
+   ]
+  },
+  {
+   "id": "vpstaxi-lax-v6",
+   "brand": "vpstaxi",
+   "name": "VPS.Taxi LAX 仅V6 Mini 6刀",
+   "frag": "",
+   "feat": "仅V6 ?LAX ?Mini",
+   "not": "",
+   "config": "",
+   "route": "",
+   "status": "",
+   "note": "",
+   "seeds": [],
+   "plans": [
+    {
+     "months": 12,
+     "cur": "USD",
+     "price": 6,
+     "promo": "常规",
+     "src": "NodeSeek 标题 11 帖"
     }
    ]
   },

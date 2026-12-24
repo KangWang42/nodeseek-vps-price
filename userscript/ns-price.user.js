@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         NodeSeek VPS 价签
 // @namespace    https://github.com/KangWang42/nodeseek-vps-price
-// @version      2.11.1
+// @version      2.11.2
 // @description  给 NodeSeek 交易帖标上 VPS 行情：成交价、挂牌价、求购价和续费价，认错了可以当场改。为计算价签，会把交易帖的编号、标题、发帖人和正文里的价格、到期日发给 ns.alol.im，默认保存下来供所有人对照，可在设置里关掉；不发送账号和 Cookie。
 // @author       KangWang42
 // @license      MIT
@@ -30,7 +30,7 @@
 
 (function () {
 'use strict';
-const scope = {}, VERSION = "2.11.1";
+const scope = {}, VERSION = "2.11.2";
 // 内嵌的样式、图片和字体：[类型, base64]
 const FILES = {
  "panel.css": [
@@ -2118,7 +2118,7 @@ self.NSP_DICT = {
   [
    "仅V6",
    "系列",
-   "ipv6\\s*only|仅\\s*(?:ip)?v6|\\bv6\\s*lxc"
+   "(?:ip)?v6[\\s._-]*only|(?:仅|纯|单)\\s*(?:ip)?v6|\\bv6\\s*lxc"
   ],
   [
    "独立V4",
@@ -8134,6 +8134,28 @@ self.NSP_DICT = {
    ]
   },
   {
+   "id": "vpstaxi-lax-v6",
+   "brand": "vpstaxi",
+   "name": "VPS.Taxi LAX 仅V6 Mini 6刀",
+   "frag": "",
+   "feat": "仅V6 ?LAX ?Mini",
+   "not": "",
+   "config": "",
+   "route": "",
+   "status": "",
+   "note": "",
+   "seeds": [],
+   "plans": [
+    {
+     "months": 12,
+     "cur": "USD",
+     "price": 6,
+     "promo": "常规",
+     "src": "NodeSeek 标题 11 帖"
+    }
+   ]
+  },
+  {
    "id": "vpstaxi-sg-mini",
    "brand": "vpstaxi",
    "name": "VPS.Taxi SG Mini 10刀",
@@ -11894,7 +11916,7 @@ self.NSP_DICT = {
   // 商家名后面直接跟大写的地区代码也拆开：zouterJP、vmissHK。
   const CAMEL = /([a-z]{3})(HK|JP|SG|TW|KR|US|UK|DE|LAX?|SJC)(?![A-Za-z])/g;
   function gapBrand(t, extra) {
-    t = t.replace(CAMEL, '$1 $2').replace(/(?<![a-z])(?:lift|fts?)(?=[sml]\d)/gi, 'lift ');
+    t = t.replace(CAMEL, '$1 $2').replace(/(?<![a-z])(hk|jp|sg|tw|kr|us|de|uk|lax|la|sjc)(?=(?:ip)?v6)/gi, '$1 ').replace(/(?<![a-z])(?:lift|fts?)(?=[sml]\d)/gi, 'lift ');
     const { marks } = scan(t, extra);
     let out = t;
     if (marks.length) {
@@ -11948,7 +11970,7 @@ self.NSP_DICT = {
   const HOMO = [[/((?:价值?|溢|折|元|块|刀|[rR]|\d)\s*)(?:[➗÷岀]|chu\b)(?!\s*\d)/gu, '$1出'], [/((?:价值|溢价|原价|平价|折价)\s*\d*\s*)除(?![了以去外夕非])/g, '$1出'], [/已\s*(?:[➗÷岀]|chu\b)/gu, '已出'], [/([\[【(]\s*)(?:[➗÷岀除]|chu)(?=\s*[\]】)])/gu, '$1出'], [/^\s*[➗÷岀](?=\s*[^\s\d])/u, '出']];
   const homo = (t) => HOMO.reduce((x, [re, to]) => x.replace(re, to), t);
   function clean(text) {
-    return homo(String(text || '').normalize('NFKC')).replace(/平替\s*[a-z.\d]+/gi, ' ').replace(/(?<![\d.])\d+\.\d+\s*[*x×]\s*\d+\s*T(?:B(?![a-z]))?/gi, ' ').replace(/^我还出(?!现|来|去)/, '再出').replace(/^买(?=一?[个台])/, '收').replace(/➕/g, '+').replace(/\++/g, '+').replace(/加(?=\d+\s*(?:[收出]|[-~到]\s*\d))/g, '+').replace(/益(?=\s*\d+\s*[收出])/g, '溢').replace(/^([^\d\w+]*)(\d{2,4})\s*溢价\s*(?=[出收])/, '$1溢价$2').replace(/溢价\s*(\d)\s*[-~到、]\s*(?=\d00(?!\d))/g, '溢价$100-').replace(/〇/g, '0').replace(/[\u200b-\u200f\ufeff]/g, '').replace(/[ \t]+/g, ' ').trim();
+    return homo(String(text || '').normalize('NFKC')).replace(/無/g, '无').replace(/平替\s*[a-z.\d]+/gi, ' ').replace(/(?<![\d.])\d+\.\d+\s*[*x×]\s*\d+\s*T(?:B(?![a-z]))?/gi, ' ').replace(/^我还出(?!现|来|去)/, '再出').replace(/^买(?=一?[个台])/, '收').replace(/➕/g, '+').replace(/\++/g, '+').replace(/加(?=\d+\s*(?:[收出]|[-~到]\s*\d))/g, '+').replace(/益(?=\s*\d+\s*[收出])/g, '溢').replace(/^([^\d\w+]*)(\d{2,4})\s*溢价\s*(?=[出收])/, '$1溢价$2').replace(/溢价\s*(\d)\s*[-~到、]\s*(?=\d00(?!\d))/g, '溢价$100-').replace(/〇/g, '0').replace(/[\u200b-\u200f\ufeff\ufe0e\ufe0f]/g, '').replace(/[ \t]+/g, ' ').trim();
   }
 
   function sideOf(t) {
@@ -11968,7 +11990,10 @@ self.NSP_DICT = {
   const isTalk = (t) => NEWS.test(t) || !TAGGED.test(t) && (TALK.test(t) || !(FORM.test(t) || PRICED.test(t)));
 
   // void：不出了、不收了，是撤回，不算成交也不算在售。
-  const stateOf = (t) => /已经?(?!超售|开售|停售|预售)[^\s]{0,2}(?:出|秒|(?<!超)售|收|送|卖)|^\W*已\s+[出收]|[\[【(]\s*(?:已?完成|无了|出了\s*[)）\]】])|^\W*已完成|^\W*出了(?=\d)|^\W*已转(?!售|让)|卖完(?:啦|了)|(?:月|年|刀|元|[\d.]|\s)无了\s*$|收到了|出[掉完]了|秒了|\bsold\b/i.test(t) ? 'done' : /不[出收卖换售][了咯啦]|[\[【(]\s*算了|停收|自用了|[(（\[【]\s*取消|取消\s*[)）\]】]/.test(t) ? 'void' : /交易中|已定|已预定|已约/.test(t) ? 'pending' : 'open';
+  const stateOf = (t) => {
+    t = clean(t);
+    return /已经?(?!超售|开售|停售|预售)[^\s]{0,2}(?:出|秒|(?<!超)售|收|送|卖)|^\W*已\s+[出收无]|已经?\s*无(?=$|[\s\[\]【】()（）「」『』,，。!！\-—~a-zA-Z\d])|已经?\s*(?:无|没)了|[\[【(「『]\s*(?:(?:交易)?已?完成|已?无了?|暂无|已?没了?|全?出完了?|出了)\s*[\]】)」』]|^\W*(?:已完成|已转(?!售|让)|全?出完了?(?=$|[\s,，。!！\-—~a-zA-Z\d])|出了(?=[\s,，。!！\-—~a-zA-Z\d])|(?:没|无)了(?=$|[\s,，。!！\-—~a-zA-Z\d出收]))|卖完(?:啦|了)|(?:月|年|刀|元|[\d.]|\s)无了\s*$|收到了|出[掉完]了|秒了|\bsold\b/i.test(t) ? 'done' : /不[出收卖换售][了咯啦]|[\[【(「『]\s*算了|停收|自用了|[(（\[【「『]\s*取消|取消\s*[)）\]】」』]/.test(t) ? 'void' : /交易中|已定|已预定|已约/.test(t) ? 'pending' : 'open';
+  };
 
   function renewOf(t, home = 'CNY') {
     // 欧洲常见逗号小数（如 9,67 € / 月）：只在紧跟欧元符号时转小数点。
@@ -12383,9 +12408,9 @@ self.NSP_DICT = {
     const said = clean(title), t = gapBrand(spell(said).replace(/[a-z\d]+\s*对端/gi, ' '), ctx.words), now = ctx.now || Date.now(), rates = { ...RATES, ...ctx.rates };
     const { brands, products, words: hits, marks } = scan(t, ctx.words);
     const r = { title: said, spelt: spell(said) !== said, side: sideOf(t), state: stateOf(t), brands, hits, relation: 'one', bundle: null };
-    // 没写“出”“收”，但有商家和“总价”“带价”这类只在交易里出现的词。
-    if (r.side === 'other' && brands.length && !NOSALE.test(t) && !/[?？吗]/.test(t)) r.side = SELLS.test(t) ? 'sell' : BUYS.test(t) ? 'buy' : 'other';
-    if (r.side !== 'other' && r.side !== 'rent' && isTalk(t)) { r.side = 'other'; r.talk = true; }
+    // 没写“出”“收”，但有商家和“总价”“带价”这类只在交易里出现的词，或标题已被改成“已无/没了”等已售状态。
+    if (r.side === 'other' && brands.length && !NOSALE.test(t) && !/[?？吗]/.test(t)) r.side = SELLS.test(t) || r.state === 'done' ? 'sell' : BUYS.test(t) ? 'buy' : 'other';
+    if (r.side !== 'other' && r.side !== 'rent' && isTalk(t) && !(r.state === 'done' && !TALK.test(t) && !NEWS.test(t))) { r.side = 'other'; r.talk = true; }
     r.kind = brands.length ? (DOMAIN.test(t) || (CREDIT.test(t) && !HARD.test(t)) ? 'other' : DEDI.test(t) && brands.length === 1 ? 'dedi' : 'vps') : OTHER.test(t) ? 'other' : DEDI.test(t) ? 'dedi' : VPS.test(t) ? 'vps' : 'other';
 
     if (fix && fix.kind) r.kind = fix.kind;
@@ -12493,9 +12518,10 @@ self.NSP_DICT = {
     }
   }
 
-  // 正文只有一句价钱的写法：“+60”“60收”“预算60”。带加号或“溢价”的是溢价，其余是总价。
+  // 正文只有一句价钱的写法：“+60”“60收”“预算60”“玩不来¥65出”。带加号或“溢价”的是溢价，其余是总价。
   const LONE = RXI`^(?:大概|大约|约|预算|心理价位?|最高|出价?|求|想)?\\s*[:：]?\\s*(溢价|\\+)?\\s*(${CUR_RE})?\\s*(${NUM})\\s*(${CUR_RE})?\\s*(?:左右|以内|上下|之内)?\\s*(?:包\\s*push)?\\s*(?:收|出|来|私|求)?\\s*[!！。.~～,，]*$`;
-  const OFFER = RXI`(?:^|[\\s,，。;；!！:：])(溢价|\\+)?\\s*(${CUR_RE})?\\s*(${NUM})\\s*(${CUR_RE})?\\s*(?:左右|以内)?\\s*(?:包?\\s*push)?\\s*(?:收(?!到|货|据|录|费|藏)|出(?!国|口|站|现|租|账|来|去|了|过))`;
+  const OFFER = RXG`(?<![\\da-zA-Z.\\-])(溢价|\\+)?\\s*(${CUR_RE})?\\s*(${NUM})\\s*(${CUR_RE})?\\s*(?:左右|以内)?\\s*(?:(?:不?包|带)?\\s*push)?\\s*(?:收(?!到|货|据|录|费|藏|的)|出(?!国|口|站|现|租|账|来|去|过|的|了(?![\\s,，。!！~]|$)))`;
+  const OFFER_NOT = /(?:续费|月付|年付|季付|半年付|每[月年季]|余额|push费用?|手续费|花费?|购入|买来|买入|原价|官网价?|套餐价?|剩余(?:价值)?|约合)\s*[:：约]?\s*$/i;
   const BUDGET = RXI`(?:预算|心理价位?|最高出?)()\\s*[:：]?\\s*(${CUR_RE})?\\s*(${NUM})(?![\\d.]|\\s*[年月天号核gt%折])\\s*(${CUR_RE})?`;
 
   const EACH = RXI`(?:每台|(?<![\\d.])(?=\\d{1,4}\\s*(?:元|块|r)?\\s*包\\s*push))()\\s*(${CUR_RE})?\\s*(${NUM})\\s*(${CUR_RE})?(?!\\s*(?:/|[月年天]))`;
@@ -12509,7 +12535,8 @@ self.NSP_DICT = {
   function parseBody(text, now = Date.now(), flat = false) {
     const out = {}, lines = [];
     text = String(text || '').replace(/[·•]/g, ' ');
-    if (flat) text = text.replace(/(?=(?<!下次|已|原)续费|(?<!下次)到期(?=日期|时间|日\s*[:：])|(?<![\d日号天]\s*|下次)到期|过期时间|总价|售价|实付|买家总支出|总支出|剩余价值|剩余天数|卖家[溢折]价|溢价|折价|金额|价格|汇率|配置|网络|流量|周期|综合日均)/g, '\n');
+    if (flat) text = text.replace(/(?=(?<!下次|已|原)续费|(?<!下次)到期(?=日期|时间|日\s*[:：])|(?<![\d日号天]\s*|下次)到期|过期时间|总价|售价|明盘|明牌|转让(?:报价|价)|实付|买家总支出|总支出|剩余价值|剩余天数|卖家[溢折]价|溢价|折价|金额|价格|汇率|配置|网络|流量|周期|综合日均)/g, '\n');
+    const noPeriod = `(?!\\s*(?:${CUR_RE})?\\s*(?:/|每)?\\s*(?:${PERIOD})(?![a-z]))(?![\\d.])`;
     for (const raw of clean(text.replace(/\r?\n/g, '\u0001')).split('\u0001')) {
       const line = raw.replace(/[*|`#>]/g, ' ').trim();
       if (!line || line.length > 160) continue;
@@ -12523,9 +12550,10 @@ self.NSP_DICT = {
       if (!out.renew && !out.fee) out.fee = feeOf(line) || undefined;
       if (out.residual == null) { const m = line.match(RX`剩余价值\\s*[:：约为]*\\s*¥?\\s*(${NUM})(?!\\d|\\.\\d|\\s*[折%天月年:：+])`); if (m) out.residual = num(m[1]); }
       if (out.total == null) {
-        const m = line.match(RXI`(?:总价|售价|出售价格?|交易价格?|交易金额|一口价|出价|实付卖家|实付金额|实际支付|实付|买家总支出|总支出)\\s*[:：]?\\s*(${CUR_RE})?\\s*(${NUM})\\s*(${CUR_RE})?`);
+        const m = line.match(RXI`(?:总价|售价|出售价格?|交易价格?|交易金额|一口价|出价|明盘|明牌|转让(?:报价|价格?)|实付卖家|实付金额|实际支付|实付|买家总支出|总支出)\\s*[:：]?\\s*(${CUR_RE})?\\s*(${NUM})\\s*(${CUR_RE})?${noPeriod}`);
         if (m) out.total = { amount: num(m[2]), cur: curOf(m[3]) || curOf(m[1]) || 'CNY' };
       }
+      if (out.total == null && out.residual != null && /剩余(?:价值)?\s*[:：约为]*\s*¥?\s*[\d.]+\s*(?:元|块|r|¥|￥)?\s*[出收]/i.test(line)) out.total = { amount: out.residual, cur: 'CNY' };
       if (out.premium == null) {
         const m = line.match(RX`(?:卖家)?(溢价|折价)(?:金额)?\\s*[:：约]*\\s*([+\\-−])?\\s*¥?\\s*([+\\-−])?\\s*(${NUM})(?!\\d|\\.\\d|\\s*[%折TtGg])`);
         if (m) { const v = num(m[4]), neg = m[1] === '折价' || m[2] === '-' || m[2] === '−' || m[3] === '-' || m[3] === '−'; out.premium = neg ? -Math.abs(v) : v; }
@@ -12533,7 +12561,8 @@ self.NSP_DICT = {
       if (out.premium == null) { const m = line.match(RX`(?:剩余(?:价值)?\\s*[收出]?|(?<![a-zA-Z\\d])[收出])\\s*\\+\\s*¥?\\s*(${NUM})(?!\\d|\\.\\d|\\s*(?:[%折年月天台核]|(?:[gGtTmM][bB]?\\b)))`); if (m) out.premium = num(m[1]); }
       if (out.premium == null) { const m = line.match(RX`(?:剩余(?:价值)?\\s*(?:减|少|-|−)|(?:亏本?|倒贴|贴钱))\\s*¥?\\s*(${NUM})(?!\\d|\\.\\d|\\s*[%折天])`); if (m) out.premium = -num(m[1]); }
       if (out.total == null && out.premium == null) {
-        const m = line.match(LONE) || line.match(OFFER) || line.match(BUDGET) || line.match(EACH), v = m && num(m[3]), cur = m && (curOf(m[4]) || curOf(m[2]) || 'CNY');
+        const offer = [...line.matchAll(OFFER)].find((x) => !OFFER_NOT.test(line.slice(0, x.index)) && num(x[3]) >= 5 && num(x[3]) < 3e4);
+        const m = line.match(LONE) || offer || line.match(BUDGET) || line.match(EACH), v = m && num(m[3]), cur = m && (curOf(m[4]) || curOf(m[2]) || 'CNY');
         if (m && v >= 5 && v < 3e4) { if (m[1]) out.premium = round(v * (RATES[cur] || 1)); else out.total = { amount: v, cur }; }
       }
     }
@@ -12810,11 +12839,15 @@ self.NSP_DICT = {
   // all：每个周期都不够 3 条、合起来够时，才给各周期合计。
   function entry(m, cycles, rowsOf) {
     const line = (months, rows) => {
-      const g = group(rows), mid = (k) => { const s = g[k].premium; if (!(s?.n >= FEW)) return false; const { lo, hi, key, pool, ...m } = refOf(k, s); return m; }, d = g.deal.premium;
-      return { months, cycle: cycleName(months), n: g.n, deal: mid('deal'), ask: mid('ask'), bid: mid('bid'), few: d?.n && d.n < FEW ? { n: d.n, lo: d.min, hi: d.max } : null, count: { deal: g.deal.n, ask: g.ask.n, bid: g.bid.n }, last: rows.filter(priced).reduce((a, r) => Math.max(a, r.ts || 0), 0) };
+      const g = group(rows), key = usePrice(g) ? 'price' : 'premium';
+      const mid = (k) => { const s = g[k][key]; if (!(s?.n >= FEW)) return false; const { lo, hi, pool, ...x } = refOf(k, s); return x; };
+      const d = g.deal[key], active = key === 'price' ? rows.filter((x) => x.price != null && x.price > 0) : rows.filter(priced);
+      const cnt = (k) => (key === 'price' ? active.filter((x) => poolOf(x) === k).length : g[k].n);
+      return { months, cycle: cycleName(months), key, n: active.length, deal: mid('deal'), ask: mid('ask'), bid: mid('bid'), few: d?.n && d.n < FEW ? { n: d.n, lo: d.min, hi: d.max, key } : null, count: { deal: cnt('deal'), ask: cnt('ask'), bid: cnt('bid') }, last: active.reduce((a, r) => Math.max(a, r.ts || 0), 0) };
     }, any = (c) => !!(c.deal || c.ask || c.bid);
     const list = cycles.map((months) => line(months, rowsOf(months))).filter((c) => c.n).sort((a, b) => !!b.deal - !!a.deal || any(b) - any(a) || b.n - a.n), sum = (k) => list.reduce((a, c) => a + c.count[k], 0);
-    const all = list.length > 1 && !list.some(any) ? line(ALL, rowsOf(null)) : null;
+    const rawAll = list.length > 1 && !list.some(any) ? rowsOf(null) : null;
+    const all = rawAll && !(usePrice(group(rawAll)) && new Set(rawAll.map((x) => x.months).filter(Boolean)).size > 1) ? line(ALL, rawAll) : null;
     return { id: m.id, name: m.name, brand: m.brand, merchant: BRAND[m.brand].name, config: m.config || '', stock: m.status || '', auto: !!m.auto, plans: (m.plans || []).map((p) => ({ ...p, cycle: cycleName(p.months) })), n: list.reduce((a, c) => a + c.n, 0), sold: sum('deal'), ready: list.some(any) || !!(all && any(all)), last: Math.max(0, ...list.map((c) => c.last)), cycles: list, all: all && any(all) ? all : null };
   }
   // 单个机型的全部样本，按周期分组；不止一个周期时，最后加一组合计。
@@ -12841,7 +12874,7 @@ self.NSP_DICT = {
     for (const m of all) if (m.n) {
       if (!by.has(m.brand)) by.set(m.brand, { id: m.brand, name: m.merchant, models: 0, ready: 0, samples: 0, deal: 0, ask: 0, bid: 0, last: 0, top: [] });
       const s = by.get(m.brand); s.models += 1; s.ready += m.ready; s.samples += m.n; s.last = Math.max(s.last, m.last); for (const c of m.cycles) for (const k of ['deal', 'ask', 'bid']) s[k] += c.count[k];
-      if (m.ready) { const c = m.all || m.cycles[0], pool = c.deal ? 'deal' : c.ask ? 'ask' : 'bid'; s.top.push({ id: m.id, name: m.name, cycle: c.cycle, pool, median: c[pool].median, n: m.n }); }
+      if (m.ready) { const c = m.all || m.cycles[0], pool = c.deal ? 'deal' : c.ask ? 'ask' : 'bid'; s.top.push({ id: m.id, name: m.name, cycle: c.cycle, pool, key: c.key || 'premium', median: c[pool].median, n: m.n }); }
     }
     for (const s of by.values()) s.top = s.top.sort((a, b) => b.n - a.n).slice(0, 3);
     return [...by.values()].sort((a, b) => b.samples - a.samples);
@@ -14476,7 +14509,7 @@ self.NSP_SNAPSHOT = [
 ["1149159#0","a:po0:华南|1188|1699|1888",0,1,0,2100,null,null,null,null,20809,"【收】2100收一台Po0华南1188 2600收台1699或者1888","",0],
 ["1149131#0","a:vps-ps:JP|€299.95",12,0,0,null,null,2500,null,null,20809,"溢价2500出 小秘书 Tokyo Friendship Gen2(299.95o/年)","",0],
 ["1149125#0","a:uzumaru:家宽|$7",0,0,0,70,null,50,null,null,20809,"「出」溢价50出(总价70) uzumaru 屋租马路 Global-1.Small 7$款 全球家宽(30个左右) 950G流量 2个端口","",0],
-["1149051#0","a:lowendcloud:HK|Basic|3C4G",0,0,0,120,null,null,null,298,20809,"[出] LowEndCloud HK-Basic 3C4G 35G 5Gbps/3T 纯IPv6 2027-10-16到期 120元站内push","",0],
+["1149051#0","a:lowendcloud:HK|仅V6|Basic",0,0,0,120,null,null,null,298,20809,"[出] LowEndCloud HK-Basic 3C4G 35G 5Gbps/3T 纯IPv6 2027-10-16到期 120元站内push","",0],
 ["1149042#0","a:v6vps:HK|$17.28",12,0,0,150,null,null,null,null,20809,"【出】总价 150 v6vps HK v6 年付 $17.28","",0],
 ["1149021#0","lowendrack-storage-399",1,0,0,1500,null,null,null,null,20809,"1500 出lowendrack $3.99","",0],
 ["1143717#0","lowendrack-storage-399",1,0,0,1688,null,null,null,null,20807,"(卖家委托)1688出Lowendrack 4刀月付ATT","",0],
@@ -15552,15 +15585,15 @@ self.NSP_SNAPSHOT = [
 ["1124336#0","neburst-hk",3,1,0,null,null,1300,null,null,20799,"【收】🍟溢价1300 收奶爸neburst HK 55刀季付款","",0],
 ["1120878#0","neburst-hk",3,1,0,null,null,1300,null,null,20797,"【收】🎊溢价1300 收奶爸neburst HK 55刀季付款 1","",0],
 ["1119272#0","neburst-hk",3,1,0,null,null,1300,null,null,20797,"【收】🎊溢价1300 收奶爸neburst HK 55刀季付款","",0],
-["1116260#0","neburst-hk",3,1,0,null,null,1200,null,null,20795,"【收】⛵️溢价1200 收奶爸neburst HK 55刀季付款","",0],
+["1116260#0","neburst-hk",3,1,0,null,null,1200,null,null,20795,"【收】⛵溢价1200 收奶爸neburst HK 55刀季付款","",0],
 ["1116034#0","neburst-hk",3,1,0,null,null,1100,null,null,20795,"【收】溢价1100 收奶爸neburst HK 55刀季付款","",0],
 ["1115417#0","neburst-hk",3,1,0,null,null,1100,null,null,20795,"【收】🎨溢价1100 收奶爸neburst HK 55刀季付款","",0],
 ["1114434#0","neburst-hk",3,1,0,null,null,1300,null,null,20795,"【收】溢价1300 收奶爸neburst HK 55刀季付款","",0],
 ["1109802#0","neburst-hk",3,1,0,null,null,1200,null,null,20793,"【收】溢价1200 收奶爸neburst HK 55刀季付款","",0],
 ["1106724#0","neburst-hk",3,1,0,null,null,1000,null,null,20791,"【收】溢价1000 收奶爸neburst HK 55刀季付款","",0],
-["1106526#0","neburst-hk",3,1,0,null,null,1100,null,null,20791,"【收】⛳️溢价1100 收奶爸neburst HK 55刀季付款","",0],
+["1106526#0","neburst-hk",3,1,0,null,null,1100,null,null,20791,"【收】⛳溢价1100 收奶爸neburst HK 55刀季付款","",0],
 ["1104185#0","neburst-hk",3,1,0,1000,null,null,null,null,20790,"1000 收个 Neburst 奶爸 HK 季付","",0],
-["1102039#0","neburst-hk",3,1,0,null,null,1000,null,null,20790,"【收】⛳️溢价1000 收奶爸neburst HK 55刀季付款","",0],
+["1102039#0","neburst-hk",3,1,0,null,null,1000,null,null,20790,"【收】⛳溢价1000 收奶爸neburst HK 55刀季付款","",0],
 ["1142344#0","a:bwg:THE PLAN|V2",0,1,0,1000,null,600,null,null,20807,"溢价600收搬瓦工改邮The plan或 V2 原邮1000收","",0],
 ["1142330#0","dmit-lax-an5-eb-pocket",0,1,0,null,null,500,null,null,20807,"+500,收DMIT AN5 EB POCKET,有大佬出吗?","",0],
 ["1120456#0","dmit-lax-an5-eb-pocket",0,1,0,null,null,1300,null,null,20797,"晚上热闹,继续上头,溢价1300收dmit lax an5 eb pocket","",0],
@@ -17879,10 +17912,13 @@ const { NSP, NSPStore, NSPOffline, NSPScan } = scope;
       if (!all) { const r = await S.call(`/api/models?${new URLSearchParams(o)}`); if (r.data?.brands) return r.data; state.replaceChildren(warn(r.error || '服务器还是旧版本')); all = OFF.models(); }
       return C.browse(all, o);
     };
-    const mid = (c, k) => h('td', { class: 'num', 'data-l': C.NAME[k] },
-      c[k] ? [h('b', { class: k }, vspan(prem(c[k].median))), h('small', {}, `${c[k].days ? `近${c[k].days}天 ` : ''}${c[k].n} ${k === 'deal' ? '笔' : '条'}`),
-        k === 'deal' && c[k].mean != null && h('small', {}, ...[c[k].last && vspan(`上次 ${prem(c[k].last.v)}`), vspan(`平均 ${prem(c[k].mean)}`)].filter(Boolean).flatMap((x, i) => (i ? [' · ', x] : [x])))]
-        : k === 'deal' && c.few ? [h('b', { class: k }, c.few.lo === c.few.hi ? vspan(prem(c.few.lo)) : [vspan(prem(c.few.lo)), ' / ', vspan(prem(c.few.hi))]), h('small', {}, `${c.few.n} 笔，原价`)] : '');
+    const mid = (c, k) => {
+      const key = c.key || 'premium', fmt = (v) => C.brief(key, v), unit = key === 'price' ? '总价 ' : '';
+      return h('td', { class: 'num', 'data-l': C.NAME[k] },
+        c[k] ? [h('b', { class: k }, vspan(fmt(c[k].median))), h('small', {}, `${unit}${c[k].days ? `近${c[k].days}天 ` : ''}${c[k].n} ${k === 'deal' ? '笔' : '条'}`),
+          k === 'deal' && c[k].mean != null && h('small', {}, ...[c[k].last && vspan(`上次 ${fmt(c[k].last.v)}`), vspan(`平均 ${fmt(c[k].mean)}`)].filter(Boolean).flatMap((x, i) => (i ? [' · ', x] : [x])))]
+          : k === 'deal' && c.few ? [h('b', { class: k }, c.few.lo === c.few.hi ? vspan(fmt(c.few.lo)) : [vspan(fmt(c.few.lo)), ' / ', vspan(fmt(c.few.hi))]), h('small', {}, `${unit}${c.few.n} 笔，原价`)] : '');
+    };
     const group = (m) => {
       const usable = m.cycles.filter((c) => c.deal || c.ask || c.bid), cy = usable.length ? usable.slice(0, 3) : m.all ? [m.all] : m.cycles.length ? m.cycles.slice(0, 1) : [null], t = h('tbody', { 'data-mid': m.id }), span = String(cy.length), known = [...new Set(m.plans.map((p) => p.months))];
       const official = (c) => { const p = m.plans.filter((x) => c && x.months === c.months).sort((x, y) => x.price - y.price)[0]; return p ? money(p) : ''; };
@@ -17975,7 +18011,7 @@ const { NSP, NSPStore, NSPOffline, NSPScan } = scope;
       h('td', { class: 'mix', 'data-l': '买卖帖' }, h('span', { class: 'bar', 'aria-hidden': 'true', style: `width:${Math.max(3, m.samples / top * 100)}%` }, POOL.filter((k) => m[k]).map((k) => h('i', { class: k, style: `flex-grow:${m[k]}` }))), h('small', {}, POOL.map((k) => h('span', { class: k }, `${C.NAME[k]} ${m[k]}`)))),
       h('td', { class: 'tops', 'data-l': '常见机型' }, m.top.length ? m.top.map((x) => btn('', to(m.id, x.name, x.id), { class: 'pickup' })) : h('small', { class: 'none' }, '样本还不够算中位')),
       voted && h('td', { class: 'num', 'data-l': '口碑' }, m.votes[0] || m.votes[1] ? [h('b', {}, `好价 ${m.votes[0]}`), h('small', {}, `避雷 ${m.votes[1]}`)] : h('small', { class: 'none' }, '无')));
-    const make = (m, i) => { const el = line(m, i); el.querySelectorAll('.pickup').forEach((b, k) => { const x = m.top[k]; b.append(h('span', {}, x.name), h('small', { class: x.pool }, `${C.NAME[x.pool]} `, vspan(prem(x.median)))); }); return el; };
+    const make = (m, i) => { const el = line(m, i); el.querySelectorAll('.pickup').forEach((b, k) => { const x = m.top[k]; b.append(h('span', {}, x.name), h('small', { class: x.pool }, `${C.NAME[x.pool]}${x.key === 'price' ? '总价' : ''} `, vspan(C.brief(x.key || 'premium', x.median)))); }); return el; };
     const box = h('div'), headTitle = h('h2', { class: 'grow' }, `${list.length} 家商家`);
     const renderList = () => {
       const q = shopFind.trim().toLowerCase(), hit = q ? C.scan(q).brands : [];
