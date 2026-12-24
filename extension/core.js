@@ -104,7 +104,7 @@
   const DEDI = rx(DICT.words.dedi), VPS = rx(DICT.words.vps), OTHER = rx(DICT.words.other), CREDIT = rx(DICT.words.credit), HARD = rx(DICT.words.hard);
   const DOMAIN = rx(DICT.words.domain), NOSALE = rx(DICT.words.nosale), TALK = rx(DICT.words.talk), RENT = rx(DICT.words.rent), SELLS = rx(DICT.words.sells), BUYS = rx(DICT.words.buys), NOISE = new RegExp(DICT.words.noise, 'gi');
   const RATES = { CNY: 1, USD: 6.71, EUR: 7.18, GBP: 8.58, CAD: 4.68, HKD: 0.857, JPY: 0.0415, AUD: 4.36 };
-  const CUR = [['USD', 'us\\$|\\$|刀|🔪|💲|美元|美金|usdt?|u(?![a-z])'], ['CNY', '¥|￥|元|块|rmb|cny|r(?![a-z])'], ['CAD', 'ca?\\$|cad|加币|加元|加刀'], ['EUR', '€|欧元?|eur|o(?![a-z0-9])'], ['GBP', '£|英镑|镑|gbp'], ['HKD', 'hk\\$|hkd|港币|港元'], ['JPY', 'jpy|日元'], ['AUD', 'aud|澳元']];
+  const CUR = [['USD', 'us\\$|\\$|刀|🔪|💲|美元|美金|usdt?|u(?![a-z])'], ['CNY', '¥|￥|元|块|人民币|rmb|cny|r(?![a-z])'], ['CAD', 'ca?\\$|cad|加币|加元|加刀'], ['EUR', '€|欧元?|eur|o(?![a-z0-9])'], ['GBP', '£|英镑|镑|gbp'], ['HKD', 'hk\\$|hkd|港币|港元'], ['JPY', 'jpy|日元'], ['AUD', 'aud|澳元']];
   const CUR_RE = CUR.map((c) => c[1]).join('|');
   const curOf = (s) => (s ? (CUR.find(([, re]) => new RegExp(`^(?:${re})$`, 'i').test(s.trim())) || [])[0] : null);
   // 模板里只插常量，按书写位置缓存，正则只编译一次。
@@ -190,6 +190,8 @@
   }
 
   // 总价、溢价和剩余价值是三件事，分开取。
+  // 报价与“出/收”之间常见的交易修饰词（如 158慢出、280速出、70口令收、450左右收、700原油出）。
+  const TRADE_MOD = '(?:左右|以内|上下|直接|折价|慢|急|速|快|秒|预|再|试|帮|随缘|诚心|高价|佛系|口令|明盘|一口价|单价|带?原[油邮]|改[油邮]箱?|(?:不?包|带)?\\s*push)';
   const HANZ = '一二三四五六七八九';
   function moneyOf(t) {
     // 过户费不是机器的价格：“包5CAD PUSH”“+5刀push费”“push费10”。“65包push出”的 65 才是总价。
@@ -215,8 +217,8 @@
     let m = t.match(RXI`单出\\s*[:：]?\\s*(${CUR_RE})?\\s*${n}\\s*(${CUR_RE})?${noPeriod}`) || t.match(RXI`(?:总价(?:打包)?|总|售价|一口价|出价|预算|明盘|打包价?)\\s*[:：]?\\s*(${CUR_RE})?\\s*${n}\\s*(${CUR_RE})?${noPeriod}`)
       || t.match(RXI`()${n}\\s*(${CUR_RE})?\\s*(?:总价|明盘|市场价)`);
     if (!m) {
-      const rest = t.replace(RXG`(?:月|季|年)\\s*付\\s*[¥￥]\\s*${NUM}|${NUM}\\s*(?:r|元|块)\\s*续费`, ' ￭ ').replace(RXG`(?:溢价|溢|剩余价值|剩余|原价|折价|\\+)\\s*[:：约]*\\s*¥?\\s*${NUM}(?:\\s*[/~-]\\s*${NUM})?(?:\\s*(?:${CUR_RE}))?`, ' ￭ ');
-      m = rest.match(RXI`(?:^|[^\\da-zA-Z.\\-])(${CUR_RE})?\\s*${n}\\s*(${CUR_RE})?\\s*(?:直接|折价)?\\s*(?:(?:不?包|带)?\\s*push|出|收)`)
+      const rest = t.replace(RXG`(?:月|季|年)\\s*付\\s*[¥￥]\\s*${NUM}|${NUM}\\s*(?:r|元|块)\\s*续费`, ' ￭ ').replace(RXG`(?:溢价|溢|剩余价值|剩余|原价|折价|余额|\\+)\\s*[:：约]*\\s*¥?\\s*${NUM}(?:\\s*[/~-]\\s*${NUM})?(?:\\s*(?:${CUR_RE}))?`, ' ￭ ');
+      m = rest.match(RXI`(?:^|[^\\da-zA-Z.\\-])(${CUR_RE})?\\s*${n}\\s*(${CUR_RE})?\\s*(?:${TRADE_MOD}\\s*){0,2}(?:(?:不?包|带)?\\s*push|出(?!口|国|站|现|租|账|来|去|的)|收(?!到|货|据|录|费|藏|的))`)
         || rest.match(RXI`(?:^|[^\\da-zA-Z.])(¥|￥)\\s*${n}()${noPeriod}`)
         || rest.match(RXI`(?:^|[^\\da-zA-Z.])()${n}\\s*(元|rmb|块|r(?![a-z]))${noPeriod}`);
     }
@@ -669,7 +671,7 @@
 
   // 正文只有一句价钱的写法：“+60”“60收”“预算60”“玩不来¥65出”。带加号或“溢价”的是溢价，其余是总价。
   const LONE = RXI`^(?:大概|大约|约|预算|心理价位?|最高|出价?|求|想)?\\s*[:：]?\\s*(溢价|\\+)?\\s*(${CUR_RE})?\\s*(${NUM})\\s*(${CUR_RE})?\\s*(?:左右|以内|上下|之内)?\\s*(?:包\\s*push)?\\s*(?:收|出|来|私|求)?\\s*[!！。.~～,，]*$`;
-  const OFFER = RXG`(?<![\\da-zA-Z.\\-])(溢价|\\+)?\\s*(${CUR_RE})?\\s*(${NUM})\\s*(${CUR_RE})?\\s*(?:左右|以内)?\\s*(?:(?:不?包|带)?\\s*push)?\\s*(?:收(?!到|货|据|录|费|藏|的)|出(?!国|口|站|现|租|账|来|去|过|的|了(?![\\s,，。!！~]|$)))`;
+  const OFFER = RXG`(?<![\\da-zA-Z.\\-])(溢价|\\+)?\\s*(${CUR_RE})?\\s*(${NUM})\\s*(${CUR_RE})?\\s*(?:${TRADE_MOD}\\s*){0,2}(?:收(?!到|货|据|录|费|藏|的)|出(?!国|口|站|现|租|账|来|去|过|的|了(?![\\s,，。!！~]|$)))`;
   const OFFER_NOT = /(?:续费|月付|年付|季付|半年付|每[月年季]|余额|push费用?|手续费|花费?|购入|买来|买入|原价|官网价?|套餐价?|剩余(?:价值)?|约合)\s*[:：约]?\s*$/i;
   const BUDGET = RXI`(?:预算|心理价位?|最高出?)()\\s*[:：]?\\s*(${CUR_RE})?\\s*(${NUM})(?![\\d.]|\\s*[年月天号核gt%折])\\s*(${CUR_RE})?`;
 

@@ -480,3 +480,23 @@ test('VPS.Taxi LAX 仅V6 6刀各写法统一归类，纯总价机型在机型库
   assert.equal(e.ready, true); assert.equal(e.n, 4); assert.equal(e.sold, 4);
   assert.equal(e.cycles[0].key, 'price'); assert.equal(e.cycles[0].deal.median, 77.5);
 });
+
+test('总价与出/收之间带慢/速/急/秒/口令/左右/原邮/一口价等修饰词时正常识别总价', () => {
+  for (const [t, want] of [
+    ['摸完，158慢出dartnode 13.99刀 LAX-GOLD-3', 158],
+    ['60慢出V6VPS 香港4.8刀年付', 60],
+    ['280 速出个 bero 圣诞 2H8G80G', 280],
+    ['70口令收 ServerHost 年付7刀小鸡', 70],
+    ['450左右收 bero 49o 十周年', 450],
+    ['700原油出 solidvps 闪购75刀', 700],
+    ['【出】50人民币出Bytevirt NAT-512-KVM', 50],
+    ['特价 150 一口价 出 ZgoCloud 洛杉矶三网年付', 150],
+  ]) {
+    assert.equal(P(t).price, want, t);
+  }
+  assert.equal(P('300 鸡腿出个 DMIT TINY').price, null);
+  assert.equal(P('出懒猫云全球家宽1折 1区 续费7元/月，12个家宽出口').price, null);
+  assert.equal(P('【继续出】VMISS TRI 月付 4.5/ 余额70 CAD 原油出').price, null);
+  assert.equal(P('降价出dartnode 24.99刀，275收的260出，ns邮箱转移').price, 260);
+  assert.deepEqual(C.parseBody('玩不来，158慢出', NOW, true).total, { amount: 158, cur: 'CNY' });
+});
