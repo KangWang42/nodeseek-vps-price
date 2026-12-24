@@ -83,8 +83,8 @@ test('同周期不够时用各周期合计，只作参考', () => {
 test('认出来的买卖帖都有价签；没有行情时写续费价，查不到就写未知', () => {
   const tag = (t, rows = []) => C.view(P(t), () => rows).tag;
   assert.equal(tag('【收】35收 Wawo Hk v6 27.5').renew.show, '¥27.5/年'); assert.equal(tag('【收】35收 Wawo Hk v6 27.5').show, '¥35');
-  assert.equal(tag('出 bero 12o').renew.show, '€12/年'); assert.equal(tag('100出一台shandun de9929').renew.name, '续费未知'); // 2 刀和 3 刀两档，没写就不猜
-  assert.equal(tag('出一台 bero').renew.name, '续费未知');
+  assert.equal(tag('出 bero 12o').renew.show, '€12/年'); assert.equal(tag('100出一台shandun de9929').renew.name, '没认出哪款'); // 2 刀和 3 刀两档，没写就不猜
+  assert.equal(tag('出一台 bero').renew.name, '没认出哪款'); // 只写了商家：缺的是机型，不是续费价
   const lone = tag('200出一台 2c4g 9929 小鸡 vps'); assert.equal(lone.show, '¥200'); assert.equal(lone.unknown, true);
 });
 test('独服也有价签，但不进行情', () => {
@@ -107,7 +107,7 @@ test('改机型的候选：先列对得上的，每款只带自己的续费价�
   assert.deepEqual(C.readOf('出 raskmart cn2', 'raksmart').typo, [['raskmart', 'raksmart']]);
 });
 test('只写了地区、线路或系列的说不清是哪款，不进行情也不给参考', () => {
-  for (const t of ['溢价350收rfc jp golden', '收鸡+3888 DMIT PRO HKG维多利亚', '剩余价值收hkcloudx香港的']) { const p = P(t); assert.equal(p.items[0].model.vague, true, t); assert.deepEqual(C.samplesOf(p, { id: '1' }), []); assert.equal(C.view(p, () => [row(100), row(110), row(120)]).tag.mid, null); }
+  for (const t of ['溢价350收rfc jp golden', '收鸡+3888 DMIT PRO HKG', '剩余价值收hkcloudx香港的']) { const p = P(t); assert.equal(p.items[0].model.vague, true, t); assert.deepEqual(C.samplesOf(p, { id: '1' }), []); assert.equal(C.view(p, () => [row(100), row(110), row(120)]).tag.mid, null); }
   assert.equal(P('+800 出netcup RS1000 G9.5 iv PRO MNZ 美东').items[0].model.vague, false);
 });
 test('同类都改：建议词要够具体，价位对不上的不套用', () => {
@@ -396,4 +396,43 @@ test('2.8.0 样本库扩充：新商家、补全续费与热门机型正确归�
   assert.deepEqual(one('【收】+300收EBS 4.99刀/月 美家宽'), ['ebs-verizon', '$4.99/月']);
   assert.deepEqual(one('溢价2500+剩余价值收个改邮搬瓦工667有人出吗'), ['bwg-the-plan-v2', '$119/年']);
   assert.deepEqual(one('【已出】Radonet Softbank Shared Package 45刀半年款 PUSH出'), ['radonet-jp-sb-45', '$45/半年']);
+});
+
+test('没写清哪款时列出同一家对得上的几款，各写各的行情，不合在一起', () => {
+  const rows = { 'bero-12': [row(100), row(120), row(150)], 'bero-49': [row(200), row(210), row(220)] }, near = (b) => (b === 'bero' ? C.guide(Object.keys(rows), (id) => rows[id] || []) : []);
+  const V = (t) => C.view(P(t), (id) => rows[id] || [], { near }), v = V('出一台 bero');
+  assert.equal(v.cards[0].kinN, 2); assert.deepEqual(v.cards[0].kin.map((k) => [k.id, k.pool, k.n]).sort(), [['bero-12', 'deal', 3], ['bero-49', 'deal', 3]]);
+  assert.equal(v.tag.mid, null); assert.equal(v.tag.renew, undefined); assert.equal(v.tag.kin.list.length, 2); assert.equal(v.tag.kin.span, '+¥120 至 +¥210');
+  assert.equal(v.tag.say || '', ''); // 候选只供对照，不下贵贱结论
+  assert.equal(V('溢价100出 bero 12o').cards[0].kinN, 0); // 自己有行情就不列候选
+});
+
+test('DMIT 的 AS3 与 AN5 是两款，没写代际就不猜', () => {
+  const id = (t) => P(t).items[0].model?.id, a = id('溢价200收DMIT LAX AS3 EB POCKET'), b = id('溢价1000收DMIT LAX AN5 EB POCKET'), c = id('+300收 dmit eb pocket');
+  assert.ok(a && b && c); assert.equal(new Set([a, b, c]).size, 3); assert.match(P('+300收 dmit eb pocket').items[0].model.name, /未写/);
+});
+
+test('正文表格里的交易日期不当成到期日期；写明的到期日换算成剩余天数', () => {
+  const now = Date.UTC(2026, 11, 24, 4), B = (t, flat = true) => C.parseBody(t, now, flat);
+  assert.equal(B('VPS剩余价值续费价格$25.00/年付（约¥167.78）交易日期2026-12-24到期日期2027-09-07剩余天数257/365天').expiry, '2027-09-07');
+  assert.equal(B('交易日期2026-12-24到期时间2027-01-24').expiry, '2027-01-24');
+  assert.equal(B('27年4月12号到期，200push出').expiry, '2027-04-12'); assert.equal(B('12/29到期').expiry, '2026-12-29'); assert.equal(B('3月1号到期').expiry, '2027-03-01');
+});
+
+test('并排写的两款都要认出来，不同币种的同一个价不拆成两款', () => {
+  const ids = (t) => P(t).items.map((i) => i.model?.id);
+  assert.deepEqual(ids('溢价800 收DMIT LAX AN5 PRO POCKET 年付144刀 和AN5 EB POCKET年付144刀'), ['dmit-lax-an5-pro-pocket', 'dmit-lax-an5-eb-pocket']);
+  assert.deepEqual(ids('【收】PPFlight GLOBAL S/ S1 +230'), ['ppf-global-s-f', 'ppf-global-s1']); assert.equal(ids('+300收 Hostbrr 2C6G月付6.5刀/5欧').length, 1);
+  assert.equal(P('【收】溢价3-400收bero 49o').premium, P('溢价3、400收bero 49o').premium); assert.equal(P('【出了】溢价50出bero 49o').state, 'done');
+});
+
+test('续费价不当成总价；减价、到期和成交的几种新写法', () => {
+  const p = (t) => { const x = P(t); return [x.price, x.premium]; };
+  assert.deepEqual(p('[出] 剩余价值出 ISVORO de 9929 年付149r 秒杀款'), [null, 0]); assert.deepEqual(p('出Vps.Town A5m 4H16G 年付390RMB'), [null, null]);
+  assert.equal(p('【收】大大怪韩国动态家宽 NAT，月续费 10 元以内')[0], null); assert.equal(p('继续减4块出 ppf s3 lift季付')[0], null); assert.equal(p('出bero 12o 年付 300元出')[0], 300);
+  assert.equal(p('150溢价 收一个bero 49o')[1], 150); assert.equal(P('卖完啦 出bero 49o').state, 'done'); assert.equal(P('（已转某某）出台bero 49o').state, 'done'); assert.equal(P('【不出了】bero 49o').state, 'void');
+  const now = Date.UTC(2026, 11, 24, 4), B = (t) => C.parseBody(t, now, true);
+  assert.equal(B('带免费区1227到期').expiry, '2026-12-27'); assert.equal(B('到期日12.29').expiry, '2026-12-29'); assert.equal(B('还有8天到期').days, 8);
+  assert.notEqual(P('350收懒猫云 狗妈 HK 0.1折 超大杯').items[0].model.id, P('350收懒猫云 狗妈 HK 0.1折 大杯').items[0].model.id);
+  assert.equal(P("收鸡+3888 DMIT PRO HKG维多利亚").items[0].model.id, "dmit-hkg-victoria");
 });

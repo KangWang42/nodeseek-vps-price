@@ -75,7 +75,7 @@ yinnet	荫云 YINNET		USD		荫云 yinnet yin-net
 uzumaru	屋租马路 Uzumaru		USD		屋租马路 uzumaru uzuma
 xiyun	汐云		CNY		汐云
 kuwang	酷网云		CNY	是	酷网 酷网云
-liuliu	六六云		CNY		六六云 66云
+liuliu	六六云		CNY		六六云 66云 66_云
 wuyu	物语云		CNY		物语云
 yecao	野草云		CNY		野草 yecaoyun
 ciyun	慈云		CNY		慈云
@@ -124,7 +124,7 @@ bestvm	BestVM		CNY		bestvm
 tamago	Tamago		USD		tamago
 highend	HighEndNetwork		USD		highendnetwork
 zgo	ZgoCloud		USD		zgo_cloud zgo
-mhyidc	MhyIDC		CNY		mhyidc
+mhyidc	MhyIDC		CNY		mhyidc hoyoverse
 ccs	ColoCrossing		USD		colocrossing ccs
 smarthost	SmartHost		USD		smarthost
 ispeed	iSpeedHost		USD		ispeed*
@@ -150,7 +150,7 @@ isif	ISIF		EUR		isif
 niihost	NiiHost		USD		niihost nillhost
 stormhost	StormHost		USD		storm_host
 qqpw	QQ.PW		USD		qq.pw qqpw
-euk	EUK		CNY		euk
+euk	EUK		CNY		euk eukvps
 hostsailor	HostSailor		USD		host_sailor
 prepaidhost	Prepaid-Host		EUR		prepaid_host
 ph24	PH24		EUR		ph24
@@ -204,7 +204,7 @@ visioncloud	GGVision/VisionCloud		USD		visioncloud ggvision
 unihost	UniHost		EUR		unihost
 hostodo	Hostodo		USD		hostodo
 firevps	FireVPS		USD		firevps
-joysol	JoySol		CNY		joysol
+joysol	JoySol		CNY		joysol joysoldata
 vpshostingservice	VPSHostingService		USD		vpshostingservice
 gullo	Gullo		USD		gullo
 atmosnode	AtmosNode		USD		atmosnode
@@ -216,3 +216,18 @@ vircs	Vircs		USD		vircs
 ssnai	SSNAI		USD		ssnai
 bitsflow	BitsFlow		CNY		bitsflow
 flawlessnode	FlawlessNode		CNY		flawlessnode
+hkcloudix	HKCloudIX		USD		hkcloudix
+hostbrr	HostBrr		EUR		hostbrr
+shockhosting	ShockHosting		USD		shockhosting
+terabix	Terabix		USD		terabix
+antihost	AntiHost		EUR		antihost
+aspirehosting	AspireHosting		USD		aspire_hosting
+qqg	QQG		USD		qqg
+lightcone	光锥云 Lightcone		CNY		光锥云 lightcone
+fusiora	Fusiora		USD		fusiora
+hostal	Host.al		EUR		host.al
+gorilla	GorillaServers		USD		gorillaservers
+interserver	InterServer		USD		interserver
+netfront	HKNetFront		USD		hknetfront* netfront
+nevv	NEVV		CNY		nevv
+hyperhost	HyperHost		USD		hyperhostsolution* hyperhost

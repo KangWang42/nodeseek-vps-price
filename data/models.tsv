@@ -10,10 +10,15 @@ dmit-lax-an4-pro-tiny	dmit	DMIT LAX.AN4.Pro.TINY	an4[\s._-]*(?:pro[\s._-]*)?tiny
 dmit-lax-an5-pro-tiny	dmit	DMIT LAX.AN5.Pro.TINY	an5[\s._-]*(?:pro[\s._-]*)?tiny				洛杉矶 AN5			
 dmit-hkg-tiny	dmit	DMIT HKG TINY	(?:hkg?|香港)[^,，/、+|;；]*?tiny|tiny[^,，/、+|;；]*?(?:hkg?|香港)				香港			
 dmit-tyo-tiny	dmit	DMIT TYO TINY	(?:tyo|jp|日本|东京)[^,，/、+|;；]*?tiny|tiny[^,，/、+|;；]*?(?:tyo|jp|日本|东京)	价 JP ?Pro			东京			
+dmit-lax-an5-eb-pocket	dmit	DMIT LAX.AN5.EB.POCKET	an5(?:(?!pocket)[^,，、+|;；])*?eb[\s._-]*pocket|eb[\s._-]*pocket(?=[^,，、+|;；]*?144)				洛杉矶 AN5			
+dmit-lax-an5-pro-pocket	dmit	DMIT LAX.AN5.Pro.POCKET	an5[\s._-]*pro[\s._-]*pocket|pro[\s._-]*pocket(?=[^,，、+|;；]*?144)				洛杉矶 AN5			
+dmit-lax-an5-eb-tiny	dmit	DMIT LAX.AN5.EB.TINY	an5[\s._-]*eb[\s._-]*tiny|eb[\s._-]*tiny(?=[^,，、+|;；]*?(?:88|12\.98))				洛杉矶 AN5			
 dmit-lax-eb-tiny	dmit	DMIT LAX.AS3.EB.TINY	eb[\s._-]*tiny				洛杉矶 EB			
 dmit-lax-pro-tiny	dmit	DMIT LAX.AS3.Pro.TINY	(?:as3[\s._-]*)?(?:pro[\s._-]*)?tiny			1C2G / 20GB / 1TB 流量	洛杉矶 Premium		年付和月付分开统计。	DMIT LAX Pro.TINY 年付;DMIT LAX Pro.TINY 月付
-dmit-lax-eb-pocket	dmit	DMIT LAX.AS3.EB.POCKET	eb[\s._-]*pocket				洛杉矶 EB			
-dmit-lax-pro-pocket	dmit	DMIT LAX.Pro.POCKET	pro[\s._-]*pocket				洛杉矶 Premium			
+dmit-lax-eb-pocket	dmit	DMIT LAX.AS3.EB.POCKET	as3[\s._-]*eb[\s._-]*pocket				洛杉矶 EB			
+dmit-lax-pro-pocket	dmit	DMIT LAX.AS3.Pro.POCKET	as3[\s._-]*pro[\s._-]*pocket|pro[\s._-]*pocket(?=[^,，、+|;；]*?1[67]\.9(?!8))				洛杉矶 Premium			
+dmit-lax-pocket-pro	dmit	DMIT LAX Pro.POCKET（未写 AS3 或 AN5）	pro[\s._-]*pocket				洛杉矶 Premium		AS3 和 AN5 溢价差得多，看原帖是哪一代。	
+dmit-lax-pocket-eb	dmit	DMIT LAX EB.POCKET（未写 AS3 或 AN5）	eb[\s._-]*pocket				洛杉矶 EB		AS3 和 AN5 溢价差得多，看原帖是哪一代。	
 vmr-l1-29	vmrack	VMR L1 29刀	\bl1\b[^,，/、+|;；]*?(?<!\d)29(?![\d%元])|(?<!\d)29\s*[刀$][^,，/、+|;；]*?\bl1\b|\bl1\b[^,，/、+|;；]*?2c\s*2g			2C2G / 40GB / 2TB	三网精品		内网组网资格要单独问卖家。	VMR L1 29刀年
 vmr-l1-18	vmrack	VMR L1 18刀	\bl1\b[^,，/、+|;；]*?(?<!\d)18(?![\d%元])|(?<!\d)18\s*[刀$][^,，/、+|;；]*?\bl1\b|\bl1\b[^,，/、+|;；]*?1c\s*1g			1C1G / 20GB / 1TB	三网精品		内网组网资格要单独问卖家。	VMR L1 18刀年
 vmr-l1	vmrack	VMR L1（未写档位）	\bl1\b				三网精品		有 18 刀和 29 刀两档，标题没写明。	
@@ -79,6 +84,10 @@ lazycat-pavlov-nano	lazycat	懒猫云 Pavlov 小杯	pavlov[^,，/]*?(?:小杯|na
 lazycat-global	lazycat	懒猫云 Global 全球家宽	global|全球家宽				全球家宽		Mini、Basic、大杯等档位要看原帖。	懒猫 Global全球家宽
 lazycat-hkg3	lazycat	懒猫云 香港 HKG3	hkg3				香港			懒猫 香港HKG3
 lazycat-kt	lazycat	懒猫云 韩国 KT 家宽	\bkt\b|韩国[^,，/]*?家宽				韩国 KT			懒猫 韩国KT家宽
+ppf-plus-s2	ppflight	PPFlight PLUS S2	(?<!lite\s*)plus[\s-]*s2(?!\d)				LAX02 CN2 GIA			
+ppf-plus-s-f	ppflight	PPFlight PLUS S 创始人	(?<!lite\s*)plus[\s-]*s(?![a-z0-9])\s*(?:创始人?|创(?!\w)|founders?(?![a-z]))?|(?<!lite\s*)plus\s*(?:创始人?|创(?!\w)|founders?(?![a-z]))			1C2G / 20GB	LAX02 CN2 GIA			
+ppf-global-s1	ppflight	PPFlight Global S1	global\s*s\s*1(?!\d)|(?<=global\s*s\s*/\s*)s\s*1(?!\d)				全球落地			
+ppf-global-s2	ppflight	PPFlight Global S2	global\s*s\s*2(?!\d)				全球落地			
 ppf-global-max	ppflight	PPFlight Global MAX	global\s*max				全球落地			
 ppf-sgcore-s	ppflight	PPFlight SG Core S	sg\s*core\s*s?\b				新加坡			
 ppf-global-s-f	ppflight	PPFlight Global S 创始人	global\s*(?:s\s*)?(?:(?:创始人?|创(?!\w)|founders?(?![a-z])))?|(?:全球|落地)[^,，/、+|]*?(?:创始人?|创(?!\w)|founders?(?![a-z]))				全球落地	历史套餐		PPFlight/GLOBAL/S创始人
@@ -173,10 +182,11 @@ bwg-powerbox	bwg	搬瓦工 POWERBOX		POWERBOX		1C1.5G / 30GB / 1.5TB
 bwg-amsterdam	bwg	搬瓦工 荷兰 The Amsterdam Plan		NL/荷兰						
 bwg-dc9-plan	bwg	搬瓦工 The DC9 Plan		THE~PLAN DC9 ?US ?LAX		750GB 流量				
 bwg-dc6-plan	bwg	搬瓦工 The DC6 Plan		DC6 ?THE~PLAN ?LAX						
-bwg-gia-e	bwg	搬瓦工 CN2 GIA-E 20G		?CN2 ?DC9 ?LAX		20GB / 1TB				
+bwg-gia-e	bwg	搬瓦工 CN2 GIA-E 20G	20g\s*kvm\s*promo\s*v5(?!\s*sg)	?CN2 ?DC9 ?LAX		20GB / 1TB				
 bwg-promo-10g	bwg	搬瓦工 KVM PROMO 10G								
 dmit-lax-palm	dmit	DMIT LAX.Pro.PalmSpring		PALM ?Pro ?LAX		2C2G / 2TB				
-dmit-tyo-shinagawa	dmit	DMIT TYO.Pro.Shinagawa		品川 ?JP ?Pro					出过几个年付价，看原帖是哪一档。	
+dmit-tyo-shinagawa	dmit	DMIT TYO.Pro.Shinagawa	shinagawa|品川	品川 ?JP ?Pro					出过几个年付价，看原帖是哪一档。	
+dmit-hkg-victoria	dmit	DMIT HKG.Pro.Victoria	victoria|维多利亚				香港 Premium			
 zouter-jp-std	zouter	Zouter JP Standard		JP ?Std		1C1G / 15GB / 2TB				
 zouter-jp-storage	zouter	Zouter JP Storage 1TB		JP Storage		1C1G / 1TB 数据盘				
 zouter-hk-std	zouter	Zouter HK Standard		HK Std						
@@ -274,7 +284,7 @@ nobrand-tyo1	nobrand	Nobrand JP-TYO-1		?JP
 nobrand-tokyo-936	nobrand	Nobrand Tokyo 1C0.5G		?JP		1C0.5G				
 nobrand-shaix	nobrand	Nobrand 沪港 IX		?沪港						
 nobrand-sh-front	nobrand	Nobrand 沪港专线带前置		?沪港						
-nobrand-kfc	nobrand	Nobrand KFC 沪日 3CM		价 KFC ?沪日 ?IPLC						
+nobrand-kfc	nobrand	Nobrand KFC 沪日 3CM		KFC 3CM ?沪日 ?IPLC						
 nobrand-superkfc	nobrand	Nobrand Super KFC		?KFC						
 ebs-verizon	ebs	EBS Verizon 家宽		Verizon ?US						
 liuliu-us-ntt	liuliu	六六云 US NTT		价 NTT ?US ?4837						
@@ -373,3 +383,4 @@ mkcloud-shjp-1188	mkcloud	MKCloud 沪日 IX 1188		价 沪日		2C4G / 40GB / 1TB
 mkcloud-szhk-499	mkcloud	MKCloud 深港 499		价 深港						
 mkcloud-szhk-86	mkcloud	MKCloud 深港先锋 86		价 深港						
 ssnai-us-plus	ssnai	SSNAI 美东 Verizon 1号线 PLUS	1\s*号线[\s._-]*plus|verizon[^,，/、+|;；]*?plus				美东 Verizon 家宽			
+bwg-gia-limited	bwg	搬瓦工 CN2 GIA 限量版 10G	10g\s*kvm\s*promo\s*v5[^,，、+|;；]*?(?:cn2|gia|limited)|limited\s*edition			10GB / 500GB	CN2 GIA			

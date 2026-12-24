@@ -27,6 +27,11 @@
 .nsp-tag em strong { margin-left:2px; font-size:14px; font-weight:600; color:var(--nsp-ink); white-space:nowrap; }
 .nsp-tag em.nsp-renew { display:inline-flex; align-items:baseline; gap:4px; padding:0 6px; border:1px solid var(--nsp-line); }
 .nsp-tag em.nsp-renew[data-from=none], .nsp-tag em.nsp-none { padding:0 6px; color:var(--nsp-mute); border:1px dashed var(--nsp-line); }
+/* 没有自己的行情时，列出对得上的几款：虚线框表示还没确定是哪款，价格仍按来源上色 */
+.nsp-tag em.nsp-kin { display:inline-flex; flex-wrap:wrap; align-items:baseline; gap:0 8px; padding:0 6px; border:1px dashed var(--nsp-line); white-space:normal; }
+.nsp-tag em.nsp-kin span { padding-left:8px; border-left:1px solid var(--nsp-line); line-height:18px; }
+.nsp-tag em.nsp-kin small { font-size:12.5px; }
+.nsp-tag em.nsp-kin span[data-pool=bid] strong { color:var(--nsp-buy); } .nsp-tag em.nsp-kin span[data-pool=ask] strong { color:var(--nsp-mute); }
 /* 参考价按可信程度分：成交最深，求购用求购的蓝，挂牌只是要价，最浅 */
 .nsp-tag em[data-pool=bid] strong { color:var(--nsp-buy); } .nsp-tag em[data-pool=ask] strong { color:var(--nsp-mute); }
 /* 便宜的：绿底反白，前面一个像素下箭头，扫一眼就能看到 */

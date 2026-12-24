@@ -19,7 +19,7 @@ IAD	城市	弗吉尼亚|华盛顿|ashburn|manassas|\bmnz\b
 MIA	城市	迈阿密|miami
 ATL	城市	亚特兰大|atlanta
 US	国家	\bus\b|美国|美西|美东
-DE	地区	德国|法兰克福|\bfra\b|\bde(?:9929)?\b|frankfurt|germany|纽伦堡|nuremberg
+DE	地区	德国|法兰克福|\bfra\b|\bde(?:9929)?\b|frankfurt|germany|纽伦堡|nuremberg|\bnue\b
 UK	地区	英国|伦敦|\buk|london|(?<=[a-z]\s)gb\b
 FR	地区	法国|巴黎|paris
 NL	地区	荷兰|阿姆斯特丹|netherlands
@@ -80,7 +80,8 @@ Basic	档位	\bba(?:si|is)c
 Std	档位	\bstd|standard
 Elite	档位	\belite
 Pulse		\bpulse
-大杯	档位	大杯
+超大杯	档位	超大杯
+大杯	档位	(?<!超)大杯
 中杯	档位	中杯
 小杯	档位	小杯
 边角料		边[角加]料
@@ -131,3 +132,26 @@ KS-6	限 ovh	\bks[\s-]*6\b(?![\s-]*le)
 KS-A	限 ovh	\bks[\s-]*a\b(?![\s-]*le)
 KS-B	限 ovh	\bks[\s-]*b\b(?![\s-]*le)
 KS-STOR	限 ovh	\bks[\s-]*stor
+SFO	城市	旧金山|\bsfo\b|san\s*francisco
+LAS	城市	拉斯维加斯|las\s*vegas
+FI	地区	芬兰|finland|helsinki
+CH	地区	瑞士|switzerland|zurich
+LU	地区	卢森堡|luxembourg
+LT	地区	立陶宛|lithuania
+VN	地区	越南|vietnam
+IN	地区	印度(?!尼)|\bindia\b
+PH	地区	菲律宾|philippin
+TH	地区	泰国|thailand
+IE	地区	爱尔兰|ireland|dublin
+PL	地区	波兰|poland
+IIJ	线路	\biij
+4号线	档位	(?<!\d)[4四]\s*号线
+5号线	档位	(?<!\d)[5五]\s*号线
+6号线	档位	(?<!\d)[6六]\s*号线
+7号线	档位	(?<!\d)[7七]\s*号线
+8号线	档位	(?<!\d)[8八]\s*号线
+9号线	档位	(?<!\d)[9九]\s*号线
+3CM	限 nobrand	3\s*cm(?!in)
+E1	限 saltyfish	\be1\b
+P1	限 saltyfish	\bp1\b
+Max	档位	(?<![a-z])max(?![a-z])	wuliao

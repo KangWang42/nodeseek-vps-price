@@ -54,14 +54,20 @@ export function create({ file = ':memory:', admin = '', seedFile = path.join(ROO
   function cleanBody(b) {
     if (!b || typeof b !== 'object') return null;
     const out = {}, n = (v, lo, hi) => (Number.isFinite(v) && v >= lo && v <= hi ? v : undefined), money = (m) => (m && Number.isFinite(m.amount) && m.amount >= 0 && m.amount < 1e5 && C.RATES[m.cur] ? { amount: m.amount, cur: m.cur, ...(C.CYCLE[m.months] ? { months: m.months } : {}) } : undefined);
-    Object.assign(out, { residual: n(b.residual, 0, 1e5), premium: n(b.premium, -1e4, 1e5), days: n(b.days, 0, 4000), total: money(b.total), renew: C.CYCLE[b.renew?.months] ? money(b.renew) : undefined, expiry: /^20\d\d-\d\d-\d\d$/.test(b.expiry || '') ? b.expiry : undefined, lines: Array.isArray(b.lines) ? b.lines.filter((x) => typeof x === 'string').slice(0, 60).map((x) => x.slice(0, 160)) : undefined });
+    Object.assign(out, { residual: n(b.residual, 0, 1e5), premium: n(b.premium, -1e4, 1e5), days: n(b.days, 0, 4000), total: money(b.total), renew: C.CYCLE[b.renew?.months] ? money(b.renew) : undefined, fee: money(b.fee), expiry: /^20\d\d-\d\d-\d\d$/.test(b.expiry || '') ? b.expiry : undefined, lines: Array.isArray(b.lines) ? b.lines.filter((x) => typeof x === 'string').slice(0, 60).map((x) => x.slice(0, 160)) : undefined });
     for (const k of Object.keys(out)) if (out[k] === undefined) delete out[k];
     return Object.keys(out).length ? out : null;
   }
 
-  const cache = new Map(); let cacheRev = -1;
+  const cache = new Map(), guides = new Map(); let cacheRev = -1, byBrand = null;
+  // 一家里有行情的机型和各自的参考价，用到哪家才算哪家。
+  const near = (brand) => {
+    if (!byBrand) { byBrand = new Map(); for (const id of S.modelIds().keys()) { const b = C.known(id)?.brand; if (b) byBrand.set(b, [...(byBrand.get(b) || []), id]); } }
+    if (!guides.has(brand)) guides.set(brand, C.guide(byBrand.get(brand) || [], (id) => S.rows(id, null)));
+    return guides.get(brand);
+  };
   function tag(x) {
-    if (cacheRev !== S.rev || cache.size > 5000) { cache.clear(); cacheRev = S.rev; }
+    if (cacheRev !== S.rev || cache.size > 5000) { cache.clear(); guides.clear(); byBrand = null; cacheRev = S.rev; }
     const id = String(x.id), fix = cleanFix(x.fix), body = cleanBody(x.body), key = JSON.stringify([id, x.t, fix, body]);
     if (cache.has(key)) return cache.get(key);
     const known = S.get('SELECT * FROM posts WHERE id=?', Number(id)), now = known?.ts || Date.now();
@@ -69,7 +75,7 @@ export function create({ file = ':memory:', admin = '', seedFile = path.join(ROO
     const title = known && !fix ? C.richer(known.title, x.t, S.ctx()) : x.t, saved = known && S.bodyOf(known);
     const p = C.parse(title, body || saved ? { ...saved, ...body } : null, fix || S.fixes().get(id), { ...S.ctx(), now });
     if (title !== x.t) { const st = C.parse(x.t).state; if (st !== 'open') { p.state = st; for (const i of p.items) i.state = st; } }
-    const v = C.view(p, S.rows, { id, ts: known?.ts || 0, soldAt: p.state === 'done' ? known?.sold_at || 0 : 0 });
+    const v = C.view(p, S.rows, { id, near, ts: known?.ts || 0, soldAt: p.state === 'done' ? known?.sold_at || 0 : 0 });
     for (const c of v.cards) { delete c.group; if (c.model) { c.votes = S.votes('model', c.model.id); c.cycles = S.cycles(c.model.id); } }
     cache.set(key, v);
     return v;

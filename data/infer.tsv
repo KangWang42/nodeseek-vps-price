@@ -13,3 +13,4 @@
 没写商家	wawo	\bhk-kvm-ipv6	
 没写商家	ovh	\bks[\s-]*(?:le|stor)\b	
 没写商家	vps-ps	tokyo\s*epyc\s*friendship\s*gen\s*2	
+转售	breacloud	ggboom	GGBOOM

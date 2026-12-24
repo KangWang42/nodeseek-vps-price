@@ -23,12 +23,14 @@
   };
 
   // ---------- 读页面 ----------
+  // 标题只取文字本身，链接里夹带的角标、图标数字不算标题。
+  const titleOf = (el) => { const own = [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.data).join('').replace(/\s+/g, ' ').trim(); return own || el.textContent.replace(/\s+/g, ' ').trim(); };
   // 列表里的一行。站点改版时只改这里和 readPost。
   function readRow(li, listed = false) {
     const link = li.querySelector('.post-title a[href*="/post-"]'), slot = li.querySelector('.post-info'), id = link && C.postId(link.getAttribute('href'));
     if (!id || !slot) return null;
     const a = li.querySelector('.info-author a'), cat = li.querySelector('.post-category'), trade = cat ? /\/categories\/trade/.test(cat.getAttribute('href') || '') || cat.textContent.trim() === '交易' : listed || /\/categories\/trade/.test(location.pathname);
-    return trade ? { id, title: link.textContent.trim(), author: a ? a.textContent.trim() : '', slot, row: li } : null;
+    return trade ? { id, title: titleOf(link), author: a ? a.textContent.trim() : '', slot, row: li } : null;
   }
   function readRows(root) {
     const rows = root.matches && root.matches('.post-list-item') ? [root] : [...root.querySelectorAll('.post-list-item')], found = [];
@@ -39,7 +41,7 @@
     const id = C.postId(location.pathname), page = Number((location.pathname.match(/post-\d+-(\d+)/) || [])[1] || 1);
     const link = [...document.querySelectorAll('.post-title a.post-title-link, .nsk-post .post-title a[href^="/post-"], .post-title h1 a, .post-title a[href^="/post-"], .post-title h1')].find((a) => !a.closest('.post-list-item'));
     if (!id || !link) return null;
-    const title = link.textContent.trim(), guess = C.parse(title);
+    const title = titleOf(link.querySelector('a') || link), guess = C.parse(title);
     const trade = [...document.querySelectorAll('a[href*="/categories/trade"]')].some((a) => a.closest('.nsk-post, .post-title, .nsk-content-meta-info, .content-category, .breadcrumb'));
     if (!trade && !data.fixes[id] && !(guess.kind === 'vps' && guess.brands.length && guess.side !== 'other')) return null; // 版块标记读不到时，只对认得出商家的买卖标题显示
     const first = page === 1 ? document.querySelector('.nsk-post article.post-content, .nsk-post .post-content, article.post-content') : null, a = document.querySelector('.nsk-post a.author-name, .nsk-post .author-info a[href*="/space/"], a.author-name');
@@ -106,6 +108,7 @@
           tag.more && h('em', {}, `还有 ${tag.more} 款`),
           tag.dedi && h('em', { class: 'nsp-fact' }, '独服'),
           tag.unknown && h('em', { class: 'nsp-none' }, '商家未知'),
+          tag.kin && (tag.kin.list.length ? h('em', { class: 'nsp-kin' }, tag.kin.why, tag.kin.list.map((m) => h('span', { 'data-pool': m.pool }, `${m.name} `, h('small', {}, m.ref[0]), h('strong', {}, m.ref[1])))) : h('em', { class: 'nsp-kin' }, `${tag.kin.n} 款可参考`, tag.kin.span && h('span', {}, '成交溢价', h('strong', {}, tag.kin.span)))),
           tag.renew && h('em', { class: 'nsp-renew', 'data-from': tag.renew.from || 'none' }, tag.renew.name, tag.renew.show && h('strong', {}, tag.renew.show)),
           (tag.facts || []).map((f) => h('em', { class: 'nsp-fact' }, f)),
           tag.mid && C.refs(tag.mid).map(([name, v]) => h('em', { class: 'nsp-ref', 'data-pool': tag.mid.pool }, name, h('strong', {}, v))),
@@ -366,6 +369,7 @@
   // 每台一块：型号、配置、本帖价和口径、同款中位、结论、试算器、可折叠的历史。
   // 改机型：最像的几款直接列出来，点一下就改好，能撤销。勾上“同类都改”，以后标题里有这些词的都这样归。
   function picker(c, k, x) {
+    const kin = c.kin || [], refAt = new Map(kin.map((m) => [m.id, m]));
     const u = ui.get(k) || {}, text = c.text || x.title, brand = c.model?.brand || C.parse(text).brands[0] || '', sure = c.model && !c.model.auto && !c.model.vague, phrase = C.phraseFor(C.parse(x.title)), many = x.v.cards.length > 1;
     const list = h('div', { class: 'picks' }), same = [...posts.values()].filter((o) => C.ruleHits({ phrase }, o.title)).length;
     const pick = (m) => {
@@ -374,11 +378,11 @@
       change(patch, [], `已改成 ${m.name}`, all ? { kind: 'rule', post: x.id, title: x.title, value: all } : { kind: 'fix', post: x.id, title: x.title, value: fix });
     };
     const show = (q = '') => {
-      const words = q.toLowerCase().split(/\s+/).filter(Boolean), found = words.length ? C.MODELS.filter((m) => !m.untiered && words.every((w) => `${m.name} ${C.BRAND[m.brand].words.join(' ')}`.toLowerCase().includes(w))).slice(0, 8) : C.suggest(text, brand).filter((m) => m.id !== c.model?.id);
-      list.replaceChildren(...found.map((m) => btn([h('b', {}, m.name), m.plans.length > 0 && h('small', {}, C.span(m.plans))], () => pick(m))), ...(found.length ? [] : [h('p', { class: 'hint' }, words.length ? '目录里没有。点“都不是”写上名字，交给维护者收录。' : brand ? '这家还没有收录机型。' : '')]));
+      const words = q.toLowerCase().split(/\s+/).filter(Boolean), found = words.length ? C.MODELS.filter((m) => !m.untiered && words.every((w) => `${m.name} ${C.BRAND[m.brand].words.join(' ')}`.toLowerCase().includes(w))).slice(0, 8) : [...kin.map((m) => ({ id: m.id, name: m.name, plans: C.MODELS.find((o) => o.id === m.id)?.plans || [] })), ...C.suggest(text, brand).filter((m) => m.id !== c.model?.id && !kin.some((o) => o.id === m.id))].slice(0, Math.max(6, kin.length));
+      list.replaceChildren(...found.map((m) => btn([h('b', {}, m.name), refAt.has(m.id) && h('span', { class: 'ref', 'data-pool': refAt.get(m.id).pool }, `${refAt.get(m.id).ref.join(' ')}（${refAt.get(m.id).n} ${refAt.get(m.id).pool === 'deal' ? '笔' : '条'}）`), m.plans.length > 0 && h('small', {}, C.span(m.plans))], () => pick(m))), ...(found.length ? [] : [h('p', { class: 'hint' }, words.length ? '目录里没有。点“都不是”写上名字，交给维护者收录。' : brand ? '这家还没有收录机型。' : '')]));
     };
     show();
-    return h('div', { class: 'pick' }, h('p', {}, !brand ? '没认出是哪家的。搜一下商家或机型，点一下就改好。' : sure ? '应该是哪一款？点一下就改好。' : c.model && !c.model.vague ? '目录里没有完全对得上的。是下面哪一款？点一下就改好。' : '知道是哪一款的话，点一下就改好。'),
+    return h('div', { class: 'pick' }, h('p', {}, kin.length ? `${sure ? '这款还没有成交。' : ''}同一家对得上的有 ${c.kinN} 款有行情${c.kinN > kin.length ? `，先列样本最多的 ${kin.length} 款` : ''}，${sure ? '价格仅供对照。' : '是哪一款点一下就改好。'}` : !brand ? '没认出是哪家的。搜一下商家或机型，点一下就改好。' : sure ? '应该是哪一款？点一下就改好。' : c.model && !c.model.vague ? '目录里没有完全对得上的。是下面哪一款？点一下就改好。' : '知道是哪一款的话，点一下就改好。'),
       list, h('input', { type: 'search', placeholder: '搜别的，如 vmiss basic', 'aria-label': '搜机型', autocomplete: 'off', oninput: (e) => show(e.target.value) }),
       !many && phrase && same > 1 && h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: !!u.all, onchange: (e) => { ui.set(k, { ...u, all: e.target.checked }); u.all = e.target.checked; } }), h('span', {}, `标题里有“${phrase}”的都这样改（本页 ${same} 帖）`)),
       h('div', { class: 'acts' }, btn('都不是，自己填', () => { edit = { k, focus: 'model' }; render(); }, { class: 'bare' }), sure && btn('收起', () => go(k, { pick: false }), { class: 'bare' })));
@@ -416,7 +420,7 @@
         btn('价格不对', () => { edit = { k, focus: 'total' }; render(); }),
         canCalc && btn(u.calc ? '收起试算' : '试算剩余价值', () => go(k, { calc: !u.calc }), { class: u.calc ? '' : 'main', 'aria-pressed': String(!!u.calc) }),
         real && btn('机型库 ↗', () => openLibrary(`lib?m=${encodeURIComponent(c.model.id)}`), { class: 'bare' })),
-      (!sure || u.pick) && picker(c, k, x),
+      (!sure || u.pick || c.kinN > 0) && picker(c, k, x),
       canCalc && u.calc && calcBox(c, k, x),
       real && [h('div', { class: 'folds' }, btn(`历史价格${(c.mid?.key === 'price' ? c.priceN : c.n || c.priceN) ? ` ${c.mid?.key === 'price' ? c.priceN : c.n || c.priceN} 条` : ''}`, () => go(k, { history: !u.history }), { class: 'fold', 'aria-expanded': String(!!u.history) }), btn('机型资料', () => go(k, { about: !u.about }), { class: 'fold', 'aria-expanded': String(!!u.about) })),
         u.about && about(c, k), u.history && h('div', { class: 'history' }, history(c, k)),

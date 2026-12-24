@@ -24,13 +24,24 @@ test('整页一次请求，跨域可用，零样本没有结论词', async () =>
   assert.equal(r.json.posts[1].tag.label, '市场价'); assert.equal(r.json.posts[2].cards.length, 2); assert.equal(r.json.posts[3].tag, null); assert.doesNotMatch(r.json.posts[4].tag.label, /好价|市场价|偏贵|低价/);
 });
 
-test('RSS 新帖入库；标题改成已出后要两个来源确认才算成交', async () => {
+test('RSS 新帖入库；标题删得只剩“已出”的，要两个来源确认才算成交', async () => {
   const xml = (t) => `<rss><item><title><![CDATA[${t}]]></title><link>https://www.nodeseek.com/post-900001-1</link><dc:creator>甲</dc:creator><category>trade</category><pubDate>${new Date().toUTCString()}</pubDate><description>续费 12欧/年</description></item></rss>`;
   const f = follow(app.S, app.C, { log: () => {}, fetcher: async () => new Response(xml('溢价130出 bero 12o')) }); await f.tick(); f.stop();
   assert.equal(f.info.added, 1); const sold = () => app.S.rows('bero-12', 12).find((x) => x.post === '900001')?.sold; assert.equal(sold(), false);
   const see = (ip, admin) => call('/api/tag', { posts: [{ id: 900001, t: '已出' }] }, { ip, admin });
   await see('2.2.2.2'); await see('2.2.2.2'); assert.equal(sold(), false); const r = await see('3.3.3.3'); assert.equal(sold(), true); assert.equal(r.json.posts[900001].tag.label, '已出'); assert.equal(r.json.posts[900001].tag.show, '+¥130');
   assert.ok(app.S.get('SELECT sold_at FROM posts WHERE id=900001').sold_at > 0);
+});
+
+test('只加了状态词、别的字没动的，一个来源就算；改了价格的仍要两个来源', async () => {
+  const see = (id, t, ip) => call('/api/tag', { posts: [{ id, t }] }, { ip }), latest = (id) => app.S.get('SELECT latest FROM posts WHERE id=?', id).latest, now = Date.now();
+  app.S.put({ id: 900011, title: '【出】溢价120出  bero 12o', ts: now, src: 'rss' }); app.S.put({ id: 900012, title: '【出】溢价120出 bero 12o', ts: now, src: 'rss' });
+  assert.equal(latest(900011), '【出】溢价120出 bero 12o'); // 连续空格归成一个，才和页面上读到的对得上
+  await see(900011, '【已出】溢价120出 bero 12o', '7.0.0.1'); assert.equal(app.S.rows('bero-12', 12).find((x) => x.post === '900011')?.sold, true);
+  await see(900012, '【已出】溢价20出 bero 12o', '7.0.0.1'); assert.equal(latest(900012), '【出】溢价120出 bero 12o');
+  for (let i = 0; i < 85; i++) app.S.put({ id: 910000 + i, title: `【出】溢价${100 + i}出 bero 49o`, ts: now, src: 'rss' });
+  await see(910000, '【已出】溢价100出 bero 49o', '7.0.0.2'); await call('/api/tag', { posts: Array.from({ length: 84 }, (_, i) => ({ id: 910001 + i, t: `【已出】溢价${101 + i}出 bero 49o` })) }, { ip: '7.0.0.2' });
+  assert.equal(Array.from({ length: 85 }, (_, i) => latest(910000 + i)).filter((t) => t.startsWith('【已出】')).length, 80); // 每个来源每天最多 80 条
 });
 
 test('库里没有的老帖：两个来源看到同一标题才收', async () => {

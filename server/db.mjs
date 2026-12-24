@@ -29,7 +29,7 @@ export function open(file, C, seedRows = []) {
 
   const S = { db, all, get, run, tx, meta, hash, rev: 0 };
   let ctx = {}, fixes = new Map();
-  const cohorts = new Map(), byPost = new Map(); // cohort -> Map(样本编号 -> 样本)
+  const cohorts = new Map(), byPost = new Map(), byModel = new Map(); // cohort -> Map(样本编号 -> 样本)；机型 -> 出现过的周期
 
   function loadCtx() {
     const o = all('SELECT kind, key, value FROM overrides'), of = (k) => o.filter((x) => x.kind === k).map((x) => [x.key, JSON.parse(x.value)]);
@@ -37,7 +37,7 @@ export function open(file, C, seedRows = []) {
     fixes = new Map(of('fix'));
   }
   const drop = (post) => { for (const [key, id] of byPost.get(post) || []) cohorts.get(key)?.delete(id); byPost.delete(post); };
-  const add = (row) => { const key = C.cohort(row.model, row.months), post = String(row.post); if (!cohorts.has(key)) cohorts.set(key, new Map()); cohorts.get(key).set(row.id, row); if (!byPost.has(post)) byPost.set(post, []); byPost.get(post).push([key, row.id]); };
+  const add = (row) => { const key = C.cohort(row.model, row.months), post = String(row.post); if (!byModel.has(row.model)) byModel.set(row.model, new Set()); byModel.get(row.model).add(Number(row.months) || 0); if (!cohorts.has(key)) cohorts.set(key, new Map()); cohorts.get(key).set(row.id, row); if (!byPost.has(post)) byPost.set(post, []); byPost.get(post).push([key, row.id]); };
 
   // body 存的是 RSS 正文原文（raw）和使用者打开帖子时读到的字段。原文每次现算，改进识别后重启就能用上。
   const bodyOf = S.bodyOf = (p) => { if (!p.body) return null; const { raw, ...own } = JSON.parse(p.body); return { ...(raw ? C.parseBody(raw, p.ts || Date.now(), true) : {}), ...own }; };
@@ -69,7 +69,7 @@ export function open(file, C, seedRows = []) {
   // 编号落在已知帖子之间的，按前后帖推算日期；比已知最新的还新，就是刚发的；比最早的还早，日期未知。
   const stamp = (id) => S.when(id) || (Number(id) > (get("SELECT max(id) m FROM posts WHERE src!='seen'").m || 0) ? Date.now() : 0);
   S.reload = (sig = '') => {
-    loadCtx(); cohorts.clear(); byPost.clear();
+    loadCtx(); cohorts.clear(); byPost.clear(); byModel.clear();
     S.when = clock(all("SELECT id, ts FROM posts WHERE ts>0 AND src!='seen'").map((p) => [p.id, p.ts]));
     for (const r of seedRows) if (!r.dated) r.ts = S.when(r.post);
     // 词库没变时不重写数据库，只重建内存索引。
@@ -81,13 +81,17 @@ export function open(file, C, seedRows = []) {
         for (const m of C.MODELS) { run("INSERT OR REPLACE INTO models VALUES(?,?,?,?,?,?,?,'',0)", m.id, m.brand, m.name, m.config, m.route, m.status, m.note); for (const p of m.plans) run('INSERT OR REPLACE INTO plans VALUES(?,?,?,?,?)', m.id, p.months, p.cur, p.price, p.promo); }
       }
       for (const r of seedRows) { add(r); if (save) saveSample(r, 'seed'); }
-      for (const p of all('SELECT * FROM posts')) { if (save && p.src === 'seen') { p.ts = stamp(p.id); run('UPDATE posts SET ts=? WHERE id=?', p.ts, p.id); } index(p, save); }
+      for (const p of all('SELECT * FROM posts')) { const t = tidy(p.title), l = tidy(p.latest); if (t !== p.title || l !== p.latest) { p.title = t; p.latest = l; run('UPDATE posts SET title=?, latest=? WHERE id=?', t, l, p.id); } if (save && p.src === 'seen') { p.ts = stamp(p.id); run('UPDATE posts SET ts=? WHERE id=?', p.ts, p.id); } index(p, save); }
       if (sig) meta('dict', sig);
     });
+    // 之前压着的上报，现在够条件的补记上。
+    for (const s of sig ? all('SELECT * FROM sightings') : []) { const old = get('SELECT * FROM posts WHERE id=?', s.post); if (!old) continue; if (tidy(s.title) === old.latest) run('DELETE FROM sightings WHERE post=? AND ip=?', s.post, s.ip); else S.sight(s.post, s.title, s.ip, false); }
   };
 
+  const tidy = (t) => String(t || '').replace(/\s+/g, ' ').trim(); // 页面上连续空格显示成一个，库里也这样存，才对得上
   // 新帖入库；已有的帖子只在标题变了时更新。
   S.put = ({ id, title, author = '', ts = 0, body = null, src = 'rss' }) => {
+    title = tidy(title);
     const old = get('SELECT * FROM posts WHERE id=?', Number(id));
     if (old) {
       if (src === 'corpus') { if (!old.ts && ts) run('UPDATE posts SET ts=? WHERE id=?', ts, old.id); return null; } // 历史标题停在发帖时，不能盖掉后来查到的“已出”
@@ -115,12 +119,17 @@ export function open(file, C, seedRows = []) {
   };
   // 使用者浏览时看到标题变了。陌生人的上报要两个不同来源才算数，机主自己的一次就够。
   const isTrade = (t) => { const p = C.parse(t, null, null, ctx); return p.kind === 'vps' && (p.side === 'sell' || p.side === 'buy') && p.items.some((i) => i.model); };
+  // 只改了“出 → 已出”，别的字一个没动，伪造也改不了价格，一个人看到就算；每个来源每天最多 80 条。
+  const bare = (t) => t.replace(/\s+\d{1,3}$/, '').replace(/已|秒|收到|出|收|售|卖|掉|了|完成|交易中|[\s\[\]【】()（）「」『』{}|:：,，.。!！~-]/g, '').toLowerCase(), daily = new Map();
+  const onlyState = (old, title) => { const a = bare(old.latest); return a.length >= 4 && a === bare(title) && ['done', 'void'].includes(C.stateOf(title)) && ['open', 'pending'].includes(C.stateOf(old.latest)); };
+  const quota = (ip) => { const k = `${Math.floor(Date.now() / 864e5)} ${ip}`; if (daily.size > 5000) daily.clear(); const n = (daily.get(k) || 0) + 1; daily.set(k, n); return n <= 80; };
   S.sight = (id, title, ip, trusted, author = '') => {
     const old = get('SELECT * FROM posts WHERE id=?', Number(id));
+    title = tidy(title); if (old && title.replace(/ \d{1,3}$/, '') === old.latest) title = old.latest; // 有的页面会在标题后面带一个角标数字
     if (old && trusted && author && !old.author) { S.run('UPDATE posts SET author=? WHERE id=?', author, old.id); old.author = author; if (old.latest === title) index(old); } // 补上发帖人，才能看出同一人又收又出
     if (old ? old.latest === title : !isTrade(title)) return false;
     run('INSERT INTO sightings VALUES(?,?,?,?) ON CONFLICT(post, ip) DO UPDATE SET title=excluded.title, ts=excluded.ts', Number(id), ip, title, Date.now());
-    if (!trusted && get('SELECT count(*) n FROM sightings WHERE post=? AND title=?', Number(id), title).n < 2) return false;
+    if (!trusted && get('SELECT count(*) n FROM sightings WHERE post=? AND title=?', Number(id), title).n < 2 && !(old && onlyState(old, title) && quota(ip))) return false;
     // 库里没有的老帖也照样收，日期按编号推算，历史就这样慢慢补全。
     if (old) S.retitle(old, title); else S.put({ id, title, author, ts: stamp(id), src: 'seen' });
     run('DELETE FROM sightings WHERE post=?', Number(id));
@@ -135,7 +144,7 @@ export function open(file, C, seedRows = []) {
 
   // months 为 null 时取这款的所有周期。
   S.rows = (model, months) => C.flag((months === null ? S.cycles(model) : [months]).flatMap((m) => [...(cohorts.get(C.cohort(model, m)) || new Map()).values()]).map((x) => ({ ...x, doubt: undefined, dup: undefined })));
-  S.cycles = (model) => [...cohorts.entries()].filter(([k, v]) => v.size && k.slice(0, k.lastIndexOf('@')) === model).map(([k]) => Number(k.slice(k.lastIndexOf('@') + 1))).sort((a, b) => a - b);
+  S.cycles = (model) => [...(byModel.get(model) || [])].filter((m) => cohorts.get(C.cohort(model, m))?.size).sort((a, b) => a - b);
   S.modelIds = () => { const n = new Map(); for (const [k, v] of cohorts) if (v.size) { const id = k.slice(0, k.lastIndexOf('@')); n.set(id, (n.get(id) || 0) + v.size); } return n; };
   S.ctx = () => ctx; S.fixes = () => fixes;
   S.votes = (type, target) => { const r = get('SELECT coalesce(sum(v=1),0) up, coalesce(sum(v=-1),0) down FROM votes WHERE type=? AND target=?', type, target); return [r.up, r.down]; };

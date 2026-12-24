@@ -538,7 +538,7 @@ self.NSP_DICT = {
    "六六云",
    "",
    "CNY",
-   "六六云 66云"
+   "六六云 66云 66_云"
   ],
   [
    "wuyu",
@@ -881,7 +881,7 @@ self.NSP_DICT = {
    "MhyIDC",
    "",
    "CNY",
-   "mhyidc"
+   "mhyidc hoyoverse"
   ],
   [
    "ccs",
@@ -1063,7 +1063,7 @@ self.NSP_DICT = {
    "EUK",
    "",
    "CNY",
-   "euk"
+   "euk eukvps"
   ],
   [
    "hostsailor",
@@ -1441,7 +1441,7 @@ self.NSP_DICT = {
    "JoySol",
    "",
    "CNY",
-   "joysol"
+   "joysol joysoldata"
   ],
   [
    "vpshostingservice",
@@ -1519,6 +1519,111 @@ self.NSP_DICT = {
    "",
    "CNY",
    "flawlessnode"
+  ],
+  [
+   "hkcloudix",
+   "HKCloudIX",
+   "",
+   "USD",
+   "hkcloudix"
+  ],
+  [
+   "hostbrr",
+   "HostBrr",
+   "",
+   "EUR",
+   "hostbrr"
+  ],
+  [
+   "shockhosting",
+   "ShockHosting",
+   "",
+   "USD",
+   "shockhosting"
+  ],
+  [
+   "terabix",
+   "Terabix",
+   "",
+   "USD",
+   "terabix"
+  ],
+  [
+   "antihost",
+   "AntiHost",
+   "",
+   "EUR",
+   "antihost"
+  ],
+  [
+   "aspirehosting",
+   "AspireHosting",
+   "",
+   "USD",
+   "aspire_hosting"
+  ],
+  [
+   "qqg",
+   "QQG",
+   "",
+   "USD",
+   "qqg"
+  ],
+  [
+   "lightcone",
+   "光锥云 Lightcone",
+   "",
+   "CNY",
+   "光锥云 lightcone"
+  ],
+  [
+   "fusiora",
+   "Fusiora",
+   "",
+   "USD",
+   "fusiora"
+  ],
+  [
+   "hostal",
+   "Host.al",
+   "",
+   "EUR",
+   "host.al"
+  ],
+  [
+   "gorilla",
+   "GorillaServers",
+   "",
+   "USD",
+   "gorillaservers"
+  ],
+  [
+   "interserver",
+   "InterServer",
+   "",
+   "USD",
+   "interserver"
+  ],
+  [
+   "netfront",
+   "HKNetFront",
+   "",
+   "USD",
+   "hknetfront* netfront"
+  ],
+  [
+   "nevv",
+   "NEVV",
+   "",
+   "CNY",
+   "nevv"
+  ],
+  [
+   "hyperhost",
+   "HyperHost",
+   "",
+   "USD",
+   "hyperhostsolution* hyperhost"
   ]
  ],
  "discounted": [
@@ -1683,7 +1788,7 @@ self.NSP_DICT = {
   [
    "DE",
    "地区",
-   "德国|法兰克福|\\bfra\\b|\\bde(?:9929)?\\b|frankfurt|germany|纽伦堡|nuremberg"
+   "德国|法兰克福|\\bfra\\b|\\bde(?:9929)?\\b|frankfurt|germany|纽伦堡|nuremberg|\\bnue\\b"
   ],
   [
    "UK",
@@ -1986,9 +2091,14 @@ self.NSP_DICT = {
    "\\bpulse"
   ],
   [
+   "超大杯",
+   "档位",
+   "超大杯"
+  ],
+  [
    "大杯",
    "档位",
-   "大杯"
+   "(?<!超)大杯"
   ],
   [
    "中杯",
@@ -2239,23 +2349,138 @@ self.NSP_DICT = {
    "KS-STOR",
    "限 ovh",
    "\\bks[\\s-]*stor"
+  ],
+  [
+   "SFO",
+   "城市",
+   "旧金山|\\bsfo\\b|san\\s*francisco"
+  ],
+  [
+   "LAS",
+   "城市",
+   "拉斯维加斯|las\\s*vegas"
+  ],
+  [
+   "FI",
+   "地区",
+   "芬兰|finland|helsinki"
+  ],
+  [
+   "CH",
+   "地区",
+   "瑞士|switzerland|zurich"
+  ],
+  [
+   "LU",
+   "地区",
+   "卢森堡|luxembourg"
+  ],
+  [
+   "LT",
+   "地区",
+   "立陶宛|lithuania"
+  ],
+  [
+   "VN",
+   "地区",
+   "越南|vietnam"
+  ],
+  [
+   "IN",
+   "地区",
+   "印度(?!尼)|\\bindia\\b"
+  ],
+  [
+   "PH",
+   "地区",
+   "菲律宾|philippin"
+  ],
+  [
+   "TH",
+   "地区",
+   "泰国|thailand"
+  ],
+  [
+   "IE",
+   "地区",
+   "爱尔兰|ireland|dublin"
+  ],
+  [
+   "PL",
+   "地区",
+   "波兰|poland"
+  ],
+  [
+   "IIJ",
+   "线路",
+   "\\biij"
+  ],
+  [
+   "4号线",
+   "档位",
+   "(?<!\\d)[4四]\\s*号线"
+  ],
+  [
+   "5号线",
+   "档位",
+   "(?<!\\d)[5五]\\s*号线"
+  ],
+  [
+   "6号线",
+   "档位",
+   "(?<!\\d)[6六]\\s*号线"
+  ],
+  [
+   "7号线",
+   "档位",
+   "(?<!\\d)[7七]\\s*号线"
+  ],
+  [
+   "8号线",
+   "档位",
+   "(?<!\\d)[8八]\\s*号线"
+  ],
+  [
+   "9号线",
+   "档位",
+   "(?<!\\d)[9九]\\s*号线"
+  ],
+  [
+   "3CM",
+   "限 nobrand",
+   "3\\s*cm(?!in)"
+  ],
+  [
+   "E1",
+   "限 saltyfish",
+   "\\be1\\b"
+  ],
+  [
+   "P1",
+   "限 saltyfish",
+   "\\bp1\\b"
+  ],
+  [
+   "Max",
+   "档位",
+   "(?<![a-z])max(?![a-z])"
   ]
  ],
  "words": {
   "right": "i?cloud|ucloud|pcloud|xcloud|gcloud|nwcloud|t?ether|reset|renew|speed|servers?|nocix|nodematch|mikro|catserver|rocket|pockyt|ghost|router|alive|slice|myidc",
   "dedi": "独服|独立服务器|物理机|母鸡|杜甫|\\bks[\\s-]*(?:le|stor|\\d)\\b|\\bsys-?\\d|\\be[35]-\\d|dedicated|\\b\\d+u托管",
   "vps": "\\bvps|\\bvds\\b|小鸡|鸡(?!腿)|\\bnat\\b|家宽|独立\\s*v4|\\d+c\\d+g|\\d\\s*vcpu|\\bcn2|cmin2|9929|4837|\\biplc\\b|\\biepl\\b|轻量|云服务器|落地机",
-  "other": "\\bgpt|claude|cladue|克劳德|gemini|\\bmuse\\b|\\bteam|openai|cursor|词元|token|域名|\\.(?:xyz|com|top|im|cc)\\b|手机号|尾号|红包卡|会员|车位|开车|找车友|无限盘|\\bgv\\b|pikpak|apple|谷歌|google|\\bkyc|出u|bybit|币安|授权|\\bplus\\b.*老号|成品号|礼品卡|\\baff\\b",
-  "credit": "余额|代金券|优惠码|返点|流量包|邀请码|\\bcdk\\b|的账号|试用号|免费号|(?<!未)升级号",
+  "other": "\\bgpt|claude|cladue|克劳德|gemini|\\bmuse\\b|\\bteam|openai|cursor|词元|token|域名|\\.(?:xyz|com|top|im|cc)\\b|手机号|尾号|红包卡|会员|车位|开车|找车友|无限盘|\\bgv\\b|pikpak|apple|谷歌|google|\\bkyc|出u|bybit|币安|授权|\\bplus\\b.*老号|成品号|礼品卡|\\baff\\b|官\\s*key",
+  "credit": "余额|代金券|优惠码|返点|流量包|邀请码|\\bcdk\\b|的账号|试用号|免费号|(?<!未)升级号|免税账?号|赠金",
   "hard": "月付|年付|溢价|续费|一台|\\d+c\\d|配置|小鸡|总价",
-  "code": "(?:vg|vp)\\d+(?:-[a-z]+)*|bf-?(?!a\\b)[a-z\\d]+|bk\\d+|rs\\s*\\d{4}|vps[ -]?\\d{4}|dc\\d+|evo\\d|[lsm]\\d|(?<=\\s)[slm]|1010|1111|1212|1313|2222|6666|v[12]|plan\\s*v\\d",
+  "code": "(?:vg|vp)\\d+(?:-[a-z]+)*|vps-\\d(?!\\d)|bf-?(?!a\\b)[a-z\\d]+|bk\\d+|rs\\s*\\d{4}|vps[ -]?\\d{4}|dc\\d+|ax\\d{2,3}(?!\\d)|advance-\\d|evo\\d|[lsm]\\d|(?<=\\s)[slm]|1010|1111|1212|1313|2222|6666|v[12]|plan\\s*v\\d",
   "noise": "收藏|回收|收费|出口|推出|输出|进出|出问题|出现|出击|出来|出去|突出|找出|炒出|发掘出|买卖|收到(?=别|其他|其它|新)",
   "nosale": "抽奖|求推荐|有没有.*推荐|规定|公告|合租|真有人收|我可以\\d+出|^送",
   "domain": "短域名|(?:^|[^@a-z0-9.])(?=[a-z-]*\\d)[a-z0-9-]+\\.com\\b",
   "rent": "出租|整租|求租",
   "sells": "总价|明盘|一口价|(?<!不)包\\s*push",
   "buys": "带价",
-  "talk": "为什么|为啥|为何|为社么|多少钱|多少可以|多少呢|多久|怎么(?!联系)|什么心理|什么流程|不香|才是|讨论|请教|吐槽|诈骗|骗子|涨价(?!前|后|之|了)|暴涨|超售|复测|售罄|预告|内幕|盲猜|真服了|麻瓜|不懂就问|^\\s*[\\[【「]?\\s*(?:nq|tq|情报|测评|分享)(?![a-z])(?!\\s*[\\]】]\\s*[出收])|卖完了|本来只?是?想|结果发现|横评"
+  "talk": "为什么|为啥|为何|为社么|多少钱|多少可以|多少呢|多久|怎么(?!联系)|什么心理|什么流程|不香|才是|讨论|请教|吐槽|诈骗|骗子|涨价(?!前|后|之|了)|暴涨|超售|复测|售罄|预告|内幕|盲猜|真服了|麻瓜|不懂就问|^\\s*[\\[【「]?\\s*(?:nq|tq|情报|测评|分享)(?![a-z])(?!\\s*[\\]】]\\s*[出收])|卖完了|本来只?是?想|结果发现|横评|^\\s*[\\[【]\\s*(?:快讯|超售|警告|提醒|避雷|好价?推荐)|想卖\\s*vps|刚开始卖|有人收吗$"
  },
  "infer": [
   [
@@ -2319,6 +2544,11 @@ self.NSP_DICT = {
    "shlii",
    "neburst",
    "奶爸"
+  ],
+  [
+   "breacloud",
+   "ggboom",
+   "GGBOOM"
   ]
  ],
  "models": [
@@ -2580,6 +2810,86 @@ self.NSP_DICT = {
    ]
   },
   {
+   "id": "dmit-lax-an5-eb-pocket",
+   "brand": "dmit",
+   "name": "DMIT LAX.AN5.EB.POCKET",
+   "frag": "an5(?:(?!pocket)[^,，、+|;；])*?eb[\\s._-]*pocket|eb[\\s._-]*pocket(?=[^,，、+|;；]*?144)",
+   "feat": "",
+   "not": "",
+   "config": "",
+   "route": "洛杉矶 AN5",
+   "status": "",
+   "note": "",
+   "seeds": [],
+   "plans": [
+    {
+     "months": 12,
+     "cur": "USD",
+     "price": 144,
+     "promo": "常规",
+     "src": "NodeSeek 标题 12 帖"
+    },
+    {
+     "months": 1,
+     "cur": "USD",
+     "price": 16.98,
+     "promo": "常规",
+     "src": "NodeSeek 标题 1 帖"
+    }
+   ]
+  },
+  {
+   "id": "dmit-lax-an5-pro-pocket",
+   "brand": "dmit",
+   "name": "DMIT LAX.AN5.Pro.POCKET",
+   "frag": "an5[\\s._-]*pro[\\s._-]*pocket|pro[\\s._-]*pocket(?=[^,，、+|;；]*?144)",
+   "feat": "",
+   "not": "",
+   "config": "",
+   "route": "洛杉矶 AN5",
+   "status": "",
+   "note": "",
+   "seeds": [],
+   "plans": [
+    {
+     "months": 12,
+     "cur": "USD",
+     "price": 144,
+     "promo": "常规",
+     "src": "NodeSeek 标题 10 帖"
+    }
+   ]
+  },
+  {
+   "id": "dmit-lax-an5-eb-tiny",
+   "brand": "dmit",
+   "name": "DMIT LAX.AN5.EB.TINY",
+   "frag": "an5[\\s._-]*eb[\\s._-]*tiny|eb[\\s._-]*tiny(?=[^,，、+|;；]*?(?:88|12\\.98))",
+   "feat": "",
+   "not": "",
+   "config": "",
+   "route": "洛杉矶 AN5",
+   "status": "",
+   "note": "",
+   "seeds": [],
+   "plans": [
+    {
+     "months": 12,
+     "cur": "USD",
+     "price": 88.88,
+     "promo": "常规",
+     "src": "NodeSeek 标题 3 帖"
+    },
+    {
+     "months": 1,
+     "cur": "USD",
+     "price": 12.98,
+     "promo": "常规",
+     "src": "NodeSeek 标题 2 帖"
+    }
+   ]
+  },
+  {
    "id": "dmit-lax-eb-tiny",
    "brand": "dmit",
    "name": "DMIT LAX.AS3.EB.TINY",
@@ -2644,7 +2954,7 @@ self.NSP_DICT = {
    "id": "dmit-lax-eb-pocket",
    "brand": "dmit",
    "name": "DMIT LAX.AS3.EB.POCKET",
-   "frag": "eb[\\s._-]*pocket",
+   "frag": "as3[\\s._-]*eb[\\s._-]*pocket",
    "feat": "",
    "not": "",
    "config": "",
@@ -2652,21 +2962,13 @@ self.NSP_DICT = {
    "status": "",
    "note": "",
    "seeds": [],
-   "plans": [
-    {
-     "months": 12,
-     "cur": "USD",
-     "price": 144,
-     "promo": "常规",
-     "src": "NodeSeek 标题 21 帖"
-    }
-   ]
+   "plans": []
   },
   {
    "id": "dmit-lax-pro-pocket",
    "brand": "dmit",
-   "name": "DMIT LAX.Pro.POCKET",
-   "frag": "pro[\\s._-]*pocket",
+   "name": "DMIT LAX.AS3.Pro.POCKET",
+   "frag": "as3[\\s._-]*pro[\\s._-]*pocket|pro[\\s._-]*pocket(?=[^,，、+|;；]*?1[67]\\.9(?!8))",
    "feat": "",
    "not": "",
    "config": "",
@@ -2676,13 +2978,6 @@ self.NSP_DICT = {
    "seeds": [],
    "plans": [
     {
-     "months": 12,
-     "cur": "USD",
-     "price": 144,
-     "promo": "常规",
-     "src": "NodeSeek 标题 21 帖"
-    },
-    {
      "months": 1,
      "cur": "USD",
      "price": 16.9,
@@ -2690,6 +2985,34 @@ self.NSP_DICT = {
      "src": "NodeSeek 标题 1 帖"
     }
    ]
+  },
+  {
+   "id": "dmit-lax-pocket-pro",
+   "brand": "dmit",
+   "name": "DMIT LAX Pro.POCKET（未写 AS3 或 AN5）",
+   "frag": "pro[\\s._-]*pocket",
+   "feat": "",
+   "not": "",
+   "config": "",
+   "route": "洛杉矶 Premium",
+   "status": "",
+   "note": "AS3 和 AN5 溢价差得多，看原帖是哪一代。",
+   "seeds": [],
+   "plans": []
+  },
+  {
+   "id": "dmit-lax-pocket-eb",
+   "brand": "dmit",
+   "name": "DMIT LAX EB.POCKET（未写 AS3 或 AN5）",
+   "frag": "eb[\\s._-]*pocket",
+   "feat": "",
+   "not": "",
+   "config": "",
+   "route": "洛杉矶 EB",
+   "status": "",
+   "note": "AS3 和 AN5 溢价差得多，看原帖是哪一代。",
+   "seeds": [],
+   "plans": []
   },
   {
    "id": "vmr-l1-29",
@@ -4252,6 +4575,78 @@ self.NSP_DICT = {
      "src": "NodeSeek 标题 4 帖"
     }
    ]
+  },
+  {
+   "id": "ppf-plus-s2",
+   "brand": "ppflight",
+   "name": "PPFlight PLUS S2",
+   "frag": "(?<!lite\\s*)plus[\\s-]*s2(?!\\d)",
+   "feat": "",
+   "not": "",
+   "config": "",
+   "route": "LAX02 CN2 GIA",
+   "status": "",
+   "note": "",
+   "seeds": [],
+   "plans": [
+    {
+     "months": 1,
+     "cur": "USD",
+     "price": 10.99,
+     "promo": "常规",
+     "src": "NodeSeek 标题 3 帖"
+    }
+   ]
+  },
+  {
+   "id": "ppf-plus-s-f",
+   "brand": "ppflight",
+   "name": "PPFlight PLUS S 创始人",
+   "frag": "(?<!lite\\s*)plus[\\s-]*s(?![a-z0-9])\\s*(?:创始人?|创(?!\\w)|founders?(?![a-z]))?|(?<!lite\\s*)plus\\s*(?:创始人?|创(?!\\w)|founders?(?![a-z]))",
+   "feat": "",
+   "not": "",
+   "config": "1C2G / 20GB",
+   "route": "LAX02 CN2 GIA",
+   "status": "",
+   "note": "",
+   "seeds": [],
+   "plans": [
+    {
+     "months": 12,
+     "cur": "USD",
+     "price": 79.9,
+     "promo": "常规",
+     "src": "NodeSeek 正文 1 帖"
+    }
+   ]
+  },
+  {
+   "id": "ppf-global-s1",
+   "brand": "ppflight",
+   "name": "PPFlight Global S1",
+   "frag": "global\\s*s\\s*1(?!\\d)|(?<=global\\s*s\\s*/\\s*)s\\s*1(?!\\d)",
+   "feat": "",
+   "not": "",
+   "config": "",
+   "route": "全球落地",
+   "status": "",
+   "note": "",
+   "seeds": [],
+   "plans": []
+  },
+  {
+   "id": "ppf-global-s2",
+   "brand": "ppflight",
+   "name": "PPFlight Global S2",
+   "frag": "global\\s*s\\s*2(?!\\d)",
+   "feat": "",
+   "not": "",
+   "config": "",
+   "route": "全球落地",
+   "status": "",
+   "note": "",
+   "seeds": [],
+   "plans": []
   },
   {
    "id": "ppf-global-max",
@@ -6462,7 +6857,7 @@ self.NSP_DICT = {
    "id": "bwg-gia-e",
    "brand": "bwg",
    "name": "搬瓦工 CN2 GIA-E 20G",
-   "frag": "",
+   "frag": "20g\\s*kvm\\s*promo\\s*v5(?!\\s*sg)",
    "feat": "?CN2 ?DC9 ?LAX",
    "not": "",
    "config": "20GB / 1TB",
@@ -6542,7 +6937,7 @@ self.NSP_DICT = {
    "id": "dmit-tyo-shinagawa",
    "brand": "dmit",
    "name": "DMIT TYO.Pro.Shinagawa",
-   "frag": "",
+   "frag": "shinagawa|品川",
    "feat": "品川 ?JP ?Pro",
    "not": "",
    "config": "",
@@ -6571,6 +6966,28 @@ self.NSP_DICT = {
      "price": 239,
      "promo": "常规",
      "src": "NodeSeek 标题"
+    }
+   ]
+  },
+  {
+   "id": "dmit-hkg-victoria",
+   "brand": "dmit",
+   "name": "DMIT HKG.Pro.Victoria",
+   "frag": "victoria|维多利亚",
+   "feat": "",
+   "not": "",
+   "config": "",
+   "route": "香港 Premium",
+   "status": "",
+   "note": "",
+   "seeds": [],
+   "plans": [
+    {
+     "months": 12,
+     "cur": "USD",
+     "price": 298,
+     "promo": "常规",
+     "src": "NodeSeek 标题 3 帖"
     }
    ]
   },
@@ -8958,7 +9375,7 @@ self.NSP_DICT = {
    "brand": "nobrand",
    "name": "Nobrand KFC 沪日 3CM",
    "frag": "",
-   "feat": "价 KFC ?沪日 ?IPLC",
+   "feat": "KFC 3CM ?沪日 ?IPLC",
    "not": "",
    "config": "",
    "route": "",
@@ -11212,6 +11629,28 @@ self.NSP_DICT = {
      "price": 18.99,
      "promo": "常规",
      "src": "NodeSeek 标题 3 帖"
+    }
+   ]
+  },
+  {
+   "id": "bwg-gia-limited",
+   "brand": "bwg",
+   "name": "搬瓦工 CN2 GIA 限量版 10G",
+   "frag": "10g\\s*kvm\\s*promo\\s*v5[^,，、+|;；]*?(?:cn2|gia|limited)|limited\\s*edition",
+   "feat": "",
+   "not": "",
+   "config": "10GB / 500GB",
+   "route": "CN2 GIA",
+   "status": "",
+   "note": "",
+   "seeds": [],
+   "plans": [
+    {
+     "months": 12,
+     "cur": "USD",
+     "price": 46.59,
+     "promo": "用优惠码",
+     "src": "NodeSeek 标题 1 帖，正文 2 帖"
     }
    ]
   }
