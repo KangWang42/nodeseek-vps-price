@@ -227,3 +227,9 @@ corpus/             采集到的标题，只在本地，不进仓库
 本项目与 NodeSeek 没有隶属关系。行情只供参考，交易前请核对原帖并走中介。
 
 像素字体为 [Fusion Pixel Font](https://github.com/TakWolf/fusion-pixel-font) 的子集，采用 SIL OFL 1.1，许可全文见 `extension/art/station-font-license.txt`。
+
+## 许可
+
+代码和 `data/` 里的表格采用 [MIT 许可](LICENSE)，可以自由使用、修改和再发布，保留版权声明即可。
+
+两类文件不在 MIT 范围内：`extension/art/` 和 `docs/banner.png` 里的像素图保留权利，单独拿去用请先联系作者；像素字体按上面的 SIL OFL 1.1。
