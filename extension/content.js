@@ -107,8 +107,8 @@
     return { type: done ? 'done' : v.ask ? 'ask' : v.side === 'buy' ? 'buy' : v.side === 'rent' ? 'rent' : 'sell', label: `${t.dedi ? '独服' : ''}${word ? `出售${qty}` : label}`, say, tone, price: t.show ? amount(t) : '', ref: t.mid ? C.refOn(t.mid, t.basis) : null };
   }
   const sellerMark = (a) => { const mine = data.sellers[a], v = seen[a]; if (mine) return mine.v === 'good' ? ['good', '靠谱'] : ['bad', '避雷']; if (v && v[1] >= 3 && v[1] > v[0] * 2) return ['bad', `避雷 ${v[1]}票`]; if (v && v[0] >= 3 && v[0] > v[1] * 2) return ['good', `靠谱 ${v[0]}票`]; return null; };
-  // 成交行：笔数、平均、中位、区间、和本帖的差距。几台的帖子每台一行，省掉区间。
-  const dealCells = (d, brief) => [h('em', { class: 'nsp-n' }, d.head), d.scope && h('em', {}, d.scope), d.cells.filter(([k]) => !brief || k !== '区间').map(([k, v]) => h('em', {}, k, h('strong', {}, v))), !brief && d.gap && h('em', { class: 'nsp-gap' }, d.gap), d.note && h('em', { class: 'nsp-few' }, d.note)];
+  // 成交行：笔数、平均、中位、区间、和本帖的差距。几台的帖子每台一行，三笔以上省掉区间。
+  const dealCells = (d, brief) => [h('em', { class: 'nsp-n' }, d.head), d.scope && h('em', {}, d.scope), d.cells.filter(([k]) => !brief || k !== '区间' || d.n < 3).map(([k, v]) => h('em', {}, k, h('strong', {}, v))), !brief && d.gap && h('em', { class: 'nsp-gap' }, d.gap), d.note && h('em', { class: 'nsp-note' }, d.note)];
   const glue = (t) => t.replace(/([+-])¥/g, '$1\u2060¥'); // 正负号和金额不拆到两行
   const dealText = (d) => [d.head, d.scope, ...d.cells.map((c) => c.join(' ')), d.gap, d.note].filter(Boolean).join('，');
   function paint(x) {
@@ -291,7 +291,7 @@
     const list = stat ? rows.filter((s) => stat.ids.includes(s.id)) : u.all ? rows : rows.filter((s) => !hide(s)), hidden = rows.filter(hide).length;
     // 没有数据的一组不占位置；一两条就把价格原样写出来，不算中位。
     const unit = key === 'price' ? '总价' : '';
-    const cell = (p) => { const s = co.group[p][key]; if (!s?.n) return null; const m = C.refOf(p, s), val = C.midValue(m); return h('button', { type: 'button', class: 'mid', 'data-k': p, 'aria-pressed': String(u.pool === p), onclick: () => go(k, { pool: u.pool === p ? '' : p, all: false, hit: '' }) }, h('span', {}, s.n < C.FEW ? `${C.NAME[p]}${unit}` : m.days ? `近${m.days}天${C.NAME[p]}${unit}` : C.midName(m)), h('strong', { class: val.includes(' 和 ') ? 'pair-val' : null }, priceNode(val)), h('span', {}, `${m.n} ${p === 'deal' ? '笔' : '条'}${s.n >= C.FEW ? `，平均 ${glue(C.brief(key, (s.recent || s).mean))}` : ''}${s.n < C.MIN ? '，样本少' : m.days ? `，全部 ${s.n}` : ''}`)); }, cells = [cell('deal'), cell('ask'), cell('bid')].filter(Boolean);
+    const cell = (p) => { const s = co.group[p][key]; if (!s?.n) return null; const m = C.refOf(p, s), val = C.midValue(m); return h('button', { type: 'button', class: 'mid', 'data-k': p, 'aria-pressed': String(u.pool === p), onclick: () => go(k, { pool: u.pool === p ? '' : p, all: false, hit: '' }) }, h('span', {}, s.n < C.FEW ? `${C.NAME[p]}${unit}` : m.days ? `近${m.days}天${C.NAME[p]}${unit}` : C.midName(m)), h('strong', { class: val.includes(' 和 ') ? 'pair-val' : null }, priceNode(val)), h('span', {}, `${m.n} ${p === 'deal' ? '笔' : '条'}${s.n > 1 ? `，平均 ${glue(C.brief(key, (s.recent || s).mean))}` : ''}${m.days ? `，全部 ${s.n}` : ''}`)); }, cells = [cell('deal'), cell('ask'), cell('bid')].filter(Boolean);
     const why = (s) => (s.off ? s.note : s.outlier ? '离群值' : s.doubt ? `存疑：${s.doubt}` : s.dup || (key === 'price' ? (!(s.price > 0) ? '没写总价' : '') : (s.premium == null && s.ratio == null ? '只有总价，不知剩余价值' : '')));
     const soonest = (s) => (s.sold ? C.took(s) : '');
     const item = (s) => h('li', { class: [hide(s) ? 'off' : '', u.hit === s.id ? 'hit' : ''].filter(Boolean).join(' ') || null, 'data-sid': s.id }, h('a', { href: `/post-${s.post}-1`, target: '_blank', rel: 'noopener' },
@@ -306,8 +306,8 @@
       go(k, patch);
       requestAnimationFrame(() => panel?.querySelector(`li[data-sid="${CSS.escape(s.id)}"]`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }));
     };
-    return [chips, key === 'price' && h('p', { class: 'hint' }, '这款历史帖多只写总价（含剩余价值），下面按总价汇总，仅供参考，不直接判断贵贱。'), cells.length > 0 && h('div', { class: 'mids' }, cells), chart(rows.filter((s) => !s.doubt), key, months === c.months ? c[key] : null, pool && C.refOf(pool, co.group[pool][key]), pick),
-      stat && h('p', { class: 'hint' }, stat.n >= C.FEW ? `${C.midName(now)} ${C.midValue(now)}${now.days ? `（${now.n} 条）` : ''}，全部平均 ${C.brief(key, stat.mean)}，由下面 ${list.length} 条算出，都是${co.cycle}。` : `${C.NAME[u.pool]}只有下面 ${list.length} 条，按原价列出，不算中位数。`),
+    return [chips, key === 'price' && h('p', { class: 'hint' }, '这款历史帖多只写总价（含剩余价值），下面按总价汇总。'), cells.length > 0 && h('div', { class: 'mids' }, cells), chart(rows.filter((s) => !s.doubt), key, months === c.months ? c[key] : null, pool && C.refOf(pool, co.group[pool][key]), pick),
+      stat && h('p', { class: 'hint' }, stat.n >= C.FEW ? `${C.midName(now)} ${C.midValue(now)}${now.days ? `（${now.n} 条）` : ''}，全部平均 ${C.brief(key, stat.mean)}，由下面 ${list.length} 条算出，都是${co.cycle}。` : `${C.NAME[u.pool]}${list.length} 条，平均 ${C.brief(key, stat.mean)}，中位 ${C.brief(key, stat.median)}。`),
       list.length ? h('ul', { class: 'rows' }, list.slice(0, max).map(item)) : h('p', { class: 'hint' }, hidden ? '这几帖都没写明溢价，算不出可以比较的价格。' : '这个周期没有别的帖子。'),
       h('div', { class: 'acts' }, list.length > max && btn(`再看 ${Math.min(80, list.length) - max} 条`, () => go(k, { more: true }), { class: 'bare' }), !u.pool && hidden > 0 && btn(u.all ? '收起不计入的' : `看不计入的 ${hidden} 条`, () => go(k, { all: !u.all }), { class: 'bare' }))];
   }
@@ -405,7 +405,7 @@
       list.replaceChildren(...found.map((m) => btn([h('b', {}, m.name), refAt.has(m.id) && h('span', { class: 'ref', 'data-pool': refAt.get(m.id).pool }, `${refAt.get(m.id).ref.join(' ')}${refAt.get(m.id).n < C.FEW ? '' : `（${refAt.get(m.id).n} ${refAt.get(m.id).pool === 'deal' ? '笔' : '条'}）`}`), m.plans.length > 0 && h('small', {}, C.span(m.plans))], () => pick(m))), ...(found.length ? [] : [h('p', { class: 'hint' }, words.length ? '目录里没有。点“都不是”写上名字，交给维护者收录。' : brand ? '这家还没有收录机型。' : '')]));
     };
     show();
-    return h('div', { class: 'pick' }, h('p', {}, kin.length ? `${sure ? '这款还没有成交。' : ''}同一家对得上的有 ${c.kinN} 款有行情${c.kinN > kin.length ? `，先列样本最多的 ${kin.length} 款` : ''}，${sure ? '价格仅供对照。' : '是哪一款点一下就改好。'}` : !brand ? '没认出是哪家的。搜一下商家或机型，点一下就改好。' : sure ? '应该是哪一款？点一下就改好。' : c.model && !c.model.vague ? '目录里没有完全对得上的。是下面哪一款？点一下就改好。' : '知道是哪一款的话，点一下就改好。'),
+    return h('div', { class: 'pick' }, h('p', {}, kin.length ? `${sure ? '这款还没有成交。' : ''}同一家对得上的有 ${c.kinN} 款有行情${c.kinN > kin.length ? `，先列样本最多的 ${kin.length} 款` : ''}，${sure ? '价格列在下面。' : '是哪一款点一下就改好。'}` : !brand ? '没认出是哪家的。搜一下商家或机型，点一下就改好。' : sure ? '应该是哪一款？点一下就改好。' : c.model && !c.model.vague ? '目录里没有完全对得上的。是下面哪一款？点一下就改好。' : '知道是哪一款的话，点一下就改好。'),
       list, h('input', { type: 'search', placeholder: '搜别的，如 vmiss basic', 'aria-label': '搜机型', autocomplete: 'off', oninput: (e) => show(e.target.value) }),
       !many && phrase && same > 1 && h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: !!u.all, onchange: (e) => { ui.set(k, { ...u, all: e.target.checked }); u.all = e.target.checked; } }), h('span', {}, `标题里有“${phrase}”的都这样改（本页 ${same} 帖）`)),
       h('div', { class: 'acts' }, btn('都不是，自己填', () => { edit = { k, focus: 'model' }; render(); }, { class: 'bare' }), sure && btn('收起', () => go(k, { pick: false }), { class: 'bare' })));
@@ -417,9 +417,9 @@
     const m = c.mid;
     // 计算与参考中位的差价提示，一眼看出高多少/低多少
     let deltaEl = null;
-    if (m && m.n >= C.FEW && m.key === 'premium' && c.premium != null) {
+    if (m && m.key === 'premium' && c.premium != null) {
       // 差出 5 元和一成才上色，零头不算便宜也不算贵
-      const diff = Math.round(c.premium - m.median), far = c.side !== 'buy' && Math.abs(diff) >= Math.max(5, Math.abs(m.median) * 0.1);
+      const diff = Math.round(c.premium - m.median), far = m.n >= C.FEW && c.side !== 'buy' && Math.abs(diff) >= Math.max(5, Math.abs(m.median) * 0.1);
       if (C.flat(diff)) deltaEl = h('span', { class: 'delta' }, '与参考持平');
       else if (diff < 0) deltaEl = h('span', { class: 'delta', 'data-d': far ? 'low' : null }, `低于参考 ¥${-diff}`);
       else { const pct = m.median > 0 ? ` (+${Math.round(diff / m.median * 100)}%)` : ''; deltaEl = h('span', { class: 'delta', 'data-d': far ? 'high' : null }, `高于参考 ¥${diff}${pct}`); }
@@ -434,7 +434,7 @@
       (seen.words.length > 1 || seen.typo.length > 0) && h('p', { class: 'read' }, '标题读成', seen.words.map((w) => h('i', {}, w)), seen.typo.length > 0 && h('small', {}, seen.typo.map(([a, b]) => `${a} 按 ${b} 认`).join('，'))),
       h('dl', { class: full ? 'nums four' : 'nums' },
         cell(side, price?.[0], price && [price[1], c.qty > 1 && c.scope === 'each' ? '每台' : ''].filter(Boolean).join('，'), { tone: c.tone !== 'done' && c.tone !== 'plain' ? c.tone : '', extra: deltaEl }),
-        m && cell(C.midName(m), C.midValue(m), `${m.n} ${m.pool === 'deal' ? '笔' : '条'}${m.few ? '，样本少' : ''}${m.wide ? '，各周期合计' : ''}${m.key === 'price' ? '，含剩余价值' : ''}`),
+        m && cell(C.midName(m), C.midValue(m), `${m.n} ${m.pool === 'deal' ? '笔' : '条'}${m.wide ? '，各周期合计' : ''}${m.key === 'price' ? '，含剩余价值' : ''}`),
         full && cell(m.key === 'price' ? '上次成交总价' : '上次成交', C.brief(m.key, m.last.v), [`${date(m.last.ts)} 的帖子`, C.took(m.last)].filter(Boolean).join('，')),
         full && cell(m.key === 'price' ? '全部总价平均' : '全部成交平均', C.brief(m.key, m.mean), `${m.total} 笔，已剔除离群`)),
       d && h('dl', { class: 'market' },

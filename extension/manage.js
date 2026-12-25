@@ -137,11 +137,11 @@
       const y = side.querySelector('ul')?.scrollTop || 0;
       side.replaceChildren(h('h2', {}, '商家'), h('ul', {}, items.map((b) => h('li', {}, btn('', () => choose(b.id), { 'aria-pressed': String(b.id === brand) })))), h('select', { 'aria-label': '商家', onchange: (e) => choose(e.target.value) }, items.map((b) => h('option', { value: b.id, selected: b.id === brand }, `${b.name}（${b.n}）`))));
       side.querySelectorAll('li button').forEach((el, i) => el.append(h('span', {}, items[i].name), h('small', {}, String(items[i].n)))); side.querySelector('ul').scrollTop = y;
-      const few = h('details', { class: 'few', ontoggle: async () => { if (few.open && few.children.length < 2) { const x = await ask({ part: 'few', sort: 'n' }); few.append(list('few', x.models, r.few)); } } }, h('summary', { class: 'plain' }, `另有 ${r.few} 款买卖帖不足 3 条，只收录了资料或零星价格`));
+      const few = h('details', { class: 'few', ontoggle: async () => { if (few.open && few.children.length < 2) { const x = await ask({ part: 'few', sort: 'n' }); few.append(list('few', x.models, r.few)); } } }, h('summary', { class: 'plain' }, `另有 ${r.few} 款买卖帖少于 3 条`));
       const readyList = onlyDeal ? r.models.filter((m) => m.sold > 0) : r.models;
       content.replaceChildren(
         h('div', { class: 'top' }, h('h2', { class: 'grow' }, `${brand ? items.find((b) => b.id === brand).name : '全部商家'}：${r.ready} 款有行情`), pick('排序', [['deal', '成交多'], ['n', '样本多'], ['last', '最近有帖']], sort, (k) => { sort = k; show(); })),
-        readyList.length ? list('ready', r.models, r.ready) : h('p', { class: 'empty' }, onlyDeal && r.ready ? '当前筛选下没有带成交记录的机型，可取消“只看有成交”。' : r.few ? '这里的机型样本都还不足 3 条，点下面可以逐款看。' : '没有找到。可以换个俗称或简称再搜。'),
+        readyList.length ? list('ready', r.models, r.ready) : h('p', { class: 'empty' }, onlyDeal && r.ready ? '当前筛选下没有带成交记录的机型，可取消“只看有成交”。' : r.few ? '点下面可以逐款看。' : '没有找到。可以换个俗称或简称再搜。'),
         ...(r.few ? [few] : []));
       // 深链指定的机型如果落在 few 里，自动打开并展示它
       if (autoOpen && !r.models.some((m) => m.id === autoOpen) && r.few > 0) { few.open = true; }

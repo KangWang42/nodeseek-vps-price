@@ -1039,22 +1039,21 @@
   // 价签里只写一个参考价：近期中位，不够三条的写明只有几笔。总价和溢价不是一回事，和本帖口径不同时把名字写全。
   const refOn = (m, basis = 'premium', short = false) => {
     const few = m.n < FEW, unit = m.key === 'price' ? '总价' : m.key === 'premium' && basis !== 'premium' && !flat(m.median) ? '溢价' : '';
-    return [`${few ? `仅${m.n}${m.pool === 'deal' ? '笔' : '条'}` : m.days && !short ? `近${m.days}天` : ''}${NAME[m.pool]}${unit}${few || m.days || short ? '' : '中位'}`, midValue(m)];
+    return [`${few ? `${m.n}${m.pool === 'deal' ? '笔' : '条'}` : m.days && !short ? `近${m.days}天` : ''}${NAME[m.pool]}${unit}${few || m.days || short ? '' : '中位'}`, midValue(m)];
   };
   // 列表价签第二行：同款成交的笔数、平均、中位、区间，和本帖差多少。只算成交，挂牌和求购另写。
-  // 近 30 天不够 5 笔时，写明 30 天有几笔，数值按更长的时间算；不到 3 笔原样列出，不算平均；不到 5 笔不比较贵贱。
+  // 近 30 天不够 5 笔时，写明 30 天有几笔，数值按更长的时间算。笔数少也照样给数和差价，由看的人自己判断；只有一笔时平均、中位都是它，只写一次。
   function dealLine(s, { wide = false, basis = 'premium', own = null } = {}) {
     if (!s) return { n: 0, month: 0, head: '暂无同款成交', cells: [], note: '' };
     const f = (v) => brief(s.key, v), unit = s.key === 'price' ? '总价' : s.key === 'premium' && basis !== 'premium' ? '溢价' : '', w = s.recent || s, inMonth = w.days === MONTH || (!w.days && s.month === s.n), base = { n: w.n, month: s.month, total: s.n, days: inMonth ? MONTH : w.days || 0, key: s.key, wide };
     const head = `近${MONTH}天成交 ${s.month} 笔`, scope = inMonth ? '' : w.days ? `近${w.days}天 ${w.n} 笔` : `全部 ${w.n} 笔`, all = wide ? '各周期合计' : '';
-    if (s.n < FEW) return { ...base, head, scope, cells: [[unit || (s.n > 1 ? '各为' : '价格'), s.min === s.max ? f(s.min) : `${f(s.min)} 和 ${f(s.max)}`]], note: ['样本不足', all].filter(Boolean).join('，') };
-    const cells = [[`${unit}平均`, f(w.mean)], ['中位', f(w.median)], ...(f(w.min) !== f(w.max) ? [['区间', `${f(w.min)} ~ ${f(w.max)}`]] : [])];
-    let gap = '';
-    if (own != null && w.n >= MIN && !wide && s.key !== 'price') {
+    const cells = w.n === 1 ? [[unit || '价格', f(w.median)]] : [[`${unit}平均`, f(w.mean)], ['中位', f(w.median)], ...(f(w.min) !== f(w.max) ? [['区间', `${f(w.min)} ~ ${f(w.max)}`]] : [])];
+    let gap = ''; const than = w.n === 1 ? '这笔' : '中位';
+    if (own != null && !wide && s.key !== 'price') {
       const d = own - w.median, same = s.key === 'ratio' ? Math.abs(d) < 0.005 : flat(d), side = d < 0 ? '低' : '高', pct = s.key === 'premium' && w.median >= 10 && own >= 0 ? Math.round(Math.abs(d) / w.median * 100) : 0;
-      gap = same ? '本帖与中位持平' : `本帖比中位${side} ${s.key === 'ratio' ? `${Math.round(Math.abs(d) * 100)}%` : whole(d)}${pct ? `（${pct}%）` : ''}`;
+      gap = same ? `本帖与${than}持平` : `本帖比${than}${side} ${s.key === 'ratio' ? `${Math.round(Math.abs(d) * 100)}%` : whole(d)}${pct ? `（${pct}%）` : ''}`;
     }
-    return { ...base, head, scope, cells, gap, note: [w.n < MIN && '样本少，不比较', all].filter(Boolean).join('，') };
+    return { ...base, head, scope, cells, gap, note: all };
   }
   // 挂牌和求购各写各的条数和中位，不和成交混算。
   const otherLine = (pool, s, basis) => { const w = s.recent || s, unit = s.key === 'price' ? '总价' : s.key === 'premium' && basis !== 'premium' ? '溢价' : ''; return { pool, n: w.n, head: `${w.days ? `近${w.days}天` : ''}${NAME[pool]} ${w.n} 条`, name: s.n < FEW ? unit : `${unit}中位`, show: s.n < FEW && s.min !== s.max ? `${brief(s.key, s.min)} 和 ${brief(s.key, s.max)}` : brief(s.key, w.median) }; };
@@ -1122,12 +1121,12 @@
       v.reason += convert();
     } else if (i.side === 'rent') v = out('plain', '出租', '出租帖，租金不和卖价比较。');
     else if (i.model && i.model.untiered) v = out('plain', metric ? UNIT[metric] : i.price != null ? '总价' : '未标价', '标题没写档位，各档价格差别大，不给参考价。在下面选一款就能看。');
-    else if (i.side === 'other') v = out('plain', '询价', midText ? `${midText}。${mid.pool === 'deal' ? '' : '这是标价，不代表能成交。'}` : NONE);
+    else if (i.side === 'other') v = out('plain', '询价', midText ? `${midText}。` : NONE);
     else if (!i.model || i.model.vague) v = out('plain', metric ? UNIT[metric] : i.price != null ? '总价' : '未标价', '标题没写清是哪一款，同一家各款差别大，不给参考价。在下面选一款就能看。');
     else {
       const s = metric && at('deal', metric), x = metric && own(metric), f = (n) => brief(metric, n);
       if (!metric && i.price == null) v = out('plain', '未标价', `标题没写价格。${midText ? `${midText}。` : NONE}`);
-      else if (!metric) v = out('plain', '总价', `只写了总价，不知道剩余天数，没法和别人比。${midText ? `${midText}${mid.pool === 'deal' ? '' : '，不代表能成交'}。${convert()}` : NONE}`);
+      else if (!metric) v = out('plain', '总价', `只写了总价，不知道剩余天数，没法和别人比。${midText ? `${midText}。${convert()}` : NONE}`);
       else if (s && s.n >= min) {
         // 贵贱按近期行情说，“历史低价”要低过全部成交。
         const b = s.recent || s, range = b.min === b.max ? f(b.min) : `${f(b.min)} 至 ${f(b.max)}`, base = `${b.days ? `近 ${b.days} 天 ` : ''}${b.n} 笔成交`, gap = metric === 'ratio' ? 0.05 : Math.max(10, Math.abs(b.median) * 0.05), cheap = b.median - x >= (metric === 'ratio' ? 0.05 : Math.max(5, Math.abs(b.median) * 0.1));
@@ -1137,8 +1136,8 @@
         else if (x <= b.max + gap && x <= roof) v = out('fair', '市场价', `${base}为 ${range}，中位 ${f(b.median)}。`);
         else v = out('high', '偏贵', `${x > b.max ? `高于${b.days ? '' : ' '}${base}的最高 ${f(b.max)}` : `${base}为 ${range}`}，中位 ${f(b.median)}${over}。`);
         v.sure = true;
-      } else if (s && s.n >= FEW) v = out('plain', UNIT[metric], `同周期 ${s.n} 笔成交，中位 ${f(s.median)}，本帖${metric === 'premium' ? (flat(x - s.median) ? '持平' : `${x < s.median ? '低' : '高'} ${whole(x - s.median)}`) : Math.abs(x - s.median) < 0.005 ? '持平' : `${x < s.median ? '低' : '高'} ${Math.round(Math.abs(x - s.median) * 100)}%`}，仅供参考。`);
-      else v = out('plain', UNIT[metric], midText ? `${midText}，${mid.pool === 'deal' ? '仅供参考' : '不代表能成交'}。` : NONE);
+      } else if (s && s.n >= FEW) v = out('plain', UNIT[metric], `同周期 ${s.n} 笔成交，中位 ${f(s.median)}，本帖${metric === 'premium' ? (flat(x - s.median) ? '持平' : `${x < s.median ? '低' : '高'} ${whole(x - s.median)}`) : Math.abs(x - s.median) < 0.005 ? '持平' : `${x < s.median ? '低' : '高'} ${Math.round(Math.abs(x - s.median) * 100)}%`}。`);
+      else v = out('plain', UNIT[metric], midText ? `${midText}。` : NONE);
       if (i.rough) v.reason += '标题只有总价，月付机最多剩一个月，溢价按剩半个月估算。';
       if (i.est && metric) v.reason += '剩余价值按目录续费价估算。';
     }
@@ -1205,7 +1204,7 @@
       const get = (months) => (i.model && !i.model.vague && !i.ambiguous ? lookup(i.model.id, months).filter((x) => x.post !== String(id)) : []), v = judge(i, get(i.months || 0), min, get(null));
       const cheap = p.kind === 'vps' ? bargain(i, v) : ''; if (cheap) { v.tone = 'good'; v.cheap = cheap; }
       const kin = p.kind === 'vps' && listOf && i.model && !v.mid && (i.side === 'sell' || i.side === 'buy') ? kinOf(i, listOf(i.model.brand)) : [];
-      if (kin.length) v.reason = `${i.model.vague || i.model.untiered || /未写/.test(i.model.name) ? '标题没写清是哪一款，同一家各款差别大。' : '这一款还没有可比的帖子。'}下面${kin.length > 1 ? '几款' : '这款'}的行情只供对照，不当作本帖的参考价。${i.told ? '价格取自正文。' : ''}`;
+      if (kin.length) v.reason = `${i.model.vague || i.model.untiered || /未写/.test(i.model.name) ? '标题没写清是哪一款，同一家各款差别大。' : '这一款还没有可比的帖子。'}下面${kin.length > 1 ? '几款' : '这款'}是同家对得上的行情。${i.told ? '价格取自正文。' : ''}`;
       return { kin: kin.slice(0, 8).map(({ m, mid }) => ({ id: m.id, name: m.name, ref: refOn(mid, 'premium', true), pool: mid.pool, n: mid.n, at: mid.key === 'premium' ? mid.median : null })), kinN: kin.length, renewal: renewal(i), model: i.model && { id: i.model.id, name: i.model.name, brand: i.brand, config: i.model.config || '', route: i.model.route || '', status: i.model.status || '', note: i.model.note || '', auto: !!i.model.auto, vague: !!i.model.vague },
         months: i.months || 0, cycle: cycleName(i.months), side: i.side, state: i.state, qty: i.qty, scope: i.scope, text: i.text, price: i.price, premium: i.premium, residual: i.residual, ratio: i.ratio, days: i.days, expiry: i.expiry, renew: i.renew, est: i.est, rough: !!i.rough, n: v.group.n, priceN: v.group.priceN, ...v };
     });

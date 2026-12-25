@@ -10,6 +10,7 @@ const items = (t) => P(t).items.map((i) => [i.model.id, i.price, i.premium]);
 const row = (premium, o = {}) => ({ id: `${Math.random()}#0`, post: String(Math.random()), model: 'm', months: 12, side: 'sell', sold: true, premium, ratio: null, price: null, ts: NOW, ...o });
 const J = (t, rows) => C.judge(P(t).items[0], rows);
 
+const HINT = /样本(少|不足)|不比较|仅供|只供|不代表能成交/;
 test('多台求购每台分开，溢价各归各的', () => {
   assert.deepEqual(items('【收】PPF LIFT S 创始人+150，收S1+100'), [['ppf-lift-s-f', null, 150], ['ppf-lift-s1', null, 100]]);
   assert.deepEqual(items('【+150收】PPF LIFT S 创始人 / 【+100收】LIFT S1（年付月付均可）'), [['ppf-lift-s-f', null, 150], ['ppf-lift-s1', null, 100]]);
@@ -64,7 +65,7 @@ test('分级：没有参考价就不写，一两笔成交写原价，3 到 4 笔
 });
 
 test('挂牌和求购再多也不能下贵贱结论', () => {
-  const v = J('溢价10出 bero 12o', Array.from({ length: 9 }, (_, i) => row(100 + i, { sold: false }))); assert.equal(v.tone, 'plain'); assert.equal(v.mid.pool, 'ask'); assert.match(v.reason, /不代表能成交/);
+  const v = J('溢价10出 bero 12o', Array.from({ length: 9 }, (_, i) => row(100 + i, { sold: false }))); assert.equal(v.tone, 'plain'); assert.equal(v.mid.pool, 'ask'); assert.doesNotMatch(v.reason, HINT);
 });
 
 test('只有总价时不和溢价比较', () => {
@@ -336,18 +337,18 @@ test('无溢价参考时回退到总价参考，并支持 1-2 条挂牌/求购�
   assert.equal(C.midName(vm.mid), '成交过总价');
   assert.equal(C.midValue(vm.mid), '¥180 和 ¥200');
 
-  // 3) 无成交但有 1-2 条挂牌：展示“挂牌过”/“挂牌过总价”并注明不代表能成交
+  // 3) 无成交但有 1-2 条挂牌：展示“挂牌过”/“挂牌过总价”
   const ask1 = C.judge(P('溢价100出 bero 12o').items[0], [row(80, { sold: false })]);
   assert.equal(ask1.mid.pool, 'ask');
   assert.equal(C.midName(ask1.mid), '挂牌过');
-  assert.equal(C.refOn(ask1.mid)[0], '仅1条挂牌');
-  assert.match(ask1.reason, /不代表能成交/);
+  assert.equal(C.refOn(ask1.mid)[0], '1条挂牌');
+  assert.doesNotMatch(ask1.reason, HINT);
 
   const askPrice1 = C.judge(P('总价210出一个TAXI JP 10刀年付').items[0], mk([[190, { sold: false }]]));
   assert.equal(askPrice1.mid.key, 'price');
   assert.equal(askPrice1.mid.pool, 'ask');
   assert.equal(C.midName(askPrice1.mid), '挂牌过总价');
-  assert.match(askPrice1.reason, /不代表能成交/);
+  assert.doesNotMatch(askPrice1.reason, HINT);
 
   // 4) 不同付款周期的总价不混算（月付帖子不拿年付总价当参考）
   const monthlyItem = P('总价30出 VMISS LAX TRI.Basic 月付').items[0];
@@ -687,7 +688,7 @@ test('溢价只说到元；参考价口径和本帖不同时写全名字', () =>
   assert.equal(C.view(P('[出]剩余价值+0.1元出 shandun DE 9929 3刀/月 剩余20天'), () => []).tag.show, '不加价');
   const deal = { pool: 'deal', key: 'premium', median: 132, n: 9, days: 14 }; assert.deepEqual(C.refOn(deal, 'premium'), ['近14天成交', '+¥132']); assert.deepEqual(C.refOn(deal, 'price'), ['近14天成交溢价', '+¥132']);
   assert.deepEqual(C.refOn({ ...deal, median: 0 }, 'price'), ['近14天成交', '不加价']); assert.deepEqual(C.refOn({ ...deal, key: 'price', days: 0 }, 'price'), ['成交总价中位', '¥132']);
-  assert.deepEqual(C.refOn({ ...deal, n: 2, lo: 100, hi: 200 }), ['仅2笔成交', '+¥100 和 +¥200']);
+  assert.deepEqual(C.refOn({ ...deal, n: 2, lo: 100, hi: 200 }), ['2笔成交', '+¥100 和 +¥200']);
   // 已成交的帖子不拿挂牌价作参照
   const done = C.view(P('【已出】溢价50出 bero 12o'), () => [row(80, { sold: false }), row(90, { sold: false }), row(95, { sold: false })]); assert.equal(done.tag.mid, null);
 });
@@ -701,8 +702,10 @@ test('列表价签写明近 30 天成交笔数、平均、中位、区间和本�
   // 30 天内不够 5 笔：先写 30 天有几笔，数值按更长的时间算
   const b = see('溢价150出 bero 12o', mk([[1, 100], [40, 110], [41, 120], [42, 130], [43, 140]])).deal; assert.deepEqual([b.head, b.scope, b.cells[0][1], b.n], ['近30天成交 1 笔', '近60天 5 笔', '+¥120', 5]);
   assert.equal(see('折价20出 bero 12o', deals).deal.gap, '本帖比中位低 ¥140'); // 低过零就不写百分比
-  const c = see('溢价150出 bero 12o', mk([[1, 100], [2, 110], [3, 120]])).deal; assert.deepEqual([c.cells[0], c.gap, c.note], [['平均', '+¥110'], '', '样本少，不比较']);
-  const d = see('溢价150出 bero 12o', mk([[1, 100], [2, 110]])).deal; assert.deepEqual([d.cells, d.gap, d.note], [[['各为', '+¥100 和 +¥110']], undefined, '样本不足']);
+  const c = see('溢价150出 bero 12o', mk([[1, 100], [2, 110], [3, 120]])).deal; assert.deepEqual([c.cells[0], c.gap, c.note], [['平均', '+¥110'], '本帖比中位高 ¥40（36%）', '']);
+  const d = see('溢价150出 bero 12o', mk([[1, 100], [2, 110]])).deal; assert.deepEqual([d.cells, d.gap, d.note], [[['平均', '+¥105'], ['中位', '+¥105'], ['区间', '+¥100 ~ +¥110']], '本帖比中位高 ¥45（43%）', '']);
+  const one = see('溢价150出 bero 12o', mk([[1, 100]])).deal; assert.deepEqual([one.head, one.cells, one.gap, one.note], ['近30天成交 1 笔', [['价格', '+¥100']], '本帖比这笔高 ¥50（50%）', '']);
+  for (const n of [0, 1, 2, 3, 4, 5]) assert.doesNotMatch(JSON.stringify(C.view(C.parse('溢价150出 bero 12o'), () => deals.slice(0, n), {})), HINT); // 不写提示话
   // 没有成交时不拿挂牌顶替；只写总价的帖子不和溢价比
   const e = see('溢价150出 bero 12o', asks); assert.equal(e.deal.head, '暂无同款成交'); assert.deepEqual(e.deal.cells, []); assert.equal(e.others[0].pool, 'ask');
   const f = see('总价300出 bero 12o', deals).deal; assert.equal(f.cells[0][0], '溢价平均'); assert.equal(f.gap, '');

@@ -25,7 +25,7 @@
 /* 第一行是本帖和续费、挂牌、求购；第二行固定写同款成交。几台的帖子每台一行。 */
 .nsp-row { display:flex; flex-wrap:wrap; align-items:center; gap:4px 17px; max-width:100%; min-width:0; }
 .nsp-tag em strong small { margin-right:4px; font-weight:400; color:var(--nsp-mute); }
-.nsp-n { color:var(--nsp-ink); font-weight:600; } .nsp-few { color:var(--nsp-fair); }
+.nsp-n { color:var(--nsp-ink); font-weight:600; }
 .nsp-gap { color:var(--nsp-ink); font-weight:600; } .nsp-deal[data-tone=good] .nsp-gap { color:var(--nsp-good); } .nsp-deal[data-tone=high] .nsp-gap { color:var(--nsp-high); }
 /* 便宜的：绿底反白，前面一个像素下箭头，扫一眼就能看到 */
 .nsp-key .nsp-cheap { display:inline-flex; align-items:center; gap:5px; color:var(--nsp-paper); background:var(--nsp-good); }
