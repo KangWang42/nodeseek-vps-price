@@ -80,12 +80,18 @@ panstar-jp-plus-mini	panstar	Panstar JP Plus Mini	(?:jp|日本)[^,，/]*?plus[^,
 panstar-sglite-nano	panstar	Panstar SGLite Nano	sg\s*lite[^,，/]*?nano				新加坡			Panstar SGLite Nano 2.39刀/月
 panstar-lax-isp-nano	panstar	Panstar LAX ISP Nano	\bisp\b[^,，/]*?nano|nano[^,，/]*?\bisp\b				洛杉矶 ISP			Panstar US LAX ISP Nano 43.13刀/年
 panstar-laxpre-nano	panstar	Panstar LAXPre Nano	laxpre[\s\w._-]*?nano|premium[^,，/]*?nano				洛杉矶 Premium			Panstar LAXPre Nano
-bestvm-us-pro	bestvm	BestVM US Pro	us[\s._-]*pro|美国[^,，/]*?pro				美国		有月付 5 元和 7 元两种价格。	BestVM US Pro 月付5/7元
+bestvm-us-pro-115	bestvm	BestVM US Pro 11.5元		价 US Pro			美国			
+bestvm-us-pro-5	bestvm	BestVM US Pro 5元		价 US Pro			美国			
+bestvm-us-pro-7	bestvm	BestVM US Pro 7元		价 US Pro			美国			
+bestvm-us-pro	bestvm	BestVM US Pro（未写档位）	us[\s._-]*pro|美国[^,，/。；;]*?pro				美国		按月付金额区分。	BestVM US Pro 月付5/7元
 bestvm-hk-bgp	bestvm	BestVM HK BGP-Lite-1T	(?:hkg?|香港)[^,，/、+|;；]*?bgp|bgp[^,，/、+|;；]*?(?:hkg?|香港)			1TB 流量	香港 BGP			BestVM HK BGP-Lite-1T 130元/年
 bestvm-sg-bgp	bestvm	BestVM SG BGP-Lite-1T	(?:sg|新加坡)[^,，/、+|;；]*?bgp|bgp[^,，/、+|;；]*?(?:sg|新加坡)			1TB 流量	新加坡 BGP			BestVM SG BGP-Lite-1T
 bestvm-jp-bgp	bestvm	BestVM JP BGP-1T	(?:tyo|jp|日本|东京)[^,，/、+|;；]*?bgp|bgp[^,，/、+|;；]*?(?:tyo|jp|日本|东京)			1TB 流量	日本 BGP			BestVM JP BGP-1T 五折14.75元/月
 lazycat-pavlov-big	lazycat	懒猫云 Pavlov 大杯 免费档	pavlov[^,，/]*?(?:大杯|免费|840g)|(?:大杯|免费)[^,，/]*?pavlov			840G	美西家宽			懒猫 Pavlov大杯 免费档
-lazycat-pavlov-nano	lazycat	懒猫云 Pavlov 小杯	pavlov[^,，/]*?(?:小杯|nano|200g)|(?:小杯|nano)[^,，/]*?pavlov	US ?家宽 ?Nano	biglobe|kddi|hkt|hinet	200G	美西家宽			懒猫 Pavlov小杯/Nano
+lazycat-pavlov-nano-1	lazycat	懒猫云 Pavlov 小杯 1折		价 US ?家宽 ?Nano	biglobe|kddi|hkt|hinet	200G	美西家宽			
+lazycat-pavlov-nano-3	lazycat	懒猫云 Pavlov 小杯 3折		价 US ?家宽 ?Nano	biglobe|kddi|hkt|hinet	200G	美西家宽			
+lazycat-pavlov-nano-5	lazycat	懒猫云 Pavlov 小杯 5折		价 US ?家宽 ?Nano	biglobe|kddi|hkt|hinet	200G	美西家宽			
+lazycat-pavlov-nano	lazycat	懒猫云 Pavlov 小杯（未写档位）	pavlov[^,，/。；;]*?(?:小杯|nano|200g)|(?:小杯|nano)[^,，/。；;]*?pavlov	US ?家宽 ?Nano	biglobe|kddi|hkt|hinet	200G	美西家宽			懒猫 Pavlov小杯/Nano
 lazycat-global-01	lazycat	懒猫云 全球家宽 0.1折	(?:global|全球)[^,，/|｜、+]{0,14}?(?:0\.1\s*折|免费|(?<!\d)0\s*元)|(?:0\.1\s*折|免费)[^,，/|｜、+]{0,8}?(?:global|全球)		狗妈|hk|jp|sg|us|de|kr|biglobe		全球家宽		也叫免费版，多是大杯。	
 lazycat-global-1	lazycat	懒猫云 全球家宽 1折	(?:global|全球)[^,，/|｜、+\d]{0,10}?(?:(?<![\d.\-])1|一)\s*折|(?:(?<![\d.\-])1|一)\s*折[^,，/|｜、+]{0,8}?(?:global|全球)		狗妈|hk|jp|sg|us|de|kr|biglobe		全球家宽			
 lazycat-global-3	lazycat	懒猫云 全球家宽 3折	(?:global|全球)[^,，/|｜、+\d]{0,10}?(?:(?<![\d.\-])3|三)\s*折|(?:(?<![\d.\-])3|三)\s*折[^,，/|｜、+]{0,8}?(?:global|全球)				全球家宽			
@@ -197,12 +203,15 @@ bwg-promo-10g	bwg	搬瓦工 KVM PROMO 10G
 dmit-lax-palm	dmit	DMIT LAX.Pro.PalmSpring		PALM ?Pro ?LAX ?AN4 ?老款		2C2G / 2TB				
 dmit-tyo-shinagawa	dmit	DMIT TYO.Pro.Shinagawa	shinagawa|品川	品川 ?JP ?Pro					出过几个年付价，看原帖是哪一档。	
 dmit-hkg-victoria	dmit	DMIT HKG.Pro.Victoria	victoria|维多利亚				香港 Premium			
-zouter-jp-std	zouter	Zouter JP Standard		JP ?Std		1C1G / 15GB / 2TB				
+zouter-jp-std-28	zouter	Zouter JP Standard 28元		价 JP ?Std						
+zouter-jp-std	zouter	Zouter JP Standard 首发六折		价 JP ?Std		1C1G / 15GB / 2TB				
 zouter-jp-storage	zouter	Zouter JP Storage 1TB		JP Storage		1C1G / 1TB 数据盘				
-zouter-hk-std	zouter	Zouter HK Standard		HK Std						
+zouter-hk-std-198	zouter	Zouter HK Standard 19.8元		价 HK ?Std						
+zouter-hk-std	zouter	Zouter HK Standard 首发		价 HK Std						
 zouter-hk-lite	zouter	Zouter HK LITE		HK LITE						
 zouter-de-std	zouter	Zouter DE Standard		DE ?Std						
-wawo-hk-v6	wawo	Wawo HK 仅V6 0.5G		HK/HKBN 仅V6		1C512M / 5GB / 500GB				
+wawo-hk-v6-175	wawo	Wawo HK 仅V6 0.5G 17.5元		价 HK/HKBN 仅V6		1C512M / 5GB / 500GB				
+wawo-hk-v6	wawo	Wawo HK 仅V6 0.5G		价 HK/HKBN 仅V6		1C512M / 5GB / 500GB				
 wawo-hk-39	wawo	Wawo HK Simple 39元		?HK		1C512M / 700GB				
 wawo-hkbn-2g	wawo	Wawo HKBN 2G 39.9元		?HKBN						
 wawo-hk-49	wawo	Wawo HK 49元		49 ?HK						
@@ -241,7 +250,8 @@ vpstaxi-sg-mini	vpstaxi	VPS.Taxi SG Mini 10刀		价 SG Mini
 vpstaxi-lax-24	vpstaxi	VPS.Taxi LAX 24刀		?LAX						
 vpstaxi-lax-3	vpstaxi	VPS.Taxi LAX 3刀		价 LAX/US						
 vpstaxi-sg-3	vpstaxi	VPS.Taxi SG 3刀		价 SG						
-hostdzire-jp-4c6g	hostdzire	HostDZire JP 4C6G		JP 4C6G		4C6G				
+hostdzire-jp-4c6g-34	hostdzire	HostDZire JP 4C6G 34刀		价 JP ?4C6G		4C6G / 100GB / 25TB				
+hostdzire-jp-4c6g	hostdzire	HostDZire JP 4C6G 45刀		价 JP 4C6G		4C6G				
 hostdzire-sg-4c6g	hostdzire	HostDZire SG 4C6G		SG 4C6G		4C6G				
 hostdzire-nl-4c8g	hostdzire	HostDZire NL 4C8G		NL 4C8G		4C8G				
 greencloud-jp-sto1t	greencloud	绿云 JP 软银 45刀		?JP ?软银 ?Storage						

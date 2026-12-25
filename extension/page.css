@@ -22,6 +22,22 @@
 .nsp-one span { min-width:0; max-width:17em; overflow:hidden; text-overflow:ellipsis; color:var(--nsp-ink); }
 /* 参考价按可信程度分：成交最深，求购用求购的蓝，挂牌只是要价，最浅 */
 .nsp-tag em[data-pool=bid] strong { color:var(--nsp-buy); } .nsp-tag em[data-pool=ask] strong { color:var(--nsp-mute); }
+.nsp-item b { position:relative; display:inline-flex; align-items:baseline; gap:5px; min-width:0; font-weight:400; }
+/* 宽屏保留左格和各款价格，空间不足先省参考价，长机型名才用省略号。 */
+@media (min-width:641px) {
+  .nsp-tag[data-multi] { flex-wrap:nowrap; }
+  .nsp-tag[data-multi] .nsp-item { min-width:0; }
+  .nsp-item span { max-width:12em; }
+  .nsp-item strong { flex:none; }
+}
+@media (min-width:641px) and (max-width:1199px) {
+  .nsp-item small { display:none; }
+}
+@media (min-width:641px) and (max-width:899px) {
+  .nsp-item ~ .nsp-item ~ .nsp-item { display:none; }
+  .nsp-more[data-slim] { display:inline-flex; }
+  .nsp-more::after { content:"另 " attr(data-slim) " 款"; }
+}
 .nsp-more:not([data-wide]) { display:none; } .nsp-more::after { content:"另 " attr(data-wide) " 款"; }
 /* 便宜的：绿底反白，前面一个像素下箭头，扫一眼就能看到 */
 .nsp-key .nsp-cheap { display:inline-flex; align-items:center; gap:5px; color:var(--nsp-paper); background:var(--nsp-good); }

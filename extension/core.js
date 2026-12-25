@@ -357,6 +357,8 @@
   function tierPrice(t, renew, home, brand = '', existing = []) {
     if (renew && !existing.includes(String(renew.amount))) return SIGN[renew.cur] + renew.amount;
     if (/push/i.test(t)) t = t.replace(PUSHFEE, ' '); if (/已[出收]/.test(t)) t = t.replace(PAID, ' ');
+    // 先排除明确的交易金额，再找带币种的价格和裸小数。整数另由 bareTier 处理。
+    t = t.replace(RXG`(?:总价|溢价|折价|明盘|一口价|剩余价值|push\\s*费用?)\\s*[:：]?\\s*(?:${PRE_RE})?\\s*${NUM}(?:\\s*[~至-]\\s*${NUM})?(?:\\s*(?:${CUR_RE}))?`, ' ');
     const m = t.match(RXI`(?<![\\d.+])(${NUM})\\s*(刀|🔪|💲|美金|美元|欧|o(?![a-z0-9])|\\$(?!\\d)|cad|加[币元刀]|hkd|港币)(?!\\s*(?:出|收|余额|代金|包\\s*push))`) || t.match(/()(?<!hk|ca?)\$\s*(\d+(?:\.\d+)?)/i);
     if (!m) {
       const n = t.match(/(?<![\d.])(?!20[12]\d\s*款)(\d{1,4}(?:\.\d+)?)\s*(?:元|r)?\s*(?:那?款|套餐|黑五款|双十一款|老款|预售|盲盒|续费|标准型)/) || t.match(/(?<![\w.¥￥+\-]|[到过]期\s*[:：]?\s*)(\d{1,3}\.\d{1,2})(?![\d.]|\s*(?:[gtcmkr](?:b(?:ps|yte)?|ib|hz|ore|pu|mb)?(?![a-z])|[折元出收]|[到过]期))/i);
@@ -382,6 +384,11 @@
   }
   function autoModel(t, brand, products, renew) {
     const keys = keysOf(t, brand, products, renew);
+    // 首发 Standard 有直接标志，Plus 同样有首发款，不能只凭“首发”推断。
+    if (brand === 'zouter' && !tierOf(keys) && !keys.includes('Plus') && /首发|debut/i.test(t)) {
+      if (keys.includes('JP') && !keys.includes('HK') && (keys.includes('Std') || /(?<![\d.])2\s*tb?(?![a-z])/i.test(t) && !/大盘|存储|[24]c[68]g/i.test(t))) return known('zouter-jp-std');
+      if (keys.includes('HK') && !keys.includes('JP') && keys.includes('Std')) return known('zouter-hk-std');
+    }
     return match(brand, keys, renew ? renew.months : 0).one || fromAutoId(`a:${brand}:${keys.join('|')}`);
   }
 
@@ -475,7 +482,11 @@
     const [, brand, keys = ''] = id.split(':');
     if (!BRAND[brand]) return null;
     const names = keys ? keys.split('|') : [];
-    return { id, brand, name: [BRAND[brand].name, ...names].join(' '), auto: true, vague: loose(names), tier: names.find((x) => PRICE_KEY.test(x)) || '', plans: [], q: [BRAND[brand].words[0], ...names.filter((x) => !/^\W|\$/.test(x)).slice(0, 2)].join(' ') };
+    const tier = names.find((x) => PRICE_KEY.test(x)) || '';
+    const unknownRate = !tier && ((brand === 'zouter' && names.includes('Std')) ||
+      (brand === 'wawo' && names.includes('仅V6')) ||
+      (brand === 'hostdzire' && names.includes('JP') && names.includes('4C6G')));
+    return { id, brand, name: [BRAND[brand].name, ...names].join(' '), auto: true, vague: loose(names) || unknownRate, tier, plans: [], q: [BRAND[brand].words[0], ...names.filter((x) => !/^\W|\$/.test(x)).slice(0, 2)].join(' ') };
   }
 
   // 规则指定的机型和标题写明的价位对不上时，不套用规则。
@@ -616,6 +627,18 @@
   // 写明的续费价和目录里这款的套餐都差得远，就不是同一款，改按标题自动归类。
   const nickPrice = (m, r) => !!(m && r && m.plans?.some((p) => p.cur === r.cur && p.months === r.months) && !m.plans.some((p) => p.cur === r.cur && Math.abs(p.price - r.amount) <= p.price * 0.12) && new RegExp(`(?<![\\d.])${String(r.amount).replace('.', '\\.')}(?:欧|刀|元|加元|港元)`).test(m.name));
   function matchPlan(x, block) {
+    if (x.by === 'seed' && ['bestvm-us-pro', 'lazycat-pavlov-nano'].includes(x.model.id)) {
+      // 同款外号覆盖多个续费档。只读本句的月款和套餐折扣，不能拿转让价、Push 费或下一台的报价定档。
+      const local = block.split(/[。；;！!]|以及|还有|和|另外/).find((s) => s.search(x.model.frag) >= 0) || '';
+      const renew = renewFor(local, x.brand);
+      const choices = LISTED[x.brand].filter((m) => m.id.startsWith(x.model.id + '-'));
+      const rate = renew && choices.find((m) => m.plans.some((p) => p.cur === renew.cur && p.months === renew.months && p.price === renew.amount));
+      const discount = x.brand === 'lazycat' && local.match(/(?<![\d.])([135一三五])\s*折(?!出|收|剩余)/);
+      const byDiscount = discount && known(`${x.model.id}-${HAN[discount[1]] || discount[1]}`);
+      const half = x.brand === 'bestvm' && /(?:五|5)折\s*11\.5(?![\d.]|\s*(?:出|收|push))/i.test(local);
+      const model = renew ? (byDiscount && byDiscount !== rate ? null : rate) : byDiscount || (half && known('bestvm-us-pro-115'));
+      return { ...x, model: model || x.model, local };
+    }
     if (x.by !== 'seed' || !x.model.plans.length || nickPrice(x.model, renewFor(block, x.brand))) return x;
     const cleanB = block.replace(/剩余(?:价值)?\s*[:：约]*\s*(?:us|ca|hk|au)?\s*\$\s*\d+(?:\.\d+)?/gi, ' ');
     const cur = BRAND[x.brand].cur, renew = renewFor(cleanB, x.brand), m = renew || (() => { const s = cleanB.match(/\$\s*(\d+(?:\.\d+)?)(?!\d)|(?<![\d.])(\d+\.\d+)\s*[刀$]/); return s ? { amount: num(s[1] || s[2]), cur: 'USD' } : null; })();
@@ -666,7 +689,7 @@
   // 一台的总价、溢价、剩余价值和折扣率。est 表示续费价取自目录而不是帖子。
   function numbers(it, money, now, rates) {
     const cny = (m) => (m ? round(m.amount * (rates[m.cur] || 1)) : null);
-    const plan = !it.renew && it.model && (it.model.plans || []).filter((p) => p.months === it.months);
+    const plan = !it.noPlan && !it.renew && it.model && (it.model.plans || []).filter((p) => p.months === it.months);
     const renew = it.renew || (plan && plan.length === 1 ? { amount: plan[0].price, cur: plan[0].cur, months: plan[0].months } : null);
     if (money.total && money.ratio > 0 && money.ratio < 1 && it.model && (it.model.plans || []).some((p) => p.cur === money.total.cur && Math.abs(p.price - money.total.amount) <= p.price * 0.05)) money = { ...money, total: null };
     // “10.8cad不包push，溢价出”：这款正好就是 10.8 加元，写的是续费价，不是总价。
@@ -701,6 +724,37 @@
   const QUOTE = /(?<![\d.])(\d{2,5})\s*(?:元|块|r)?\s*(?:不?包\s*push\s*)?[收出](?![现国口来去售])/gi, TAGGED_PRICE = RXG`(?<![\\d.])(\\d{1,4}(?:\\.\\d{1,2})?)\\s*(?:${FOREIGN})|[$€]\\s*(\\d{1,4}(?:\\.\\d{1,2})?)`;
   const daysOf = (t) => { const m = t.match(/剩余?\s*(?:时间|时长)?\s*[:：约]*\s*(\d{1,4})\s*天/) || t.match(/(?<!\d)(\d{1,4})\s*天\s*(?:后)?到期/); if (m) return Number(m[1]); const k = t.match(/剩(?:余|下)?\s*(?:时间|时长)?\s*[:：约]*\s*([一二两三四五六七八九十]|\d{1,2})\s*个月/); return k ? (HAN[k[1]] || Number(k[1])) * 30 : null; };
   const has = (m) => m.total || m.premium != null || m.residual != null || m.ratio != null;
+
+  // 多种付法共用一个报价时仍显示报价，但不能把它记到第一档的行情里。
+  function alternatives(text) {
+    if (/(?:一个月|每月)\s*或者?\s*年付|年付\s*或者?\s*(?:一个月|每月)/.test(text)) return true;
+    if (/(?:剩余?\d+天\s*\d+元).*(?:剩余?\d+天\s*\d+元)/.test(text)) return true;
+    if (/(?:溢价|\+)\s*\d+\s*收.*(?:溢价|\+)\s*\d+\s*收/.test(text) &&
+        new Set([...text.matchAll(/(?:溢价|\+)\s*(\d+)\s*收/g)].map((m) => m[1])).size > 1) return true;
+    if (!/[或/、付]|都行|均可/.test(text)) return false;
+    const periods = [...text.matchAll(/(?:三年|两年|半年|季|月|年)付|\/(?:月|年|季|mo\b|yr\b|[my]\b)(?!付)/gi)];
+    for (let k = 1; k < periods.length; k++) {
+      const a = periods[k - 1], b = periods[k], gap = text.slice(a.index + a[0].length, b.index);
+      if (gap.length > 24 || /[。；;]|(?:可以?|能|已)(?:升级|转|改)/.test(gap)) continue;
+      if (/或|溢价|\d+\s*收/.test(gap)) return true;
+      if (gap.includes('/') && !(gap.endsWith('/') && a[0].endsWith(b[0][0]))) return true;
+      if (!gap.trim() && a[0] !== b[0] && a[0].endsWith('付') && b[0].endsWith('付')) return true;
+    }
+    return /(?<![a-z\d.])\d+(?:\.\d+)?\s*(?:刀|元|欧|cad)?\s*(?:或(?:者)?|\/|、)\s*\d+(?:\.\d+)?\s*(?:的?都行|均可|月付|年付|季付|刀\/年|刀\/月)/i.test(text);
+  }
+
+  // “$3.9/m 季付”写的是月均价。仅在目录里能核对实际账单时采用该金额。
+  function billing(i) {
+    if (i.renew?.months !== 1 || !/季付|年付/.test(i.text)) return;
+    const period = i.text.match(/(?:\/\s*(?:月|mo\b|m\b)|已升级|已转)\s*[(（]?\s*(三年|两年|半年|年|季)付|(三年|两年|半年|年|季)付\s*[$€¥]?\s*\d+(?:\.\d+)?\s*(?:刀|元|eur|usd|cad)?\s*\/\s*(?:月|mo\b|m\b)/i);
+    if (!period) return;
+    const months = monthsOf(period[1] || period[2]);
+    const plan = i.model?.plans?.find((p) => p.cur === i.renew.cur && p.months === months && close(p.price, i.renew.amount * months));
+    const stated = period[1] && renewFor(i.text.slice(period.index + period[0].length - period[1].length - 1), i.brand);
+    i.months = months;
+    i.renew = stated?.months === months ? stated : null;
+    if (!plan && !i.renew) i.noPlan = true;
+  }
 
   // 帖子是容器：{ side, state, kind, relation, bundle, items }。为了好写判例，第一台的字段也抄在最外层。
   // relation: one 单台 / sep 分开卖 / all 打包 / or 任选其一
@@ -738,7 +792,7 @@
     const whole = r.ask ? {} : many ? null : moneyOf(t, rates), credit = many ? 0 : creditOf(spell(said), BRAND[brands[0]]?.cur || 'CNY', rates);
     r.items = parts.map((x) => {
       const text = x.text || (many ? t.slice(x.from, x.to) : t), money = whole || moneyOf(text, rates);
-      let renew = renewFor(text, x.brand);
+      let renew = renewFor(x.local ?? text, x.brand);
       if (renew && ((t.match(CODE) || [])[1] === String(renew.amount) || nickPrice(x.model, renew))) renew = null; // “2222 三年付”的 2222 是型号
       if (renew && x.model?.plans?.length && !x.model.plans.some((p) => p.cur === renew.cur)) { const fit = x.model.plans.find((p) => p.months === renew.months && Math.abs(p.price - renew.amount) <= p.price * 0.02); if (fit) renew = { ...renew, cur: fit.cur }; }
       const it = { credit: many ? 0 : credit, brand: x.brand, model: x.model, by: x.by, text: text.trim(), side: r.side, state: r.state, renew, expiry: /到期|过期|至期|续费?[至到]/.test(text) ? dateOf(text, now) : null, days: daysOf(text), money, at: x.at, end: x.end, from: x.from };
@@ -799,6 +853,11 @@
     for (const i of r.items) {
       for (const map of [DICT.merges, ctx.alias || {}]) { const to = i.model && map[i.model.id]; if (to && known(to)) i.model = known(to); }
       i.months = cycleOf(many ? i.text : t, i.renew, i.model, i.days, many ? t.slice(r.items[r.items.length - 1].end) : '');
+      if (!fix?.renew && fix?.months == null) {
+        i.ambiguous = alternatives(i.text) || (!many && /(?:\d+\s*[收出]|[收出][^。；;]*\d+[^。；;]*付).*?[，,。；;\s]\s*(?:加|溢价|\+)\s*\d+\s*[收出]\s*(?:\d|[a-z])/i.test(i.text));
+        if (i.ambiguous) { i.months = null; i.renew = null; }
+        else billing(i);
+      }
       if (fix && fix.months !== undefined) i.months = fix.months;
       numbers(i, i.money, now, rates);
       delete i.money;
@@ -898,7 +957,7 @@
       if (i.state === 'void') return []; // 撤回的没成交
       if (p.unsplit || (p.bundle && p.relation === 'all')) return [];
       if (p.shared) return []; // “溢价200收 A 或 B”没说各是多少
-      if (i.mixed || p.quotes) return []; // 含大额余额，或一帖写了几份报价却只认出一台
+      if (i.mixed || p.quotes || i.ambiguous) return []; // 含余额、同价任选、或一帖几份报价却只认出一台
       const premium = i.rough ? null : i.premium; // 估算的溢价只展示，不进中位
       if (i.price == null && premium == null && !i.sure) return []; // 没写价格的不算样本
       return [{ id: `${meta.id}#${k}`, post: String(meta.id), model: i.model.id, months: i.months || 0, side: i.side, sold: i.state === 'done', price: i.price, residual: i.residual, premium, ratio: i.sure ? i.ratio : null, days: i.days, est: i.est ? 1 : 0, author: meta.author || '', ts: meta.ts || 0, soldAt: meta.soldAt || 0, title: p.title, note: '' }];
@@ -1084,13 +1143,15 @@
   }
   // from：post 帖子写的 / plan 目录里这款的 / name 标题里的价位，没写周期
   function renewal(i) {
+    if (i.ambiguous || i.noPlan || (i.model?.untiered && !i.renew)) return null;
     const m = i.model, at = (list) => { const same = list.filter((p) => p.months === i.months); return same.length ? same : list; };
     if (i.renew) return { name: '续费', show: span([{ ...i.renew, price: i.renew.amount }]), from: 'post' };
     const fee = feeOf(i.text);
     if (fee && !(m?.plans || []).some((p) => p.price === fee.amount)) return { name: '续费', show: `${SIGN[fee.cur]}${fee.amount}，没写周期`, from: 'post' };
     if (m && m.plans && m.plans.length) {
-      const said = m.plans.filter((p) => new RegExp(`(?<![\\d.])${String(p.price).replace('.', '\\.')}(?![\\d.])`).test(i.text || '')); // 标题写了其中一档，就只写这一档
-      return { name: '续费', show: span(at(said.length ? said : m.plans)), from: 'plan' };
+      const plans = at(m.plans);
+      const said = plans.filter((p) => new RegExp(`(?<![\\d.])${String(p.price).replace('.', '\\.')}(?![\\d.])`).test(i.text || ''));
+      return { name: '续费', show: span(said.length ? said : plans), from: 'plan' };
     }
     if (m && m.tier) return { name: '续费', show: `${m.tier}${i.months ? `/${PER[i.months] || `${i.months} 个月`}` : '，没写周期'}`, from: 'name' };
     return null;
@@ -1117,7 +1178,7 @@
   function view(p, lookup, { id = '', min = MIN, ts = 0, soldAt = 0, near: listOf = null } = {}) {
     if (p.kind === 'other' || (p.side === 'other' && !p.fixed && !p.ask) || !p.items.length) return { id, kind: p.kind, suspect: suspect(p), tag: null, cards: [] };
     const cards = p.items.map((i) => {
-      const get = (months) => (i.model && !i.model.vague ? lookup(i.model.id, months).filter((x) => x.post !== String(id)) : []), v = judge(i, get(i.months || 0), min, get(null));
+      const get = (months) => (i.model && !i.model.vague && !i.ambiguous ? lookup(i.model.id, months).filter((x) => x.post !== String(id)) : []), v = judge(i, get(i.months || 0), min, get(null));
       const cheap = p.kind === 'vps' ? bargain(i, v) : ''; if (cheap) { v.tone = 'good'; v.cheap = cheap; }
       const kin = p.kind === 'vps' && listOf && i.model && !v.mid && (i.side === 'sell' || i.side === 'buy') ? kinOf(i, listOf(i.model.brand)) : [];
       if (kin.length) v.reason = `${i.model.vague || i.model.untiered || /未写/.test(i.model.name) ? '标题没写清是哪一款，同一家各款差别大。' : '这一款还没有可比的帖子。'}下面${kin.length > 1 ? '几款' : '这款'}的行情只供对照，不当作本帖的参考价。${i.told ? '价格取自正文。' : ''}`;
@@ -1130,7 +1191,7 @@
     if (n === 1 && !p.unsplit) tag = { tone: first.tone, label: first.qty > 1 ? `${first.label} ${first.qty}台` : first.label, show: first.show, word: first.word, basis: first.basis, mid: first.side === 'rent' || first.state === 'void' || (first.state === 'done' && first.mid?.pool !== 'deal') ? null : first.mid, hint: first.reason };
     else {
       const b = p.bundle, count = p.unsplit ? '几台' : `${n}款`, show = b ? (b.price != null ? brief('price', b.price) : b.premium != null ? brief('premium', b.premium) : '') : '';
-      tag = { tone: p.state === 'open' ? (buy ? 'buy' : 'plain') : 'done', label: p.ask ? '询价' : p.state === 'done' ? DONE[p.side] || '已出' : p.state === 'void' ? '已撤回' : buy ? `收 ${count}${p.relation === 'or' ? '任选' : ''}` : p.relation === 'all' ? `${count}打包` : `${count}分开出`, show, word: !b || !show ? '' : word(b.price != null ? 'price' : 'premium', b.price ?? b.premium), basis: b && b.price == null ? 'premium' : 'price', mid: null, hint: '点开看每台的价格和行情。' };
+      tag = { tone: p.state === 'open' ? (buy ? 'buy' : 'plain') : 'done', label: p.ask ? '询价' : p.state === 'done' ? DONE[p.side] || '已出' : p.state === 'void' ? '已撤回' : p.side === 'rent' ? `出租 ${count}` : buy ? `收 ${count}${p.relation === 'or' ? '任选' : ''}` : p.relation === 'all' ? `${count}打包` : `${count}分开出`, show, word: !b || !show ? '' : word(b.price != null ? 'price' : 'premium', b.price ?? b.premium), basis: b && b.price == null ? 'premium' : 'price', mid: null, hint: '点开看每台的价格和行情。' };
       // 每款各写各的价和行情；整帖一个价的，只写有哪几款。
       const named = cards.filter((c) => c.model);
       tag.items = named.slice(0, 3).map((c) => ({ name: short(c.model), show: c.show && c.basis === 'price' ? `总价 ${c.show}` : c.show, ref: c.mid && c.state === 'open' && c.side !== 'rent' ? refOn(c.mid, c.basis, true).join(' ') : c.renewal ? `${c.renewal.name} ${c.renewal.show}` : '' })); if (n > 3) tag.more = n - 3;
@@ -1179,7 +1240,8 @@
     return { id: m.id, name: m.name, brand: m.brand, merchant: BRAND[m.brand].name, config: m.config || '', stock: m.status || '', auto: !!m.auto, plans: (m.plans || []).map((p) => ({ ...p, cycle: cycleName(p.months) })), n: list.reduce((a, c) => a + c.n, 0), sold: sum('deal'), ready: list.some(any) || !!(all && any(all)), last: Math.max(0, ...list.map((c) => c.last)), cycles: list, all: all && any(all) ? all : null };
   }
   // 单个机型的全部样本，按周期分组；不止一个周期时，最后加一组合计。
-  const usePrice = (g) => g.priceN > 0 && (!g.n || (!g.deal.n && g.ask.n < FEW && g.bid.n < FEW && g.deal.price?.n >= 1));
+  // 溢价样本不够时改按总价列，取舍和 judge 选参考价的顺序一致。只数真正计入的，重复、存疑和离群的不算。
+  const usePrice = (g) => { const [deal, ask, bid] = ['deal', 'ask', 'bid'].map((k) => Math.max(g[k].premium?.n || 0, g[k].ratio?.n || 0)); return g.priceN > 0 && ((!deal && !ask && !bid) || (!deal && ask < FEW && bid < FEW && g.deal.price?.n >= 1)); };
   function cohorts(cycles, rowsOf, post = '') {
     return [...cycles, ...(cycles.length > 1 ? [ALL] : [])].map((months) => {
       const rows = rowsOf(months === ALL ? null : months).filter((x) => x.post !== post), g = group(rows), keys = usePrice(g) ? ['price'] : ['premium', 'ratio'];

@@ -13,12 +13,20 @@ const base = `http://127.0.0.1:${app.server.address().port}`;
 const call = async (path, body, { ip = '1.1.1.1', admin } = {}) => { const r = await fetch(base + path, { method: body ? 'POST' : 'GET', headers: { 'content-type': 'application/json', 'cf-connecting-ip': ip, ...(admin ? { authorization: `Bearer ${ADMIN}` } : {}) }, body: body && JSON.stringify(body) }); return { status: r.status, cors: r.headers.get('access-control-allow-origin'), json: await r.json() }; };
 const voter = (n) => `voter-000000-${n}`;
 
-test('种子 285 条全部入库，机型分开统计', async () => {
+test('已整理的 285 条种子均能读取，机型分开统计', async () => {
   assert.equal(app.seeds.rows.filter((r) => r.id.includes('#s')).length, 285); assert.deepEqual(app.seeds.skipped, []);
   for (const [id, pool] of [['bero-49', 'deal'], ['bero-12', 'deal'], ['ppf-lift-s-f', 'bid'], ['ppf-lift-s1', 'bid'], ['ppf-lift-s2', 'deal']]) {
     const { json } = await call(`/api/models/${id}`), c = json.cohorts.find((x) => x.group[pool].premium?.n >= 2); assert.ok(c, id);
     for (const s of c.group[pool].premium.ids) assert.ok(c.samples.some((x) => x.id === s), '中位数能追到样本'); assert.ok(c.samples.every((x) => x.model === id && x.months === c.months));
   }
+});
+
+test('人工种子按备注迁移，未写档位和含余额的交易不参与统计', () => {
+  const samples = (id) => app.seeds.rows.filter((x) => x.post === id);
+  for (const id of ['1021545', '1107855']) assert.equal(samples(id)[0].model, 'lazycat-pavlov-nano-3');
+  for (const id of ['727525', '975954']) assert.ok(samples(id).some((x) => x.model === 'bestvm-us-pro-7'));
+  assert.equal(samples('1057288')[0].off, 1);
+  assert.equal(app.S.get('SELECT count(*) AS n FROM samples WHERE post IN (1040154,687246)').n, 0);
 });
 
 test('整页一次请求，跨域可用，零样本没有结论词', async () => {

@@ -588,6 +588,65 @@ test('出租车是 VPS.Taxi 的外号，真的出租帖仍是出租', () => {
 });
 
 const ids = (t) => P(t).items.map((i) => i.model && i.model.id);
+test('备选续费方案和未拆开的多份报价不进单档行情', () => {
+  for (const t of [
+    '溢价200收hostdzire jp 4 vCPU 6 GiB 100 GB 25T 34刀年付或99刀三年付',
+    '【已收】+80 收v6vps，年付6刀或月付0.6 迁移机',
+    '[已收到] 溢价80收 V6VPS 迁移机 月付0.6刀/年付6刀',
+    '[已收到] +80 收v6vps 0.6刀一个月或年付 转移款',
+    '随缘50总包收个v6vps4.8年付，加15收0.6,0.48。',
+    '剩余+100 +Push费 收一台GGY大盘鸡，199/999的都行',
+    '溢价80收 Zouter JP Standard 16.8月付/28月付',
+    '【已出】VMISS出HK.BGP.DC2.Basic 剩余48天35元和LA.CN2.Basic 剩余20天15元',
+  ]) assert.deepEqual(C.samplesOf(P(t)), [], t);
+  const one = P('【已收】溢价80收V6VPS 月付0.6刀');
+  assert.equal(C.samplesOf(one)[0].premium, 80);
+  assert.equal(C.samplesOf(one)[0].sold, true);
+  assert.equal(P('出 PPFlight Glide S1 月付5刀可转45刀年付 50包Push').months, 1);
+  assert.equal(C.samplesOf(P('【已收】 【+10收】剩余价值+10收一个 ppflight lite s2 要第一次 push 的'))[0].premium, 10);
+});
+
+test('多款出租的价签不显示分开出售，也不贡献成交样本', () => {
+  const p = P('Malibu、Heptasky ix发车/美东RS1000 出租');
+  assert.equal(p.side, 'rent');
+  assert.equal(C.view(p, () => []).tag.label, '出租 2款');
+  assert.deepEqual(C.samplesOf(p), []);
+});
+
+test('月均报价与实际账期分开，季度总价不能进入月付', () => {
+  const q = P('【已出】总 100 出 hhost LA China Optimized 三网精品 $3.9/m 季付');
+  assert.deepEqual(C.samplesOf(q).map((s) => [s.months, s.price, s.sold]), [[3, 100, true]]);
+  assert.equal(C.renewal(q.items[0]).show, '$11.7/季');
+  assert.equal(P('【收】溢价50收 hhost美西三网优化 $3.9/月').months, 1);
+  assert.equal(P('出 netcup 德国纽伦堡 RS 1000 G12 Pro 硬盘翻倍 剩余价值+500 年付 10.35EUR/月').months, 12);
+});
+
+test('同款按续费分档，转让价、溢价和下一句不定档', () => {
+  for (const [title, id] of [
+    ['出 BestVM US Pro 月付5元', 'bestvm-us-pro-5'],
+    ['总价11.5出 BestVM US Pro 月付7元', 'bestvm-us-pro-7'],
+    ['总价25出bestVM美国Pro月付11.5', 'bestvm-us-pro-115'],
+    ['出 懒猫 Pavlov Nano 1折 月付2元', 'lazycat-pavlov-nano-1'],
+    ['出 懒猫 Pavlov Nano 月付6元', 'lazycat-pavlov-nano-3'],
+    ['出 懒猫 Pavlov Nano 5折循环10r每月', 'lazycat-pavlov-nano-5'],
+    ['收 Zouter JP Standard 28月付', 'zouter-jp-std-28'],
+    ['收 Zouter JP Plus 首发月付28', 'zouter-jp-plus-2c6g'],
+    ['溢价70收 zouter JP 首发2T 流量 216段', 'zouter-jp-std'],
+    ['出 wawo 香港 IPv6 only，¥50 包 Push，续费 ¥17.5/年', 'wawo-hk-v6-175'],
+    ['溢价130收 hostdzire JP 99刀三年付 LW', 'hostdzire-jp-4c6g-34'],
+  ]) assert.equal(P(title).model?.id, id, title);
+  for (const t of ['出 BestVM US Pro。另出11.5/月', '出懒猫 Pavlov Nano。另出3折月付6元', '总价11.5出 BestVM US Pro', '出 wawo HK ipv6 only 总价17.5', '出 Zouter hk standard 溢价19.8', '收 Hostdzire JP 4C6G 溢价34刀']) {
+    const p = P(t);
+    assert.equal(p.renew, null, t);
+    assert.deepEqual(C.samplesOf(p), [], t);
+  }
+});
+
+test('溢价样本全部排除后，目录改用可用的成交总价', () => {
+  const list = [row(300, { dup: true }), row(200, { doubt: true }), row(null, { price: 65 })];
+  assert.equal(C.usePrice(C.group(list)), true);
+  assert.equal(C.usePrice(C.group([...list, row(20)])), false);
+});
 test('同一家写了几份报价：每台各归各的机型和价格，拆不清的不进样本', () => {
   assert.deepEqual(ids('【已收】shandun DE 9929🐔 3$ 40收，2$+110'), ['shandun-de-3', 'shandun-de-2']);
   assert.deepEqual(ids('40打包出shandun 2刀德国和2.01刀香港10m不限流'), ['shandun-de-2', 'shandun-hk-std']);

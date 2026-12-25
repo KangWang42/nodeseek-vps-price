@@ -256,7 +256,12 @@ async function build() {
   for (const r of all) r.ts = when(r.post);
   const have = new Set(all.map((r) => r.post)), groups = new Map();
   for (const x of list) if (!have.has(x.id)) { const ts = Date.parse(x.d); all.push(...C.samplesOf(C.parse(x.t, null, null, { now: ts }), { id: x.id, ts })); }
-  for (const r of all) { const k = `${C.cohort(r.model, r.months)} ${r.sold ? 'deal' : r.side}`; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(r); }
+  for (const r of all) {
+    if (C.known(r.model)?.vague) continue; // 与后端相同，未能确定档位的人工样本不进入离线行情
+    const k = `${C.cohort(r.model, r.months)} ${r.sold ? 'deal' : r.side}`;
+    if (!groups.has(k)) groups.set(k, []);
+    groups.get(k).push(r);
+  }
   const rows = [...groups.values()].flatMap((g) => g.sort((a, b) => b.ts - a.ts).slice(0, KEEP)).map((r) => [r.id, r.model, r.months, r.side === 'buy' ? 1 : 0, r.sold ? 1 : 0, r.price, r.residual, r.premium, r.ratio, r.days, Math.floor(r.ts / 864e5), (r.title || '').replace(/\s+/g, ' ').slice(0, 80), (r.note || '').slice(0, 60), r.off ? 1 : 0]);
   if (!list.length) { console.log('没有生成：corpus/ 里没有语料，先运行 collect。'); return false; }
   fs.writeFileSync(at('extension', 'dict.js'), wrap('NSP_DICT', '内容来自 data/。', JSON.stringify(dict, null, 1)));

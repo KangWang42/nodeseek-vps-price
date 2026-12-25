@@ -120,9 +120,9 @@
     old && old.remove();
     if (!show) return;
     const el = show === 'tag'
-      ? h('button', { type: 'button', class: 'nsp-tag', 'data-type': p.type, 'data-tone': p.tone, title, 'aria-label': `${[p.label, p.price, p.say, ...(p.ref || [])].filter(Boolean).join(' ')}，查看行情与纠错` },
+      ? h('button', { type: 'button', class: 'nsp-tag', 'data-type': p.type, 'data-tone': p.tone, 'data-multi': tag.items?.length > 1, title, 'aria-label': `${[p.label, p.price, p.say, ...(p.ref || [])].filter(Boolean).join(' ')}，查看行情与纠错` },
           h('span', { class: 'nsp-key' }, p.label && h('b', { class: 'nsp-type' }, p.label), p.price && (tag.show ? h('strong', {}, tag.word && h('small', {}, tag.word), tag.show) : h('span', {}, p.price)), p.say && h('b', { class: p.tone === 'good' ? 'nsp-cheap' : 'nsp-say' }, p.say)),
-          (tag.items || []).map((i) => h('em', { class: 'nsp-one nsp-item' }, h('span', {}, i.name), i.show && h('strong', {}, i.show), i.ref && h('small', {}, i.ref))),
+          (tag.items || []).map((i) => h('em', { class: 'nsp-one nsp-item' }, h('b', {}, h('span', {}, i.name), i.show && h('strong', {}, i.show)), i.ref && h('small', {}, i.ref))),
           tag.name && h('em', { class: 'nsp-one' }, h('span', {}, tag.name)),
           tag.items?.length > 2 && h('em', { class: 'nsp-more', 'data-wide': tag.more || null, 'data-slim': (tag.more || 0) + tag.items.length - 2 }),
           p.ref && h('em', { 'data-pool': tag.mid.pool }, p.ref[0], h('strong', {}, p.ref[1])),
@@ -161,7 +161,7 @@
     const note = offline ? '服务器连不上，暂用安装包里的行情' : ''; if (bar.querySelector('.nsp-off').textContent !== note) bar.querySelector('.nsp-off').textContent = note;
     for (const x of rows) x.row.classList.toggle('nsp-hide', ready && !groups[filter][1](x));
   }
-  async function openLibrary(tab) { try { const r = await chrome.runtime.sendMessage({ manage: tab }); if (!r || !r.ok) throw new Error((r && r.error) || '后台没有响应'); } catch (e) { toast(chrome.runtime && chrome.runtime.id ? `没有打开：${e.message}。可以点浏览器工具栏的图标进入` : '扩展已更新，刷新页面后继续使用'); } }
+  async function openLibrary(tab) { try { const r = await chrome.runtime.sendMessage({ manage: `${tab}${tab.includes('?') ? '&' : '?'}dark=${isDark() ? 1 : 0}` }); if (!r || !r.ok) throw new Error((r && r.error) || '后台没有响应'); } catch (e) { toast(chrome.runtime && chrome.runtime.id ? `没有打开：${e.message}。可以点浏览器工具栏的图标进入` : '扩展已更新，刷新页面后继续使用'); } }
   function paintAll() { posts.forEach(paint); paintBar(); }
 
   // 可用 ‹/› 步进切换的当前页有价签帖子列表
@@ -448,7 +448,7 @@
   function view(x) {
     const { v } = x, n = v.cards.length, b = v.bundle, fixed = data.fixes[x.id], restore = fixed && btn('恢复自动识别', () => change({}, [`f:${x.id}`], '已恢复自动识别'));
     const REL = { or: `想收 ${n} 款，任选其一`, all: `${n} 款打包`, sep: `${n} 款分开出` }, buy = v.side === 'buy';
-    const head = (n > 1 || v.unsplit) && h('div', { class: 'whole' }, h('h2', {}, v.unsplit ? '好几台一起，标题没写全' : n > 1 && v.relation === 'all' && buy ? `想收 ${n} 款，要一整组` : REL[v.relation] || `${n} 款`),
+    const head = (n > 1 || v.unsplit) && h('div', { class: 'whole' }, h('h2', {}, v.unsplit ? '好几台一起，标题没写全' : v.side === 'rent' ? `出租 ${n} 款` : n > 1 && v.relation === 'all' && buy ? `想收 ${n} 款，要一整组` : REL[v.relation] || `${n} 款`),
       b && h('p', {}, h('strong', {}, b.price != null ? C.yuan(b.price) : b.premium != null ? C.brief('premium', b.premium) : C.brief('ratio', b.ratio || 1)), v.shared ? ' 对每一款都适用，没说各是多少。' : b.price != null ? ` 是${n > 1 ? `${b.n} 台` : '整帖'}的总价${b.each != null ? `，平均每台 ${C.yuan(b.each)}` : ''}。没写各台多少钱，所以不分别评价。` : ` 是${n > 1 ? `${b.n} 台` : '整帖'}合计的溢价，不分摊到单台。`));
     const seller = x.author;
     return [offline && h('p', { class: 'note' }, '服务器连不上，暂用安装包里的行情。投票和最新成交要等恢复后才有。'), head, v.cards.map((c, k) => card(c, k, x)),

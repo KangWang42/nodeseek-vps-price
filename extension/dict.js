@@ -5029,19 +5029,17 @@ self.NSP_DICT = {
    ]
   },
   {
-   "id": "bestvm-us-pro",
+   "id": "bestvm-us-pro-115",
    "brand": "bestvm",
-   "name": "BestVM US Pro",
-   "frag": "us[\\s._-]*pro|美国[^,，/]*?pro",
-   "feat": "",
+   "name": "BestVM US Pro 11.5元",
+   "frag": "",
+   "feat": "价 US Pro",
    "not": "",
    "config": "",
    "route": "美国",
    "status": "",
-   "note": "有月付 5 元和 7 元两种价格。",
-   "seeds": [
-    "BestVM US Pro 月付5/7元"
-   ],
+   "note": "",
+   "seeds": [],
    "plans": [
     {
      "months": 1,
@@ -5051,6 +5049,66 @@ self.NSP_DICT = {
      "src": "NodeSeek 标题 3 帖"
     }
    ]
+  },
+  {
+   "id": "bestvm-us-pro-5",
+   "brand": "bestvm",
+   "name": "BestVM US Pro 5元",
+   "frag": "",
+   "feat": "价 US Pro",
+   "not": "",
+   "config": "",
+   "route": "美国",
+   "status": "",
+   "note": "",
+   "seeds": [],
+   "plans": [
+    {
+     "months": 1,
+     "cur": "CNY",
+     "price": 5,
+     "promo": "历史",
+     "src": "种子样本 1057288 备注"
+    }
+   ]
+  },
+  {
+   "id": "bestvm-us-pro-7",
+   "brand": "bestvm",
+   "name": "BestVM US Pro 7元",
+   "frag": "",
+   "feat": "价 US Pro",
+   "not": "",
+   "config": "",
+   "route": "美国",
+   "status": "",
+   "note": "",
+   "seeds": [],
+   "plans": [
+    {
+     "months": 1,
+     "cur": "CNY",
+     "price": 7,
+     "promo": "历史",
+     "src": "种子样本 975954、727525 备注"
+    }
+   ]
+  },
+  {
+   "id": "bestvm-us-pro",
+   "brand": "bestvm",
+   "name": "BestVM US Pro（未写档位）",
+   "frag": "us[\\s._-]*pro|美国[^,，/。；;]*?pro",
+   "feat": "",
+   "not": "",
+   "config": "",
+   "route": "美国",
+   "status": "",
+   "note": "按月付金额区分。",
+   "seeds": [
+    "BestVM US Pro 月付5/7元"
+   ],
+   "plans": []
   },
   {
    "id": "bestvm-hk-bgp",
@@ -5155,10 +5213,76 @@ self.NSP_DICT = {
    "plans": []
   },
   {
+   "id": "lazycat-pavlov-nano-1",
+   "brand": "lazycat",
+   "name": "懒猫云 Pavlov 小杯 1折",
+   "frag": "",
+   "feat": "价 US ?家宽 ?Nano",
+   "not": "biglobe|kddi|hkt|hinet",
+   "config": "200G",
+   "route": "美西家宽",
+   "status": "",
+   "note": "",
+   "seeds": [],
+   "plans": [
+    {
+     "months": 1,
+     "cur": "CNY",
+     "price": 2,
+     "promo": "1折",
+     "src": "NodeSeek 标题"
+    }
+   ]
+  },
+  {
+   "id": "lazycat-pavlov-nano-3",
+   "brand": "lazycat",
+   "name": "懒猫云 Pavlov 小杯 3折",
+   "frag": "",
+   "feat": "价 US ?家宽 ?Nano",
+   "not": "biglobe|kddi|hkt|hinet",
+   "config": "200G",
+   "route": "美西家宽",
+   "status": "",
+   "note": "",
+   "seeds": [],
+   "plans": [
+    {
+     "months": 1,
+     "cur": "CNY",
+     "price": 6,
+     "promo": "3折",
+     "src": "NodeSeek 标题"
+    }
+   ]
+  },
+  {
+   "id": "lazycat-pavlov-nano-5",
+   "brand": "lazycat",
+   "name": "懒猫云 Pavlov 小杯 5折",
+   "frag": "",
+   "feat": "价 US ?家宽 ?Nano",
+   "not": "biglobe|kddi|hkt|hinet",
+   "config": "200G",
+   "route": "美西家宽",
+   "status": "",
+   "note": "",
+   "seeds": [],
+   "plans": [
+    {
+     "months": 1,
+     "cur": "CNY",
+     "price": 10,
+     "promo": "5折",
+     "src": "NodeSeek 标题 1152249"
+    }
+   ]
+  },
+  {
    "id": "lazycat-pavlov-nano",
    "brand": "lazycat",
-   "name": "懒猫云 Pavlov 小杯",
-   "frag": "pavlov[^,，/]*?(?:小杯|nano|200g)|(?:小杯|nano)[^,，/]*?pavlov",
+   "name": "懒猫云 Pavlov 小杯（未写档位）",
+   "frag": "pavlov[^,，/。；;]*?(?:小杯|nano|200g)|(?:小杯|nano)[^,，/。；;]*?pavlov",
    "feat": "US ?家宽 ?Nano",
    "not": "biglobe|kddi|hkt|hinet",
    "config": "200G",
@@ -5168,36 +5292,7 @@ self.NSP_DICT = {
    "seeds": [
     "懒猫 Pavlov小杯/Nano"
    ],
-   "plans": [
-    {
-     "months": 1,
-     "cur": "CNY",
-     "price": 2,
-     "promo": "1折",
-     "src": "NodeSeek 标题"
-    },
-    {
-     "months": 1,
-     "cur": "CNY",
-     "price": 6,
-     "promo": "3折",
-     "src": "NodeSeek 标题"
-    },
-    {
-     "months": 1,
-     "cur": "CNY",
-     "price": 10,
-     "promo": "5折",
-     "src": "NodeSeek 标题"
-    },
-    {
-     "months": 1,
-     "cur": "CNY",
-     "price": 20,
-     "promo": "常规",
-     "src": "推算自折后价"
-    }
-   ]
+   "plans": []
   },
   {
    "id": "lazycat-global-01",
@@ -7786,11 +7881,33 @@ self.NSP_DICT = {
    ]
   },
   {
+   "id": "zouter-jp-std-28",
+   "brand": "zouter",
+   "name": "Zouter JP Standard 28元",
+   "frag": "",
+   "feat": "价 JP ?Std",
+   "not": "",
+   "config": "",
+   "route": "",
+   "status": "",
+   "note": "",
+   "seeds": [],
+   "plans": [
+    {
+     "months": 1,
+     "cur": "CNY",
+     "price": 28,
+     "promo": "常规",
+     "src": "NodeSeek 标题 4 帖"
+    }
+   ]
+  },
+  {
    "id": "zouter-jp-std",
    "brand": "zouter",
-   "name": "Zouter JP Standard",
+   "name": "Zouter JP Standard 首发六折",
    "frag": "",
-   "feat": "JP ?Std",
+   "feat": "价 JP ?Std",
    "not": "",
    "config": "1C1G / 15GB / 2TB",
    "route": "",
@@ -7811,13 +7928,6 @@ self.NSP_DICT = {
      "price": 168,
      "promo": "首发六折",
      "src": "NodeSeek 标题 13 帖"
-    },
-    {
-     "months": 1,
-     "cur": "CNY",
-     "price": 28,
-     "promo": "常规",
-     "src": "NodeSeek 标题 4 帖"
     }
    ]
   },
@@ -7851,11 +7961,33 @@ self.NSP_DICT = {
    ]
   },
   {
+   "id": "zouter-hk-std-198",
+   "brand": "zouter",
+   "name": "Zouter HK Standard 19.8元",
+   "frag": "",
+   "feat": "价 HK ?Std",
+   "not": "",
+   "config": "",
+   "route": "",
+   "status": "",
+   "note": "",
+   "seeds": [],
+   "plans": [
+    {
+     "months": 1,
+     "cur": "CNY",
+     "price": 19.8,
+     "promo": "常规",
+     "src": "NodeSeek 标题"
+    }
+   ]
+  },
+  {
    "id": "zouter-hk-std",
    "brand": "zouter",
-   "name": "Zouter HK Standard",
+   "name": "Zouter HK Standard 首发",
    "frag": "",
-   "feat": "HK Std",
+   "feat": "价 HK Std",
    "not": "",
    "config": "",
    "route": "",
@@ -7876,13 +8008,6 @@ self.NSP_DICT = {
      "price": 99,
      "promo": "首发",
      "src": "NodeSeek 标题 2 帖"
-    },
-    {
-     "months": 1,
-     "cur": "CNY",
-     "price": 19.8,
-     "promo": "常规",
-     "src": "NodeSeek 标题"
     }
    ]
   },
@@ -7931,11 +8056,33 @@ self.NSP_DICT = {
    ]
   },
   {
+   "id": "wawo-hk-v6-175",
+   "brand": "wawo",
+   "name": "Wawo HK 仅V6 0.5G 17.5元",
+   "frag": "",
+   "feat": "价 HK/HKBN 仅V6",
+   "not": "",
+   "config": "1C512M / 5GB / 500GB",
+   "route": "",
+   "status": "",
+   "note": "",
+   "seeds": [],
+   "plans": [
+    {
+     "months": 12,
+     "cur": "CNY",
+     "price": 17.5,
+     "promo": "早期",
+     "src": "NodeSeek 标题 7 帖"
+    }
+   ]
+  },
+  {
    "id": "wawo-hk-v6",
    "brand": "wawo",
    "name": "Wawo HK 仅V6 0.5G",
    "frag": "",
-   "feat": "HK/HKBN 仅V6",
+   "feat": "价 HK/HKBN 仅V6",
    "not": "",
    "config": "1C512M / 5GB / 500GB",
    "route": "",
@@ -7956,13 +8103,6 @@ self.NSP_DICT = {
      "price": 27.5,
      "promo": "常规",
      "src": "NodeSeek 标题 1 帖"
-    },
-    {
-     "months": 12,
-     "cur": "CNY",
-     "price": 17.5,
-     "promo": "早期",
-     "src": "NodeSeek 标题 7 帖"
     }
    ]
   },
@@ -8887,11 +9027,40 @@ self.NSP_DICT = {
    ]
   },
   {
+   "id": "hostdzire-jp-4c6g-34",
+   "brand": "hostdzire",
+   "name": "HostDZire JP 4C6G 34刀",
+   "frag": "",
+   "feat": "价 JP ?4C6G",
+   "not": "",
+   "config": "4C6G / 100GB / 25TB",
+   "route": "",
+   "status": "",
+   "note": "",
+   "seeds": [],
+   "plans": [
+    {
+     "months": 12,
+     "cur": "USD",
+     "price": 34,
+     "promo": "促销",
+     "src": "NodeSeek 标题 4 帖"
+    },
+    {
+     "months": 36,
+     "cur": "USD",
+     "price": 99,
+     "promo": "促销",
+     "src": "NodeSeek 标题 1071728、1143045"
+    }
+   ]
+  },
+  {
    "id": "hostdzire-jp-4c6g",
    "brand": "hostdzire",
-   "name": "HostDZire JP 4C6G",
+   "name": "HostDZire JP 4C6G 45刀",
    "frag": "",
-   "feat": "JP 4C6G",
+   "feat": "价 JP 4C6G",
    "not": "",
    "config": "4C6G",
    "route": "",
@@ -8905,13 +9074,6 @@ self.NSP_DICT = {
      "price": 45,
      "promo": "常规",
      "src": "NodeSeek 标题 10 帖"
-    },
-    {
-     "months": 12,
-     "cur": "USD",
-     "price": 34,
-     "promo": "促销",
-     "src": "NodeSeek 标题 4 帖"
     }
    ]
   },

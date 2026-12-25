@@ -12,6 +12,15 @@ export function seeds(file, models) {
     let model = byName.get(x.model);
     // 同一个种子名下混了不同价位的，按备注分开。
     if (x.model === 'VMR L2') model = /26刀/.test(note) ? 'vmr-l2-26' : /45刀/.test(note) ? 'vmr-l2-45' : 'vmr-l2';
+    // 只认备注明确写出的月款。总价、余额和过户费都不能用来推档。
+    if (model === 'bestvm-us-pro') {
+      const rate = note.match(/(?<![\d.])([57])元月款/);
+      if (rate) model += `-${rate[1]}`;
+    }
+    if (model === 'lazycat-pavlov-nano') {
+      const discount = note.match(/(?<![\d.])([135])折/);
+      if (discount) model += `-${discount[1]}`;
+    }
     if (x.model === 'DMIT LAX Pro.TINY 年付' && /88/.test(note)) model = 'dmit-lax-an4-pro-tiny';
     if (/MINIMO2/.test(note)) model = 'ppf-lift-minimo2';
     if (!post || !model) { skipped.push(`${x.model} ${x.url}`); continue; }
@@ -28,7 +37,8 @@ export function seeds(file, models) {
     const buy = /求购|已收/.test(x.type), sold = /已出|已收|已秒出|已卖出|已出售/.test(x.type);
     const k = seen.get(post) || 0; seen.set(post, k + 1);
     rows.push({ id: `${post}#s${k}`, post, model, months, side: buy ? 'buy' : 'sell', sold, price, residual, premium, ratio: price != null && residual > 1 ? round(price / residual) : null, days: num(x.remainingDays), est: 0, author: '', ts: 0, soldAt: 0, title: '', note: `${x.model}：${note}`.slice(0, 120),
-      ...(x.type === '组合已出' ? { off: 1, note: `组合价，不计入。${note}` } : {}) });
+      ...(x.type === '组合已出' ? { off: 1, note: `组合价，不计入。${note}` } : {}),
+      ...(/含\d+余额/.test(note) ? { off: 1, note: `含余额，不计入。${note}` } : {}) });
   }
   return { rows, skipped };
 }

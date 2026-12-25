@@ -179,16 +179,16 @@ dmit-tyo-shinagawa	年	USD	215	常规	NodeSeek 标题
 dmit-tyo-shinagawa	年	USD	239	常规	NodeSeek 标题
 zouter-jp-std	月	CNY	16.8	首发六折	NodeSeek 标题 30 帖
 zouter-jp-std	年	CNY	168	首发六折	NodeSeek 标题 13 帖
-zouter-jp-std	月	CNY	28	常规	NodeSeek 标题 4 帖
+zouter-jp-std-28	月	CNY	28	常规	NodeSeek 标题 4 帖
 zouter-jp-storage	月	CNY	36.6	常规	nodeseek.com/post-782824-1
 zouter-jp-storage	年	CNY	364.53	常规	nodeseek.com/post-782824-1
 zouter-hk-std	月	CNY	9.9	首发	NodeSeek 标题 5 帖
 zouter-hk-std	年	CNY	99	首发	NodeSeek 标题 2 帖
-zouter-hk-std	月	CNY	19.8	常规	NodeSeek 标题
+zouter-hk-std-198	月	CNY	19.8	常规	NodeSeek 标题
 zouter-de-std	年	CNY	157.76	常规	NodeSeek 标题 4 帖
 wawo-hk-v6	年	CNY	27	常规	NodeSeek 标题 28 帖
 wawo-hk-v6	年	CNY	27.5	常规	NodeSeek 标题 1 帖
-wawo-hk-v6	年	CNY	17.5	早期	NodeSeek 标题 7 帖
+wawo-hk-v6-175	年	CNY	17.5	早期	NodeSeek 标题 7 帖
 wawo-hk-39	年	CNY	39	常规	NodeSeek 标题 4 帖
 wawo-hkbn-2g	年	CNY	39.9	常规	NodeSeek 标题 1 帖
 wawo-hk-49	年	CNY	49	常规	NodeSeek 标题 1 帖
@@ -240,7 +240,8 @@ vpstaxi-lax-3	年	USD	30	常规	NodeSeek 标题 9 帖
 vpstaxi-sg-3	月	USD	3	常规	NodeSeek 标题 11 帖
 vpstaxi-sg-3	年	USD	30	常规	NodeSeek 标题 9 帖
 hostdzire-jp-4c6g	年	USD	45	常规	NodeSeek 标题 10 帖
-hostdzire-jp-4c6g	年	USD	34	促销	NodeSeek 标题 4 帖
+hostdzire-jp-4c6g-34	年	USD	34	促销	NodeSeek 标题 4 帖
+hostdzire-jp-4c6g-34	三年	USD	99	促销	NodeSeek 标题 1071728、1143045
 hostdzire-sg-4c6g	年	USD	45	常规	NodeSeek 标题 10 帖
 hostdzire-nl-4c8g	年	USD	30	常规	NodeSeek 标题 7 帖
 greencloud-jp-sto1t	年	USD	45	常规	NodeSeek 标题 12 帖
@@ -398,7 +399,9 @@ dmit-tyo-wee	年	USD	36.9	常规	DMIT TYO.AS3.T1.WEE
 dmit-hkg-tiny	月	USD	39.9	常规	DMIT HKG.AS3.Pro/EB.TINY
 novix-lax-bgp-lite	月	CAD	4.99	常规	novixlink.com
 zouter-hk-lite	月	CNY	9.98	常规	Zouter HK BGP Global - Lite
-bestvm-us-pro	月	CNY	11.5	5折	NodeSeek 标题 3 帖
+bestvm-us-pro-5	月	CNY	5	历史	种子样本 1057288 备注
+bestvm-us-pro-7	月	CNY	7	历史	种子样本 975954、727525 备注
+bestvm-us-pro-115	月	CNY	11.5	5折	NodeSeek 标题 3 帖
 ppf-glide-m1	月	USD	8.74	历史套餐	NodeSeek 标题 2 帖
 ppf-glide-s2	月	USD	4.75	历史套餐	NodeSeek 标题 2 帖
 ppf-lite-s-f	季	USD	13.5	历史套餐	NodeSeek 标题
@@ -406,10 +409,9 @@ ppf-lite-s-f	年	USD	49.5	历史套餐	NodeSeek 标题
 ppf-lift-l1	月	USD	11.99	历史	NodeSeek 标题 1099532
 ppf-lift-m3	月	USD	10.99	常规	ppflight.us
 ppf-lift-minimo2	月	USD	6.99	常规	digvps.com
-lazycat-pavlov-nano	月	CNY	2	1折	NodeSeek 标题
-lazycat-pavlov-nano	月	CNY	6	3折	NodeSeek 标题
-lazycat-pavlov-nano	月	CNY	10	5折	NodeSeek 标题
-lazycat-pavlov-nano	月	CNY	20	常规	推算自折后价
+lazycat-pavlov-nano-1	月	CNY	2	1折	NodeSeek 标题
+lazycat-pavlov-nano-3	月	CNY	6	3折	NodeSeek 标题
+lazycat-pavlov-nano-5	月	CNY	10	5折	NodeSeek 标题 1152249
 bero-10	年	EUR	10	老款	NodeSeek 标题 12 帖
 qqpw-35	月	USD	35	老款	NodeSeek 标题 13 帖
 akko-uk-299	年	CNY	299	常规	NodeSeek 标题 10 帖

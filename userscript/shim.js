@@ -63,7 +63,7 @@ function openManage(hash) {
   closeManage?.();
   const frame = document.createElement('iframe'), added = [], overflow = document.documentElement.style.overflow, from = document.activeElement;
   frame.id = 'nsp-manage'; frame.title = 'NodeSeek VPS 价签：机型库与设置';
-  frame.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0;z-index:2147483600;background:#fcf8f2;color-scheme:normal';
+  frame.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0;z-index:2147483600;color-scheme:normal'; frame.style.background = /dark=1/.test(hash) ? '#1a1b26' : '#fcf8f2'; // 样式到位前先铺底色，深色站点不闪白
   frame.srcdoc = '<!doctype html><html lang="zh-CN"><head></head><body></body></html>'; // 必须带 doctype，否则按旧式排版，手机宽度会错位
   document.documentElement.append(frame); document.documentElement.style.overflow = 'hidden';
   closeManage = () => { added.forEach((fn) => hub.delete(fn)); frame.remove(); document.documentElement.style.overflow = overflow; closeManage = null; from?.focus?.({ preventScroll: true }); };
@@ -85,6 +85,4 @@ function openManage(hash) {
   }, { once: true });
 }
 
-GM_registerMenuCommand('机型库', () => openManage('lib'));
-GM_registerMenuCommand('我的纠错', () => openManage('fix'));
-GM_registerMenuCommand('设置', () => openManage('set'));
+for (const [name, tab] of [['机型库', 'lib'], ['我的纠错', 'fix'], ['设置', 'set']]) GM_registerMenuCommand(name, () => openManage(`${tab}?dark=${document.documentElement.hasAttribute('data-nsp-dark') ? 1 : 0}`));

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         NodeSeek VPS 价签
 // @namespace    https://github.com/KangWang42/nodeseek-vps-price
-// @version      2.12.0
+// @version      2.12.1
 // @description  给 NodeSeek 交易帖标上 VPS 行情：成交价、挂牌价、求购价和续费价，认错了可以当场改。为计算价签，会把交易帖的编号、标题、发帖人和正文里的价格、到期日发给 ns.alol.im，默认保存下来供所有人对照，可在设置里关掉；标题没写清哪家或一帖几台时，另带正文里写了商家的那几行，只算这一次，不保存；不发送账号和 Cookie。
 // @author       KangWang42
 // @license      MIT
@@ -30,7 +30,7 @@
 
 (function () {
 'use strict';
-const scope = {}, VERSION = "2.12.0";
+const scope = {}, VERSION = "2.12.1";
 // 内嵌的样式、图片和字体：[类型, base64]
 const FILES = {
  "panel.css": [
@@ -126,7 +126,7 @@ function openManage(hash) {
   closeManage?.();
   const frame = document.createElement('iframe'), added = [], overflow = document.documentElement.style.overflow, from = document.activeElement;
   frame.id = 'nsp-manage'; frame.title = 'NodeSeek VPS 价签：机型库与设置';
-  frame.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0;z-index:2147483600;background:#fcf8f2;color-scheme:normal';
+  frame.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0;z-index:2147483600;color-scheme:normal'; frame.style.background = /dark=1/.test(hash) ? '#1a1b26' : '#fcf8f2'; // 样式到位前先铺底色，深色站点不闪白
   frame.srcdoc = '<!doctype html><html lang="zh-CN"><head></head><body></body></html>'; // 必须带 doctype，否则按旧式排版，手机宽度会错位
   document.documentElement.append(frame); document.documentElement.style.overflow = 'hidden';
   closeManage = () => { added.forEach((fn) => hub.delete(fn)); frame.remove(); document.documentElement.style.overflow = overflow; closeManage = null; from?.focus?.({ preventScroll: true }); };
@@ -148,11 +148,9 @@ function openManage(hash) {
   }, { once: true });
 }
 
-GM_registerMenuCommand('机型库', () => openManage('lib'));
-GM_registerMenuCommand('我的纠错', () => openManage('fix'));
-GM_registerMenuCommand('设置', () => openManage('set'));
+for (const [name, tab] of [['机型库', 'lib'], ['我的纠错', 'fix'], ['设置', 'set']]) GM_registerMenuCommand(name, () => openManage(`${tab}?dark=${document.documentElement.hasAttribute('data-nsp-dark') ? 1 : 0}`));
 
-GM_addStyle("/* 列表内的价签和筛选条。配色取自白芥的晨光与夜航；次要文字在站点浅色、深色底上对比度都在 6:1 以上。 */\n:root { --nsp-ink:#2f2d44; --nsp-paper:#fcf8f2; --nsp-line:#b9a992; --nsp-edge:#8f8069; --nsp-mute:#5a5364; --nsp-accent:#286983; --nsp-soft:#d8e8ea; --nsp-shadow:rgba(55,53,78,.22); --nsp-glint:rgba(255,255,255,.8);\n  --nsp-good:#1d6b46; --nsp-good-bg:#d9efdc; --nsp-fair:#7a5200; --nsp-high:#a02f2f; --nsp-high-bg:#f9dcd6; --nsp-plain-bg:#efe7da; --nsp-buy:#2c5f8a; --nsp-sell:#85530f; --nsp-rent:#6b4a94; --nsp-done:#6c6673; }\n:root[data-nsp-dark] { --nsp-ink:#e6eafc; --nsp-paper:#222436; --nsp-line:#525a82; --nsp-edge:#7680b3; --nsp-mute:#b7bedd; --nsp-accent:#7aa2f7; --nsp-soft:#2f3b63; --nsp-shadow:rgba(0,0,0,.5); --nsp-glint:rgba(255,255,255,.07);\n  --nsp-good:#a5e3b3; --nsp-good-bg:#1f4033; --nsp-fair:#f3d58a; --nsp-high:#ffb3a8; --nsp-high-bg:#542b30; --nsp-plain-bg:#2e3250; --nsp-buy:#9cc4f5; --nsp-sell:#e8bd7c; --nsp-rent:#cdb4f5; --nsp-done:#9aa0bd; }\n/* 价签单独占标题下面一行，每帖都从同一处起头，方便竖着扫。\n   三层：框里是类型、价格和结论，框外先是一个参考价，再是一条次要信息。都是同一行高，层与层之间一条竖线，不再套框。\n   一种颜色只表示一件事。左格是类型：出售棕、求购蓝、已成交灰、出租紫、询价空心；价格和结论是贵贱：便宜绿、偏贵红，其余不上色。\n   像素圆角：四边各用一道 2px 投影当边框，四个角自然缺一格。 */\n.nsp-tag { all:unset; --type:var(--nsp-sell); box-sizing:border-box; display:flex; flex-wrap:wrap; align-items:center; gap:4px 17px; width:fit-content; max-width:100%; margin:4px 0 2px; padding:2px;\n  font:400 13px/22px system-ui,\"Microsoft YaHei UI\",sans-serif; font-variant-numeric:tabular-nums; cursor:pointer; user-select:none; color:var(--nsp-mute); clip-path:inset(-4px -4px -4px 0); }\n.nsp-key { display:inline-flex; align-items:stretch; color:var(--nsp-ink); background:var(--nsp-paper); box-shadow:0 -2px var(--type),0 2px var(--type),-2px 0 var(--type),2px 0 var(--type); white-space:nowrap; }\n.nsp-key > * { padding:0 8px; font-size:13px; font-weight:700; }\n.nsp-key > * + * { border-left:1px solid color-mix(in srgb,var(--type) 36%,transparent); }\n.nsp-key strong { font-size:14px; } .nsp-key strong small { margin-right:4px; font-size:13px; font-weight:400; }\n.nsp-key .nsp-type { color:var(--nsp-paper); background:var(--type); } .nsp-key .nsp-type + * { border-left:0; }\n.nsp-tag em { position:relative; display:inline-flex; align-items:baseline; gap:5px; max-width:100%; font-style:normal; white-space:nowrap; }\n/* 竖线画在间隙里；换行后落到行首的那条在价签左边界外，由 clip-path 裁掉 */\n.nsp-tag em + em::before { content:\"\"; position:absolute; left:-9px; top:5px; width:1px; height:12px; background:var(--nsp-line); }\n.nsp-tag em strong { font-size:14px; font-weight:600; color:var(--nsp-ink); }\n.nsp-tag em small { font-size:13px; }\n.nsp-one span { min-width:0; max-width:17em; overflow:hidden; text-overflow:ellipsis; color:var(--nsp-ink); }\n/* 参考价按可信程度分：成交最深，求购用求购的蓝，挂牌只是要价，最浅 */\n.nsp-tag em[data-pool=bid] strong { color:var(--nsp-buy); } .nsp-tag em[data-pool=ask] strong { color:var(--nsp-mute); }\n.nsp-more:not([data-wide]) { display:none; } .nsp-more::after { content:\"另 \" attr(data-wide) \" 款\"; }\n/* 便宜的：绿底反白，前面一个像素下箭头，扫一眼就能看到 */\n.nsp-key .nsp-cheap { display:inline-flex; align-items:center; gap:5px; color:var(--nsp-paper); background:var(--nsp-good); }\n.nsp-cheap::before { content:\"\"; width:2px; height:2px; margin:0 5px 0 4px; background:currentColor; box-shadow:0 -4px,0 -2px,0 2px,0 4px,-2px 2px,2px 2px,-4px 0,4px 0; }\n.nsp-tag[data-type=buy] { --type:var(--nsp-buy); } .nsp-tag[data-type=done] { --type:var(--nsp-done); } .nsp-tag[data-type=rent] { --type:var(--nsp-rent); } .nsp-tag[data-type=ask] { --type:var(--nsp-edge); }\n.nsp-tag[data-type=ask] .nsp-type { color:var(--nsp-ink); background:var(--nsp-paper); }\n.nsp-tag[data-tone=good] .nsp-key strong { color:var(--nsp-good); background:var(--nsp-good-bg); }\n.nsp-tag[data-tone=high] .nsp-key :is(strong,.nsp-say) { color:var(--nsp-high); background:var(--nsp-high-bg); }\n/* 已成交的整体退后，不和在售的抢眼 */\n.nsp-tag[data-type=done] .nsp-key :is(strong,.nsp-say) { font-weight:600; }\n.nsp-tag[data-type=done] .nsp-key .nsp-cheap { color:var(--nsp-good); background:var(--nsp-good-bg); }\n.nsp-tag:hover .nsp-key { filter:brightness(.95); } :root[data-nsp-dark] .nsp-tag:hover .nsp-key { filter:brightness(1.12); }\n.nsp-tag:active { transform:translateY(1px); }\n.nsp-tag:focus-visible, .nsp-bar button:focus-visible { outline:2px solid var(--nsp-accent); outline-offset:2px; }\n.nsp-tag i { font-style:normal; font-weight:600; padding:0 6px; }\n.nsp-tag i[data-mark=bad] { color:var(--nsp-high); background:var(--nsp-high-bg); }\n.nsp-tag i[data-mark=good] { color:var(--nsp-good); background:var(--nsp-good-bg); }\n/* 没认出来的：平时不出现也不占位置，鼠标移到这一帖才显示。 */\n.nsp-add { position:absolute; right:70px; bottom:9px; margin:0; padding:0 8px; font-weight:600; color:var(--nsp-mute); background:var(--nsp-paper); border:1px dashed var(--nsp-line); opacity:0; pointer-events:none; }\n.post-list-item:hover .nsp-add, .nsp-add:focus-visible, .nsp-on { opacity:1; pointer-events:auto; } .nsp-on { position:static; }\n.nsp-current { box-shadow:inset 3px 0 0 var(--nsp-accent); background:color-mix(in srgb,var(--nsp-accent) 7%,transparent)!important; }\n.nsp-hide { display:none!important; }\n.nsp-solo { margin:10px 0; min-height:22px; } .nsp-solo[hidden] { display:none; }\n.nsp-bar { display:flex; flex-wrap:wrap; align-items:center; gap:6px 8px; margin:6px 0 4px; padding:8px 10px; background:var(--nsp-plain-bg); border:1px solid var(--nsp-line); border-bottom:2px solid var(--nsp-edge); box-shadow:inset 0 1px var(--nsp-glint); font:14px/1 system-ui,\"Microsoft YaHei UI\",sans-serif; color:var(--nsp-mute); }\n.nsp-bar button { all:unset; box-sizing:border-box; height:31px; padding:0 10px; display:inline-flex; align-items:center; gap:5px; cursor:pointer; color:var(--nsp-ink); background:var(--nsp-paper); border:1px solid var(--nsp-edge); box-shadow:inset 0 1px var(--nsp-glint),0 2px var(--nsp-shadow); font-size:13.5px; }\n.nsp-bar button:hover:not(:disabled) { background:var(--nsp-soft); }\n.nsp-bar button[aria-pressed=true] { border-color:var(--nsp-accent); background:var(--nsp-soft); font-weight:600; box-shadow:inset 0 0 0 1px var(--nsp-accent),inset 0 -3px var(--nsp-accent); }\n.nsp-bar button:active:not(:disabled) { transform:translateY(2px); box-shadow:none; }\n.nsp-bar [data-f]::before { width:9px; height:9px; background:var(--dot); } .nsp-bar [data-f]:not([data-f=all])::before { content:\"\"; }\n.nsp-bar [data-f=sell] { --dot:var(--nsp-sell); } .nsp-bar [data-f=good] { --dot:var(--nsp-good); } .nsp-bar [data-f=buy] { --dot:var(--nsp-buy); } .nsp-bar [data-f=done] { --dot:var(--nsp-done); }\n.nsp-bar small { font-size:12.5px; color:var(--nsp-mute); font-variant-numeric:tabular-nums; font-weight:400; }\n.nsp-bar button:disabled { color:var(--nsp-mute); background:transparent; border-color:var(--nsp-line); opacity:.6; cursor:default; box-shadow:none; }\n.nsp-bar .nsp-tools { margin-left:auto; display:inline-flex; align-items:center; gap:6px; }\n.nsp-bar .nsp-set { padding:0 9px; color:var(--nsp-mute); }\n.nsp-off { font-size:12.5px; line-height:1.4; color:var(--nsp-fair); } .nsp-off:empty { display:none; }\n@media (max-width:640px) {\n  .nsp-tag { gap:3px 17px; }\n  .nsp-item { flex:0 0 100%; } .nsp-item ~ .nsp-item ~ .nsp-item { display:none; } .nsp-more[data-slim] { display:inline-flex; } .nsp-more::after { content:\"另 \" attr(data-slim) \" 款\"; }\n  /* 筛选条只占一行，左右滑动 */\n  .nsp-bar { flex-wrap:nowrap; gap:6px; padding:7px 8px 9px; overflow-x:auto; overscroll-behavior-x:contain; scrollbar-width:none; } .nsp-bar::-webkit-scrollbar { display:none; }\n  .nsp-bar button { flex:none; height:34px; padding:0 10px; } .nsp-bar .nsp-tools { margin-left:0; } .nsp-bar .nsp-off { flex:none; }\n}");
+GM_addStyle("/* 列表内的价签和筛选条。配色取自白芥的晨光与夜航；次要文字在站点浅色、深色底上对比度都在 6:1 以上。 */\n:root { --nsp-ink:#2f2d44; --nsp-paper:#fcf8f2; --nsp-line:#b9a992; --nsp-edge:#8f8069; --nsp-mute:#5a5364; --nsp-accent:#286983; --nsp-soft:#d8e8ea; --nsp-shadow:rgba(55,53,78,.22); --nsp-glint:rgba(255,255,255,.8);\n  --nsp-good:#1d6b46; --nsp-good-bg:#d9efdc; --nsp-fair:#7a5200; --nsp-high:#a02f2f; --nsp-high-bg:#f9dcd6; --nsp-plain-bg:#efe7da; --nsp-buy:#2c5f8a; --nsp-sell:#85530f; --nsp-rent:#6b4a94; --nsp-done:#6c6673; }\n:root[data-nsp-dark] { --nsp-ink:#e6eafc; --nsp-paper:#222436; --nsp-line:#525a82; --nsp-edge:#7680b3; --nsp-mute:#b7bedd; --nsp-accent:#7aa2f7; --nsp-soft:#2f3b63; --nsp-shadow:rgba(0,0,0,.5); --nsp-glint:rgba(255,255,255,.07);\n  --nsp-good:#a5e3b3; --nsp-good-bg:#1f4033; --nsp-fair:#f3d58a; --nsp-high:#ffb3a8; --nsp-high-bg:#542b30; --nsp-plain-bg:#2e3250; --nsp-buy:#9cc4f5; --nsp-sell:#e8bd7c; --nsp-rent:#cdb4f5; --nsp-done:#9aa0bd; }\n/* 价签单独占标题下面一行，每帖都从同一处起头，方便竖着扫。\n   三层：框里是类型、价格和结论，框外先是一个参考价，再是一条次要信息。都是同一行高，层与层之间一条竖线，不再套框。\n   一种颜色只表示一件事。左格是类型：出售棕、求购蓝、已成交灰、出租紫、询价空心；价格和结论是贵贱：便宜绿、偏贵红，其余不上色。\n   像素圆角：四边各用一道 2px 投影当边框，四个角自然缺一格。 */\n.nsp-tag { all:unset; --type:var(--nsp-sell); box-sizing:border-box; display:flex; flex-wrap:wrap; align-items:center; gap:4px 17px; width:fit-content; max-width:100%; margin:4px 0 2px; padding:2px;\n  font:400 13px/22px system-ui,\"Microsoft YaHei UI\",sans-serif; font-variant-numeric:tabular-nums; cursor:pointer; user-select:none; color:var(--nsp-mute); clip-path:inset(-4px -4px -4px 0); }\n.nsp-key { display:inline-flex; align-items:stretch; color:var(--nsp-ink); background:var(--nsp-paper); box-shadow:0 -2px var(--type),0 2px var(--type),-2px 0 var(--type),2px 0 var(--type); white-space:nowrap; }\n.nsp-key > * { padding:0 8px; font-size:13px; font-weight:700; }\n.nsp-key > * + * { border-left:1px solid color-mix(in srgb,var(--type) 36%,transparent); }\n.nsp-key strong { font-size:14px; } .nsp-key strong small { margin-right:4px; font-size:13px; font-weight:400; }\n.nsp-key .nsp-type { color:var(--nsp-paper); background:var(--type); } .nsp-key .nsp-type + * { border-left:0; }\n.nsp-tag em { position:relative; display:inline-flex; align-items:baseline; gap:5px; max-width:100%; font-style:normal; white-space:nowrap; }\n/* 竖线画在间隙里；换行后落到行首的那条在价签左边界外，由 clip-path 裁掉 */\n.nsp-tag em + em::before { content:\"\"; position:absolute; left:-9px; top:5px; width:1px; height:12px; background:var(--nsp-line); }\n.nsp-tag em strong { font-size:14px; font-weight:600; color:var(--nsp-ink); }\n.nsp-tag em small { font-size:13px; }\n.nsp-one span { min-width:0; max-width:17em; overflow:hidden; text-overflow:ellipsis; color:var(--nsp-ink); }\n/* 参考价按可信程度分：成交最深，求购用求购的蓝，挂牌只是要价，最浅 */\n.nsp-tag em[data-pool=bid] strong { color:var(--nsp-buy); } .nsp-tag em[data-pool=ask] strong { color:var(--nsp-mute); }\n.nsp-item b { position:relative; display:inline-flex; align-items:baseline; gap:5px; min-width:0; font-weight:400; }\n/* 宽屏保留左格和各款价格，空间不足先省参考价，长机型名才用省略号。 */\n@media (min-width:641px) {\n  .nsp-tag[data-multi] { flex-wrap:nowrap; }\n  .nsp-tag[data-multi] .nsp-item { min-width:0; }\n  .nsp-item span { max-width:12em; }\n  .nsp-item strong { flex:none; }\n}\n@media (min-width:641px) and (max-width:1199px) {\n  .nsp-item small { display:none; }\n}\n@media (min-width:641px) and (max-width:899px) {\n  .nsp-item ~ .nsp-item ~ .nsp-item { display:none; }\n  .nsp-more[data-slim] { display:inline-flex; }\n  .nsp-more::after { content:\"另 \" attr(data-slim) \" 款\"; }\n}\n.nsp-more:not([data-wide]) { display:none; } .nsp-more::after { content:\"另 \" attr(data-wide) \" 款\"; }\n/* 便宜的：绿底反白，前面一个像素下箭头，扫一眼就能看到 */\n.nsp-key .nsp-cheap { display:inline-flex; align-items:center; gap:5px; color:var(--nsp-paper); background:var(--nsp-good); }\n.nsp-cheap::before { content:\"\"; width:2px; height:2px; margin:0 5px 0 4px; background:currentColor; box-shadow:0 -4px,0 -2px,0 2px,0 4px,-2px 2px,2px 2px,-4px 0,4px 0; }\n.nsp-tag[data-type=buy] { --type:var(--nsp-buy); } .nsp-tag[data-type=done] { --type:var(--nsp-done); } .nsp-tag[data-type=rent] { --type:var(--nsp-rent); } .nsp-tag[data-type=ask] { --type:var(--nsp-edge); }\n.nsp-tag[data-type=ask] .nsp-type { color:var(--nsp-ink); background:var(--nsp-paper); }\n.nsp-tag[data-tone=good] .nsp-key strong { color:var(--nsp-good); background:var(--nsp-good-bg); }\n.nsp-tag[data-tone=high] .nsp-key :is(strong,.nsp-say) { color:var(--nsp-high); background:var(--nsp-high-bg); }\n/* 已成交的整体退后，不和在售的抢眼 */\n.nsp-tag[data-type=done] .nsp-key :is(strong,.nsp-say) { font-weight:600; }\n.nsp-tag[data-type=done] .nsp-key .nsp-cheap { color:var(--nsp-good); background:var(--nsp-good-bg); }\n.nsp-tag:hover .nsp-key { filter:brightness(.95); } :root[data-nsp-dark] .nsp-tag:hover .nsp-key { filter:brightness(1.12); }\n.nsp-tag:active { transform:translateY(1px); }\n.nsp-tag:focus-visible, .nsp-bar button:focus-visible { outline:2px solid var(--nsp-accent); outline-offset:2px; }\n.nsp-tag i { font-style:normal; font-weight:600; padding:0 6px; }\n.nsp-tag i[data-mark=bad] { color:var(--nsp-high); background:var(--nsp-high-bg); }\n.nsp-tag i[data-mark=good] { color:var(--nsp-good); background:var(--nsp-good-bg); }\n/* 没认出来的：平时不出现也不占位置，鼠标移到这一帖才显示。 */\n.nsp-add { position:absolute; right:70px; bottom:9px; margin:0; padding:0 8px; font-weight:600; color:var(--nsp-mute); background:var(--nsp-paper); border:1px dashed var(--nsp-line); opacity:0; pointer-events:none; }\n.post-list-item:hover .nsp-add, .nsp-add:focus-visible, .nsp-on { opacity:1; pointer-events:auto; } .nsp-on { position:static; }\n.nsp-current { box-shadow:inset 3px 0 0 var(--nsp-accent); background:color-mix(in srgb,var(--nsp-accent) 7%,transparent)!important; }\n.nsp-hide { display:none!important; }\n.nsp-solo { margin:10px 0; min-height:22px; } .nsp-solo[hidden] { display:none; }\n.nsp-bar { display:flex; flex-wrap:wrap; align-items:center; gap:6px 8px; margin:6px 0 4px; padding:8px 10px; background:var(--nsp-plain-bg); border:1px solid var(--nsp-line); border-bottom:2px solid var(--nsp-edge); box-shadow:inset 0 1px var(--nsp-glint); font:14px/1 system-ui,\"Microsoft YaHei UI\",sans-serif; color:var(--nsp-mute); }\n.nsp-bar button { all:unset; box-sizing:border-box; height:31px; padding:0 10px; display:inline-flex; align-items:center; gap:5px; cursor:pointer; color:var(--nsp-ink); background:var(--nsp-paper); border:1px solid var(--nsp-edge); box-shadow:inset 0 1px var(--nsp-glint),0 2px var(--nsp-shadow); font-size:13.5px; }\n.nsp-bar button:hover:not(:disabled) { background:var(--nsp-soft); }\n.nsp-bar button[aria-pressed=true] { border-color:var(--nsp-accent); background:var(--nsp-soft); font-weight:600; box-shadow:inset 0 0 0 1px var(--nsp-accent),inset 0 -3px var(--nsp-accent); }\n.nsp-bar button:active:not(:disabled) { transform:translateY(2px); box-shadow:none; }\n.nsp-bar [data-f]::before { width:9px; height:9px; background:var(--dot); } .nsp-bar [data-f]:not([data-f=all])::before { content:\"\"; }\n.nsp-bar [data-f=sell] { --dot:var(--nsp-sell); } .nsp-bar [data-f=good] { --dot:var(--nsp-good); } .nsp-bar [data-f=buy] { --dot:var(--nsp-buy); } .nsp-bar [data-f=done] { --dot:var(--nsp-done); }\n.nsp-bar small { font-size:12.5px; color:var(--nsp-mute); font-variant-numeric:tabular-nums; font-weight:400; }\n.nsp-bar button:disabled { color:var(--nsp-mute); background:transparent; border-color:var(--nsp-line); opacity:.6; cursor:default; box-shadow:none; }\n.nsp-bar .nsp-tools { margin-left:auto; display:inline-flex; align-items:center; gap:6px; }\n.nsp-bar .nsp-set { padding:0 9px; color:var(--nsp-mute); }\n.nsp-off { font-size:12.5px; line-height:1.4; color:var(--nsp-fair); } .nsp-off:empty { display:none; }\n@media (max-width:640px) {\n  .nsp-tag { gap:3px 17px; }\n  .nsp-item { flex:0 0 100%; } .nsp-item ~ .nsp-item ~ .nsp-item { display:none; } .nsp-more[data-slim] { display:inline-flex; } .nsp-more::after { content:\"另 \" attr(data-slim) \" 款\"; }\n  /* 筛选条只占一行，左右滑动 */\n  .nsp-bar { flex-wrap:nowrap; gap:6px; padding:7px 8px 9px; overflow-x:auto; overscroll-behavior-x:contain; scrollbar-width:none; } .nsp-bar::-webkit-scrollbar { display:none; }\n  .nsp-bar button { flex:none; height:34px; padding:0 10px; } .nsp-bar .nsp-tools { margin-left:0; } .nsp-bar .nsp-off { flex:none; }\n}");
 
 // ===== extension/dict.js =====
 (function (self, globalThis) {
@@ -5187,19 +5185,17 @@ self.NSP_DICT = {
    ]
   },
   {
-   "id": "bestvm-us-pro",
+   "id": "bestvm-us-pro-115",
    "brand": "bestvm",
-   "name": "BestVM US Pro",
-   "frag": "us[\\s._-]*pro|美国[^,，/]*?pro",
-   "feat": "",
+   "name": "BestVM US Pro 11.5元",
+   "frag": "",
+   "feat": "价 US Pro",
    "not": "",
    "config": "",
    "route": "美国",
    "status": "",
-   "note": "有月付 5 元和 7 元两种价格。",
-   "seeds": [
-    "BestVM US Pro 月付5/7元"
-   ],
+   "note": "",
+   "seeds": [],
    "plans": [
     {
      "months": 1,
@@ -5209,6 +5205,66 @@ self.NSP_DICT = {
      "src": "NodeSeek 标题 3 帖"
     }
    ]
+  },
+  {
+   "id": "bestvm-us-pro-5",
+   "brand": "bestvm",
+   "name": "BestVM US Pro 5元",
+   "frag": "",
+   "feat": "价 US Pro",
+   "not": "",
+   "config": "",
+   "route": "美国",
+   "status": "",
+   "note": "",
+   "seeds": [],
+   "plans": [
+    {
+     "months": 1,
+     "cur": "CNY",
+     "price": 5,
+     "promo": "历史",
+     "src": "种子样本 1057288 备注"
+    }
+   ]
+  },
+  {
+   "id": "bestvm-us-pro-7",
+   "brand": "bestvm",
+   "name": "BestVM US Pro 7元",
+   "frag": "",
+   "feat": "价 US Pro",
+   "not": "",
+   "config": "",
+   "route": "美国",
+   "status": "",
+   "note": "",
+   "seeds": [],
+   "plans": [
+    {
+     "months": 1,
+     "cur": "CNY",
+     "price": 7,
+     "promo": "历史",
+     "src": "种子样本 975954、727525 备注"
+    }
+   ]
+  },
+  {
+   "id": "bestvm-us-pro",
+   "brand": "bestvm",
+   "name": "BestVM US Pro（未写档位）",
+   "frag": "us[\\s._-]*pro|美国[^,，/。；;]*?pro",
+   "feat": "",
+   "not": "",
+   "config": "",
+   "route": "美国",
+   "status": "",
+   "note": "按月付金额区分。",
+   "seeds": [
+    "BestVM US Pro 月付5/7元"
+   ],
+   "plans": []
   },
   {
    "id": "bestvm-hk-bgp",
@@ -5313,10 +5369,76 @@ self.NSP_DICT = {
    "plans": []
   },
   {
+   "id": "lazycat-pavlov-nano-1",
+   "brand": "lazycat",
+   "name": "懒猫云 Pavlov 小杯 1折",
+   "frag": "",
+   "feat": "价 US ?家宽 ?Nano",
+   "not": "biglobe|kddi|hkt|hinet",
+   "config": "200G",
+   "route": "美西家宽",
+   "status": "",
+   "note": "",
+   "seeds": [],
+   "plans": [
+    {
+     "months": 1,
+     "cur": "CNY",
+     "price": 2,
+     "promo": "1折",
+     "src": "NodeSeek 标题"
+    }
+   ]
+  },
+  {
+   "id": "lazycat-pavlov-nano-3",
+   "brand": "lazycat",
+   "name": "懒猫云 Pavlov 小杯 3折",
+   "frag": "",
+   "feat": "价 US ?家宽 ?Nano",
+   "not": "biglobe|kddi|hkt|hinet",
+   "config": "200G",
+   "route": "美西家宽",
+   "status": "",
+   "note": "",
+   "seeds": [],
+   "plans": [
+    {
+     "months": 1,
+     "cur": "CNY",
+     "price": 6,
+     "promo": "3折",
+     "src": "NodeSeek 标题"
+    }
+   ]
+  },
+  {
+   "id": "lazycat-pavlov-nano-5",
+   "brand": "lazycat",
+   "name": "懒猫云 Pavlov 小杯 5折",
+   "frag": "",
+   "feat": "价 US ?家宽 ?Nano",
+   "not": "biglobe|kddi|hkt|hinet",
+   "config": "200G",
+   "route": "美西家宽",
+   "status": "",
+   "note": "",
+   "seeds": [],
+   "plans": [
+    {
+     "months": 1,
+     "cur": "CNY",
+     "price": 10,
+     "promo": "5折",
+     "src": "NodeSeek 标题 1152249"
+    }
+   ]
+  },
+  {
    "id": "lazycat-pavlov-nano",
    "brand": "lazycat",
-   "name": "懒猫云 Pavlov 小杯",
-   "frag": "pavlov[^,，/]*?(?:小杯|nano|200g)|(?:小杯|nano)[^,，/]*?pavlov",
+   "name": "懒猫云 Pavlov 小杯（未写档位）",
+   "frag": "pavlov[^,，/。；;]*?(?:小杯|nano|200g)|(?:小杯|nano)[^,，/。；;]*?pavlov",
    "feat": "US ?家宽 ?Nano",
    "not": "biglobe|kddi|hkt|hinet",
    "config": "200G",
@@ -5326,36 +5448,7 @@ self.NSP_DICT = {
    "seeds": [
     "懒猫 Pavlov小杯/Nano"
    ],
-   "plans": [
-    {
-     "months": 1,
-     "cur": "CNY",
-     "price": 2,
-     "promo": "1折",
-     "src": "NodeSeek 标题"
-    },
-    {
-     "months": 1,
-     "cur": "CNY",
-     "price": 6,
-     "promo": "3折",
-     "src": "NodeSeek 标题"
-    },
-    {
-     "months": 1,
-     "cur": "CNY",
-     "price": 10,
-     "promo": "5折",
-     "src": "NodeSeek 标题"
-    },
-    {
-     "months": 1,
-     "cur": "CNY",
-     "price": 20,
-     "promo": "常规",
-     "src": "推算自折后价"
-    }
-   ]
+   "plans": []
   },
   {
    "id": "lazycat-global-01",
@@ -7944,11 +8037,33 @@ self.NSP_DICT = {
    ]
   },
   {
+   "id": "zouter-jp-std-28",
+   "brand": "zouter",
+   "name": "Zouter JP Standard 28元",
+   "frag": "",
+   "feat": "价 JP ?Std",
+   "not": "",
+   "config": "",
+   "route": "",
+   "status": "",
+   "note": "",
+   "seeds": [],
+   "plans": [
+    {
+     "months": 1,
+     "cur": "CNY",
+     "price": 28,
+     "promo": "常规",
+     "src": "NodeSeek 标题 4 帖"
+    }
+   ]
+  },
+  {
    "id": "zouter-jp-std",
    "brand": "zouter",
-   "name": "Zouter JP Standard",
+   "name": "Zouter JP Standard 首发六折",
    "frag": "",
-   "feat": "JP ?Std",
+   "feat": "价 JP ?Std",
    "not": "",
    "config": "1C1G / 15GB / 2TB",
    "route": "",
@@ -7969,13 +8084,6 @@ self.NSP_DICT = {
      "price": 168,
      "promo": "首发六折",
      "src": "NodeSeek 标题 13 帖"
-    },
-    {
-     "months": 1,
-     "cur": "CNY",
-     "price": 28,
-     "promo": "常规",
-     "src": "NodeSeek 标题 4 帖"
     }
    ]
   },
@@ -8009,11 +8117,33 @@ self.NSP_DICT = {
    ]
   },
   {
+   "id": "zouter-hk-std-198",
+   "brand": "zouter",
+   "name": "Zouter HK Standard 19.8元",
+   "frag": "",
+   "feat": "价 HK ?Std",
+   "not": "",
+   "config": "",
+   "route": "",
+   "status": "",
+   "note": "",
+   "seeds": [],
+   "plans": [
+    {
+     "months": 1,
+     "cur": "CNY",
+     "price": 19.8,
+     "promo": "常规",
+     "src": "NodeSeek 标题"
+    }
+   ]
+  },
+  {
    "id": "zouter-hk-std",
    "brand": "zouter",
-   "name": "Zouter HK Standard",
+   "name": "Zouter HK Standard 首发",
    "frag": "",
-   "feat": "HK Std",
+   "feat": "价 HK Std",
    "not": "",
    "config": "",
    "route": "",
@@ -8034,13 +8164,6 @@ self.NSP_DICT = {
      "price": 99,
      "promo": "首发",
      "src": "NodeSeek 标题 2 帖"
-    },
-    {
-     "months": 1,
-     "cur": "CNY",
-     "price": 19.8,
-     "promo": "常规",
-     "src": "NodeSeek 标题"
     }
    ]
   },
@@ -8089,11 +8212,33 @@ self.NSP_DICT = {
    ]
   },
   {
+   "id": "wawo-hk-v6-175",
+   "brand": "wawo",
+   "name": "Wawo HK 仅V6 0.5G 17.5元",
+   "frag": "",
+   "feat": "价 HK/HKBN 仅V6",
+   "not": "",
+   "config": "1C512M / 5GB / 500GB",
+   "route": "",
+   "status": "",
+   "note": "",
+   "seeds": [],
+   "plans": [
+    {
+     "months": 12,
+     "cur": "CNY",
+     "price": 17.5,
+     "promo": "早期",
+     "src": "NodeSeek 标题 7 帖"
+    }
+   ]
+  },
+  {
    "id": "wawo-hk-v6",
    "brand": "wawo",
    "name": "Wawo HK 仅V6 0.5G",
    "frag": "",
-   "feat": "HK/HKBN 仅V6",
+   "feat": "价 HK/HKBN 仅V6",
    "not": "",
    "config": "1C512M / 5GB / 500GB",
    "route": "",
@@ -8114,13 +8259,6 @@ self.NSP_DICT = {
      "price": 27.5,
      "promo": "常规",
      "src": "NodeSeek 标题 1 帖"
-    },
-    {
-     "months": 12,
-     "cur": "CNY",
-     "price": 17.5,
-     "promo": "早期",
-     "src": "NodeSeek 标题 7 帖"
     }
    ]
   },
@@ -9045,11 +9183,40 @@ self.NSP_DICT = {
    ]
   },
   {
+   "id": "hostdzire-jp-4c6g-34",
+   "brand": "hostdzire",
+   "name": "HostDZire JP 4C6G 34刀",
+   "frag": "",
+   "feat": "价 JP ?4C6G",
+   "not": "",
+   "config": "4C6G / 100GB / 25TB",
+   "route": "",
+   "status": "",
+   "note": "",
+   "seeds": [],
+   "plans": [
+    {
+     "months": 12,
+     "cur": "USD",
+     "price": 34,
+     "promo": "促销",
+     "src": "NodeSeek 标题 4 帖"
+    },
+    {
+     "months": 36,
+     "cur": "USD",
+     "price": 99,
+     "promo": "促销",
+     "src": "NodeSeek 标题 1071728、1143045"
+    }
+   ]
+  },
+  {
    "id": "hostdzire-jp-4c6g",
    "brand": "hostdzire",
-   "name": "HostDZire JP 4C6G",
+   "name": "HostDZire JP 4C6G 45刀",
    "frag": "",
-   "feat": "JP 4C6G",
+   "feat": "价 JP 4C6G",
    "not": "",
    "config": "4C6G",
    "route": "",
@@ -9063,13 +9230,6 @@ self.NSP_DICT = {
      "price": 45,
      "promo": "常规",
      "src": "NodeSeek 标题 10 帖"
-    },
-    {
-     "months": 12,
-     "cur": "USD",
-     "price": 34,
-     "promo": "促销",
-     "src": "NodeSeek 标题 4 帖"
     }
    ]
   },
@@ -14362,6 +14522,8 @@ self.NSP_DICT = {
   function tierPrice(t, renew, home, brand = '', existing = []) {
     if (renew && !existing.includes(String(renew.amount))) return SIGN[renew.cur] + renew.amount;
     if (/push/i.test(t)) t = t.replace(PUSHFEE, ' '); if (/已[出收]/.test(t)) t = t.replace(PAID, ' ');
+    // 先排除明确的交易金额，再找带币种的价格和裸小数。整数另由 bareTier 处理。
+    t = t.replace(RXG`(?:总价|溢价|折价|明盘|一口价|剩余价值|push\\s*费用?)\\s*[:：]?\\s*(?:${PRE_RE})?\\s*${NUM}(?:\\s*[~至-]\\s*${NUM})?(?:\\s*(?:${CUR_RE}))?`, ' ');
     const m = t.match(RXI`(?<![\\d.+])(${NUM})\\s*(刀|🔪|💲|美金|美元|欧|o(?![a-z0-9])|\\$(?!\\d)|cad|加[币元刀]|hkd|港币)(?!\\s*(?:出|收|余额|代金|包\\s*push))`) || t.match(/()(?<!hk|ca?)\$\s*(\d+(?:\.\d+)?)/i);
     if (!m) {
       const n = t.match(/(?<![\d.])(?!20[12]\d\s*款)(\d{1,4}(?:\.\d+)?)\s*(?:元|r)?\s*(?:那?款|套餐|黑五款|双十一款|老款|预售|盲盒|续费|标准型)/) || t.match(/(?<![\w.¥￥+\-]|[到过]期\s*[:：]?\s*)(\d{1,3}\.\d{1,2})(?![\d.]|\s*(?:[gtcmkr](?:b(?:ps|yte)?|ib|hz|ore|pu|mb)?(?![a-z])|[折元出收]|[到过]期))/i);
@@ -14387,6 +14549,11 @@ self.NSP_DICT = {
   }
   function autoModel(t, brand, products, renew) {
     const keys = keysOf(t, brand, products, renew);
+    // 首发 Standard 有直接标志，Plus 同样有首发款，不能只凭“首发”推断。
+    if (brand === 'zouter' && !tierOf(keys) && !keys.includes('Plus') && /首发|debut/i.test(t)) {
+      if (keys.includes('JP') && !keys.includes('HK') && (keys.includes('Std') || /(?<![\d.])2\s*tb?(?![a-z])/i.test(t) && !/大盘|存储|[24]c[68]g/i.test(t))) return known('zouter-jp-std');
+      if (keys.includes('HK') && !keys.includes('JP') && keys.includes('Std')) return known('zouter-hk-std');
+    }
     return match(brand, keys, renew ? renew.months : 0).one || fromAutoId(`a:${brand}:${keys.join('|')}`);
   }
 
@@ -14480,7 +14647,11 @@ self.NSP_DICT = {
     const [, brand, keys = ''] = id.split(':');
     if (!BRAND[brand]) return null;
     const names = keys ? keys.split('|') : [];
-    return { id, brand, name: [BRAND[brand].name, ...names].join(' '), auto: true, vague: loose(names), tier: names.find((x) => PRICE_KEY.test(x)) || '', plans: [], q: [BRAND[brand].words[0], ...names.filter((x) => !/^\W|\$/.test(x)).slice(0, 2)].join(' ') };
+    const tier = names.find((x) => PRICE_KEY.test(x)) || '';
+    const unknownRate = !tier && ((brand === 'zouter' && names.includes('Std')) ||
+      (brand === 'wawo' && names.includes('仅V6')) ||
+      (brand === 'hostdzire' && names.includes('JP') && names.includes('4C6G')));
+    return { id, brand, name: [BRAND[brand].name, ...names].join(' '), auto: true, vague: loose(names) || unknownRate, tier, plans: [], q: [BRAND[brand].words[0], ...names.filter((x) => !/^\W|\$/.test(x)).slice(0, 2)].join(' ') };
   }
 
   // 规则指定的机型和标题写明的价位对不上时，不套用规则。
@@ -14621,6 +14792,18 @@ self.NSP_DICT = {
   // 写明的续费价和目录里这款的套餐都差得远，就不是同一款，改按标题自动归类。
   const nickPrice = (m, r) => !!(m && r && m.plans?.some((p) => p.cur === r.cur && p.months === r.months) && !m.plans.some((p) => p.cur === r.cur && Math.abs(p.price - r.amount) <= p.price * 0.12) && new RegExp(`(?<![\\d.])${String(r.amount).replace('.', '\\.')}(?:欧|刀|元|加元|港元)`).test(m.name));
   function matchPlan(x, block) {
+    if (x.by === 'seed' && ['bestvm-us-pro', 'lazycat-pavlov-nano'].includes(x.model.id)) {
+      // 同款外号覆盖多个续费档。只读本句的月款和套餐折扣，不能拿转让价、Push 费或下一台的报价定档。
+      const local = block.split(/[。；;！!]|以及|还有|和|另外/).find((s) => s.search(x.model.frag) >= 0) || '';
+      const renew = renewFor(local, x.brand);
+      const choices = LISTED[x.brand].filter((m) => m.id.startsWith(x.model.id + '-'));
+      const rate = renew && choices.find((m) => m.plans.some((p) => p.cur === renew.cur && p.months === renew.months && p.price === renew.amount));
+      const discount = x.brand === 'lazycat' && local.match(/(?<![\d.])([135一三五])\s*折(?!出|收|剩余)/);
+      const byDiscount = discount && known(`${x.model.id}-${HAN[discount[1]] || discount[1]}`);
+      const half = x.brand === 'bestvm' && /(?:五|5)折\s*11\.5(?![\d.]|\s*(?:出|收|push))/i.test(local);
+      const model = renew ? (byDiscount && byDiscount !== rate ? null : rate) : byDiscount || (half && known('bestvm-us-pro-115'));
+      return { ...x, model: model || x.model, local };
+    }
     if (x.by !== 'seed' || !x.model.plans.length || nickPrice(x.model, renewFor(block, x.brand))) return x;
     const cleanB = block.replace(/剩余(?:价值)?\s*[:：约]*\s*(?:us|ca|hk|au)?\s*\$\s*\d+(?:\.\d+)?/gi, ' ');
     const cur = BRAND[x.brand].cur, renew = renewFor(cleanB, x.brand), m = renew || (() => { const s = cleanB.match(/\$\s*(\d+(?:\.\d+)?)(?!\d)|(?<![\d.])(\d+\.\d+)\s*[刀$]/); return s ? { amount: num(s[1] || s[2]), cur: 'USD' } : null; })();
@@ -14671,7 +14854,7 @@ self.NSP_DICT = {
   // 一台的总价、溢价、剩余价值和折扣率。est 表示续费价取自目录而不是帖子。
   function numbers(it, money, now, rates) {
     const cny = (m) => (m ? round(m.amount * (rates[m.cur] || 1)) : null);
-    const plan = !it.renew && it.model && (it.model.plans || []).filter((p) => p.months === it.months);
+    const plan = !it.noPlan && !it.renew && it.model && (it.model.plans || []).filter((p) => p.months === it.months);
     const renew = it.renew || (plan && plan.length === 1 ? { amount: plan[0].price, cur: plan[0].cur, months: plan[0].months } : null);
     if (money.total && money.ratio > 0 && money.ratio < 1 && it.model && (it.model.plans || []).some((p) => p.cur === money.total.cur && Math.abs(p.price - money.total.amount) <= p.price * 0.05)) money = { ...money, total: null };
     // “10.8cad不包push，溢价出”：这款正好就是 10.8 加元，写的是续费价，不是总价。
@@ -14706,6 +14889,37 @@ self.NSP_DICT = {
   const QUOTE = /(?<![\d.])(\d{2,5})\s*(?:元|块|r)?\s*(?:不?包\s*push\s*)?[收出](?![现国口来去售])/gi, TAGGED_PRICE = RXG`(?<![\\d.])(\\d{1,4}(?:\\.\\d{1,2})?)\\s*(?:${FOREIGN})|[$€]\\s*(\\d{1,4}(?:\\.\\d{1,2})?)`;
   const daysOf = (t) => { const m = t.match(/剩余?\s*(?:时间|时长)?\s*[:：约]*\s*(\d{1,4})\s*天/) || t.match(/(?<!\d)(\d{1,4})\s*天\s*(?:后)?到期/); if (m) return Number(m[1]); const k = t.match(/剩(?:余|下)?\s*(?:时间|时长)?\s*[:：约]*\s*([一二两三四五六七八九十]|\d{1,2})\s*个月/); return k ? (HAN[k[1]] || Number(k[1])) * 30 : null; };
   const has = (m) => m.total || m.premium != null || m.residual != null || m.ratio != null;
+
+  // 多种付法共用一个报价时仍显示报价，但不能把它记到第一档的行情里。
+  function alternatives(text) {
+    if (/(?:一个月|每月)\s*或者?\s*年付|年付\s*或者?\s*(?:一个月|每月)/.test(text)) return true;
+    if (/(?:剩余?\d+天\s*\d+元).*(?:剩余?\d+天\s*\d+元)/.test(text)) return true;
+    if (/(?:溢价|\+)\s*\d+\s*收.*(?:溢价|\+)\s*\d+\s*收/.test(text) &&
+        new Set([...text.matchAll(/(?:溢价|\+)\s*(\d+)\s*收/g)].map((m) => m[1])).size > 1) return true;
+    if (!/[或/、付]|都行|均可/.test(text)) return false;
+    const periods = [...text.matchAll(/(?:三年|两年|半年|季|月|年)付|\/(?:月|年|季|mo\b|yr\b|[my]\b)(?!付)/gi)];
+    for (let k = 1; k < periods.length; k++) {
+      const a = periods[k - 1], b = periods[k], gap = text.slice(a.index + a[0].length, b.index);
+      if (gap.length > 24 || /[。；;]|(?:可以?|能|已)(?:升级|转|改)/.test(gap)) continue;
+      if (/或|溢价|\d+\s*收/.test(gap)) return true;
+      if (gap.includes('/') && !(gap.endsWith('/') && a[0].endsWith(b[0][0]))) return true;
+      if (!gap.trim() && a[0] !== b[0] && a[0].endsWith('付') && b[0].endsWith('付')) return true;
+    }
+    return /(?<![a-z\d.])\d+(?:\.\d+)?\s*(?:刀|元|欧|cad)?\s*(?:或(?:者)?|\/|、)\s*\d+(?:\.\d+)?\s*(?:的?都行|均可|月付|年付|季付|刀\/年|刀\/月)/i.test(text);
+  }
+
+  // “$3.9/m 季付”写的是月均价。仅在目录里能核对实际账单时采用该金额。
+  function billing(i) {
+    if (i.renew?.months !== 1 || !/季付|年付/.test(i.text)) return;
+    const period = i.text.match(/(?:\/\s*(?:月|mo\b|m\b)|已升级|已转)\s*[(（]?\s*(三年|两年|半年|年|季)付|(三年|两年|半年|年|季)付\s*[$€¥]?\s*\d+(?:\.\d+)?\s*(?:刀|元|eur|usd|cad)?\s*\/\s*(?:月|mo\b|m\b)/i);
+    if (!period) return;
+    const months = monthsOf(period[1] || period[2]);
+    const plan = i.model?.plans?.find((p) => p.cur === i.renew.cur && p.months === months && close(p.price, i.renew.amount * months));
+    const stated = period[1] && renewFor(i.text.slice(period.index + period[0].length - period[1].length - 1), i.brand);
+    i.months = months;
+    i.renew = stated?.months === months ? stated : null;
+    if (!plan && !i.renew) i.noPlan = true;
+  }
 
   // 帖子是容器：{ side, state, kind, relation, bundle, items }。为了好写判例，第一台的字段也抄在最外层。
   // relation: one 单台 / sep 分开卖 / all 打包 / or 任选其一
@@ -14743,7 +14957,7 @@ self.NSP_DICT = {
     const whole = r.ask ? {} : many ? null : moneyOf(t, rates), credit = many ? 0 : creditOf(spell(said), BRAND[brands[0]]?.cur || 'CNY', rates);
     r.items = parts.map((x) => {
       const text = x.text || (many ? t.slice(x.from, x.to) : t), money = whole || moneyOf(text, rates);
-      let renew = renewFor(text, x.brand);
+      let renew = renewFor(x.local ?? text, x.brand);
       if (renew && ((t.match(CODE) || [])[1] === String(renew.amount) || nickPrice(x.model, renew))) renew = null; // “2222 三年付”的 2222 是型号
       if (renew && x.model?.plans?.length && !x.model.plans.some((p) => p.cur === renew.cur)) { const fit = x.model.plans.find((p) => p.months === renew.months && Math.abs(p.price - renew.amount) <= p.price * 0.02); if (fit) renew = { ...renew, cur: fit.cur }; }
       const it = { credit: many ? 0 : credit, brand: x.brand, model: x.model, by: x.by, text: text.trim(), side: r.side, state: r.state, renew, expiry: /到期|过期|至期|续费?[至到]/.test(text) ? dateOf(text, now) : null, days: daysOf(text), money, at: x.at, end: x.end, from: x.from };
@@ -14804,6 +15018,11 @@ self.NSP_DICT = {
     for (const i of r.items) {
       for (const map of [DICT.merges, ctx.alias || {}]) { const to = i.model && map[i.model.id]; if (to && known(to)) i.model = known(to); }
       i.months = cycleOf(many ? i.text : t, i.renew, i.model, i.days, many ? t.slice(r.items[r.items.length - 1].end) : '');
+      if (!fix?.renew && fix?.months == null) {
+        i.ambiguous = alternatives(i.text) || (!many && /(?:\d+\s*[收出]|[收出][^。；;]*\d+[^。；;]*付).*?[，,。；;\s]\s*(?:加|溢价|\+)\s*\d+\s*[收出]\s*(?:\d|[a-z])/i.test(i.text));
+        if (i.ambiguous) { i.months = null; i.renew = null; }
+        else billing(i);
+      }
       if (fix && fix.months !== undefined) i.months = fix.months;
       numbers(i, i.money, now, rates);
       delete i.money;
@@ -14903,7 +15122,7 @@ self.NSP_DICT = {
       if (i.state === 'void') return []; // 撤回的没成交
       if (p.unsplit || (p.bundle && p.relation === 'all')) return [];
       if (p.shared) return []; // “溢价200收 A 或 B”没说各是多少
-      if (i.mixed || p.quotes) return []; // 含大额余额，或一帖写了几份报价却只认出一台
+      if (i.mixed || p.quotes || i.ambiguous) return []; // 含余额、同价任选、或一帖几份报价却只认出一台
       const premium = i.rough ? null : i.premium; // 估算的溢价只展示，不进中位
       if (i.price == null && premium == null && !i.sure) return []; // 没写价格的不算样本
       return [{ id: `${meta.id}#${k}`, post: String(meta.id), model: i.model.id, months: i.months || 0, side: i.side, sold: i.state === 'done', price: i.price, residual: i.residual, premium, ratio: i.sure ? i.ratio : null, days: i.days, est: i.est ? 1 : 0, author: meta.author || '', ts: meta.ts || 0, soldAt: meta.soldAt || 0, title: p.title, note: '' }];
@@ -15089,13 +15308,15 @@ self.NSP_DICT = {
   }
   // from：post 帖子写的 / plan 目录里这款的 / name 标题里的价位，没写周期
   function renewal(i) {
+    if (i.ambiguous || i.noPlan || (i.model?.untiered && !i.renew)) return null;
     const m = i.model, at = (list) => { const same = list.filter((p) => p.months === i.months); return same.length ? same : list; };
     if (i.renew) return { name: '续费', show: span([{ ...i.renew, price: i.renew.amount }]), from: 'post' };
     const fee = feeOf(i.text);
     if (fee && !(m?.plans || []).some((p) => p.price === fee.amount)) return { name: '续费', show: `${SIGN[fee.cur]}${fee.amount}，没写周期`, from: 'post' };
     if (m && m.plans && m.plans.length) {
-      const said = m.plans.filter((p) => new RegExp(`(?<![\\d.])${String(p.price).replace('.', '\\.')}(?![\\d.])`).test(i.text || '')); // 标题写了其中一档，就只写这一档
-      return { name: '续费', show: span(at(said.length ? said : m.plans)), from: 'plan' };
+      const plans = at(m.plans);
+      const said = plans.filter((p) => new RegExp(`(?<![\\d.])${String(p.price).replace('.', '\\.')}(?![\\d.])`).test(i.text || ''));
+      return { name: '续费', show: span(said.length ? said : plans), from: 'plan' };
     }
     if (m && m.tier) return { name: '续费', show: `${m.tier}${i.months ? `/${PER[i.months] || `${i.months} 个月`}` : '，没写周期'}`, from: 'name' };
     return null;
@@ -15122,7 +15343,7 @@ self.NSP_DICT = {
   function view(p, lookup, { id = '', min = MIN, ts = 0, soldAt = 0, near: listOf = null } = {}) {
     if (p.kind === 'other' || (p.side === 'other' && !p.fixed && !p.ask) || !p.items.length) return { id, kind: p.kind, suspect: suspect(p), tag: null, cards: [] };
     const cards = p.items.map((i) => {
-      const get = (months) => (i.model && !i.model.vague ? lookup(i.model.id, months).filter((x) => x.post !== String(id)) : []), v = judge(i, get(i.months || 0), min, get(null));
+      const get = (months) => (i.model && !i.model.vague && !i.ambiguous ? lookup(i.model.id, months).filter((x) => x.post !== String(id)) : []), v = judge(i, get(i.months || 0), min, get(null));
       const cheap = p.kind === 'vps' ? bargain(i, v) : ''; if (cheap) { v.tone = 'good'; v.cheap = cheap; }
       const kin = p.kind === 'vps' && listOf && i.model && !v.mid && (i.side === 'sell' || i.side === 'buy') ? kinOf(i, listOf(i.model.brand)) : [];
       if (kin.length) v.reason = `${i.model.vague || i.model.untiered || /未写/.test(i.model.name) ? '标题没写清是哪一款，同一家各款差别大。' : '这一款还没有可比的帖子。'}下面${kin.length > 1 ? '几款' : '这款'}的行情只供对照，不当作本帖的参考价。${i.told ? '价格取自正文。' : ''}`;
@@ -15135,7 +15356,7 @@ self.NSP_DICT = {
     if (n === 1 && !p.unsplit) tag = { tone: first.tone, label: first.qty > 1 ? `${first.label} ${first.qty}台` : first.label, show: first.show, word: first.word, basis: first.basis, mid: first.side === 'rent' || first.state === 'void' || (first.state === 'done' && first.mid?.pool !== 'deal') ? null : first.mid, hint: first.reason };
     else {
       const b = p.bundle, count = p.unsplit ? '几台' : `${n}款`, show = b ? (b.price != null ? brief('price', b.price) : b.premium != null ? brief('premium', b.premium) : '') : '';
-      tag = { tone: p.state === 'open' ? (buy ? 'buy' : 'plain') : 'done', label: p.ask ? '询价' : p.state === 'done' ? DONE[p.side] || '已出' : p.state === 'void' ? '已撤回' : buy ? `收 ${count}${p.relation === 'or' ? '任选' : ''}` : p.relation === 'all' ? `${count}打包` : `${count}分开出`, show, word: !b || !show ? '' : word(b.price != null ? 'price' : 'premium', b.price ?? b.premium), basis: b && b.price == null ? 'premium' : 'price', mid: null, hint: '点开看每台的价格和行情。' };
+      tag = { tone: p.state === 'open' ? (buy ? 'buy' : 'plain') : 'done', label: p.ask ? '询价' : p.state === 'done' ? DONE[p.side] || '已出' : p.state === 'void' ? '已撤回' : p.side === 'rent' ? `出租 ${count}` : buy ? `收 ${count}${p.relation === 'or' ? '任选' : ''}` : p.relation === 'all' ? `${count}打包` : `${count}分开出`, show, word: !b || !show ? '' : word(b.price != null ? 'price' : 'premium', b.price ?? b.premium), basis: b && b.price == null ? 'premium' : 'price', mid: null, hint: '点开看每台的价格和行情。' };
       // 每款各写各的价和行情；整帖一个价的，只写有哪几款。
       const named = cards.filter((c) => c.model);
       tag.items = named.slice(0, 3).map((c) => ({ name: short(c.model), show: c.show && c.basis === 'price' ? `总价 ${c.show}` : c.show, ref: c.mid && c.state === 'open' && c.side !== 'rent' ? refOn(c.mid, c.basis, true).join(' ') : c.renewal ? `${c.renewal.name} ${c.renewal.show}` : '' })); if (n > 3) tag.more = n - 3;
@@ -15184,7 +15405,8 @@ self.NSP_DICT = {
     return { id: m.id, name: m.name, brand: m.brand, merchant: BRAND[m.brand].name, config: m.config || '', stock: m.status || '', auto: !!m.auto, plans: (m.plans || []).map((p) => ({ ...p, cycle: cycleName(p.months) })), n: list.reduce((a, c) => a + c.n, 0), sold: sum('deal'), ready: list.some(any) || !!(all && any(all)), last: Math.max(0, ...list.map((c) => c.last)), cycles: list, all: all && any(all) ? all : null };
   }
   // 单个机型的全部样本，按周期分组；不止一个周期时，最后加一组合计。
-  const usePrice = (g) => g.priceN > 0 && (!g.n || (!g.deal.n && g.ask.n < FEW && g.bid.n < FEW && g.deal.price?.n >= 1));
+  // 溢价样本不够时改按总价列，取舍和 judge 选参考价的顺序一致。只数真正计入的，重复、存疑和离群的不算。
+  const usePrice = (g) => { const [deal, ask, bid] = ['deal', 'ask', 'bid'].map((k) => Math.max(g[k].premium?.n || 0, g[k].ratio?.n || 0)); return g.priceN > 0 && ((!deal && !ask && !bid) || (!deal && ask < FEW && bid < FEW && g.deal.price?.n >= 1)); };
   function cohorts(cycles, rowsOf, post = '') {
     return [...cycles, ...(cycles.length > 1 ? [ALL] : [])].map((months) => {
       const rows = rowsOf(months === ALL ? null : months).filter((x) => x.post !== post), g = group(rows), keys = usePrice(g) ? ['price'] : ['premium', 'ratio'];
@@ -15601,7 +15823,6 @@ self.NSP_SNAPSHOT = [
 ["1145238#0","greencloud-1313",36,1,0,null,null,0,null,null,20808,"剩余价值收绿云SG 1313/6666","",0],
 ["1136077#s0","greencloud-1313",36,1,0,null,null,40,null,null,20804,"","GreenCloud 1313 JP Softbank 三年123刀：1313美国SJC+40 NY-50 NYC2-1",0],
 ["1126438#0","greencloud-1313",36,1,0,1000,null,null,null,null,20800,"1000收台1313绿云软银","",0],
-["1122023#0","greencloud-1313",36,1,0,null,null,100,null,null,20798,"[收]剩余价值+100收绿云1313 JP IIJ & 剩余价值+150收1212 IIJ","",0],
 ["1120790#0","greencloud-1313",36,1,0,null,null,0,null,null,20797,"剩余价值收台绿云1313 SG","",0],
 ["1100452#0","greencloud-1313",36,1,0,null,null,200,null,null,20789,"【收】绿云 GreenCloud 1313 / 1212 日本软银(JP SoftBank),剩余价值 + 200 溢价收","",0],
 ["1095420#0","greencloud-1313",36,1,0,null,null,200,null,null,20787,"溢价200收绿云日本软银,1111,1212,1313","",0],
@@ -15695,10 +15916,9 @@ self.NSP_SNAPSHOT = [
 ["1106847#0","panstar-laxpre-nano",0,1,0,null,null,0,null,null,20791,"「收」剩余价值收panstarcloud LAXPre.DC2 Nano","",0],
 ["1072644#s0","panstar-laxpre-nano",0,1,0,null,null,250,null,null,20779,"","Panstar LAXPre Nano：+250收3.89刀款",0],
 ["1057572#s0","panstar-laxpre-nano",12,0,1,380,337.1,42.9,1.13,null,20773,"","Panstar LAXPre Nano：DC2 Nano75折年付52.42溢价42.9",0],
-["1057288#s0","bestvm-us-pro",1,0,1,175,25,150,7,null,20773,"","BestVM US Pro 月付5/7元：5元月款总175含25余额",0],
-["975954#s0","bestvm-us-pro",1,0,1,50,null,null,null,null,20737,"","BestVM US Pro 月付5/7元：7元月款包push总50",0],
-["727525#s0","bestvm-us-pro",1,0,1,80,null,null,null,null,0,"","BestVM US Pro 月付5/7元：7元月款成交80",0],
-["687246#s0","bestvm-us-pro",1,0,1,50,null,null,null,null,0,"","BestVM US Pro 月付5/7元：50包push",0],
+["1057288#s0","bestvm-us-pro-5",1,0,1,175,25,150,7,null,20773,"","含余额，不计入。5元月款总175含25余额",1],
+["975954#s0","bestvm-us-pro-7",1,0,1,50,null,null,null,null,20737,"","BestVM US Pro 月付5/7元：7元月款包push总50",0],
+["727525#s0","bestvm-us-pro-7",1,0,1,80,null,null,null,null,0,"","BestVM US Pro 月付5/7元：7元月款成交80",0],
 ["1108740#s0","bestvm-hk-bgp",12,0,1,60,64,-4,0.94,null,20792,"","组合价，不计入。HK+SG一对剩余64取60",1],
 ["1096820#s0","bestvm-hk-bgp",12,0,1,33,null,null,null,null,20788,"","BestVM HK BGP-Lite-1T 130元/年：剩余33出",0],
 ["743187#s0","bestvm-hk-bgp",12,0,1,115,null,null,null,null,0,"","BestVM HK BGP-Lite-1T 130元/年：115包push",0],
@@ -15709,15 +15929,9 @@ self.NSP_SNAPSHOT = [
 ["927792#s0","bestvm-jp-bgp",1,0,1,20,null,null,null,null,20709,"","BestVM JP BGP-1T 五折14.75元/月：20出",0],
 ["1115472#s0","lazycat-pavlov-big",0,0,1,200,null,null,null,null,20795,"","懒猫 Pavlov大杯 免费档：Pavlov2区大杯永久免费包push",0],
 ["967213#s0","lazycat-pavlov-big",0,0,1,220,null,null,null,null,20732,"","懒猫 Pavlov大杯 免费档：PAVLOV840G永久免费包push",0],
-["1021545#s0","lazycat-pavlov-nano",1,0,1,40,null,null,null,null,20757,"","懒猫 Pavlov小杯/Nano：Nano3折小杯月付6元40出",0],
-["1147252#0","lazycat-pavlov-nano",1,0,0,100,null,null,null,null,20809,"[100出】懒猫 美国PAVLOV-动态家宽 PAVLOV Nano 一折月付2元","",0],
-["1143425#0","lazycat-pavlov-nano",1,0,0,50,null,null,null,null,20807,"出懒猫云家的美国动态家宽,即将到期的,50元出,给账号密码,自己开二验","",0],
-["1118823#0","lazycat-pavlov-nano",1,0,0,null,null,50,null,null,20797,"【出】+50 包push 懒猫云-US-PAVLOV-动态家宽-3折月付6元","",0],
-["1107855#s0","lazycat-pavlov-nano",1,0,0,98,null,null,null,null,20792,"","懒猫 Pavlov小杯/Nano：美西pavlov3折200G月付6售98",0],
-["1040154#s0","lazycat-pavlov-nano",1,0,0,16,16.67,-0.67,0.96,25,20765,"","懒猫 Pavlov小杯/Nano：PAVLOV Nano剩余16.67总16",0],
-["1006392#s0","lazycat-global",0,0,1,380,null,null,null,null,20750,"","懒猫 Global全球家宽：Global-basic免费版超大杯380",0],
-["974416#s0","lazycat-global",0,0,1,215,null,null,null,null,20736,"","懒猫 Global全球家宽：Global Mini一折续费6月215包push",0],
-["1021545#s1","lazycat-global",1,0,1,420,null,null,null,null,20757,"","懒猫 Global全球家宽：Global大杯0.1折月付0.7 420出",0],
+["1021545#s0","lazycat-pavlov-nano-3",1,0,1,40,null,null,null,null,20757,"","懒猫 Pavlov小杯/Nano：Nano3折小杯月付6元40出",0],
+["1118823#0","lazycat-pavlov-nano-3",1,0,0,null,null,50,null,null,20797,"【出】+50 包push 懒猫云-US-PAVLOV-动态家宽-3折月付6元","",0],
+["1107855#s0","lazycat-pavlov-nano-3",1,0,0,98,null,null,null,null,20792,"","懒猫 Pavlov小杯/Nano：美西pavlov3折200G月付6售98",0],
 ["1142479#s0","lazycat-hkg3",0,0,1,260,null,null,null,null,20807,"","懒猫 香港HKG3：1折大杯续费11.5月260",0],
 ["1146094#0","lazycat-hkg3",0,0,0,250,null,null,null,null,20808,"250出懒猫云hkg3区1折大杯","",0],
 ["1140944#0","lazycat-hkg3",0,0,0,220,null,null,null,null,20806,"220出懒猫HKG3区1折小杯叠了20g,一个月170g","",0],
@@ -15756,7 +15970,6 @@ self.NSP_SNAPSHOT = [
 ["1133152#0","ppf-lift-l-f",0,1,0,null,null,200,null,null,20803,"【收】溢价200收ppflight LIFT L 创始人","",0],
 ["1132756#s2","ppf-lift-l-f",0,1,0,null,null,400,null,null,20802,"","PPFlight/LIFT/L创始人：明盘L创+400",0],
 ["1151084#0","ppf-lift-s1",0,1,0,null,null,100,null,null,20810,"收台ppf s1 +100能收到吗","",0],
-["1151038#1","ppf-lift-s1",0,1,0,null,null,100,null,null,20810,"【+150收】PPF LIFT S 创始人 / 【+100收】LIFT S1(年付月付均可)","",0],
 ["1149615#0","ppf-lift-s1",0,1,0,null,null,288,null,null,20810,"[收] +288 ppf lift s1, S创有想出的可以开价","",0],
 ["1148035#0","ppf-lift-s1",0,1,0,null,null,266,null,null,20809,"[收] +266 ppf lift s1","",0],
 ["1143818#s1","ppf-lift-s1",0,1,0,null,null,200,null,null,20807,"","PPFlight/LIFT/S1：溢价200收",0],
@@ -15772,7 +15985,6 @@ self.NSP_SNAPSHOT = [
 ["1140417#s0","ppf-lift-s1",12,1,0,null,null,250,null,null,20806,"","PPFlight/LIFT/S1：年付溢价250收",0],
 ["1136527#s4","ppf-lift-s1",12,1,0,null,null,300,null,null,20804,"","PPFlight/LIFT/S1：年付+300",0],
 ["1106671#0","ppf-lift-s1",12,1,0,null,null,150,null,null,20791,"+150收PPF lift s1年付","",0],
-["1101993#0","ppf-lift-s1",12,1,0,null,null,249,null,null,20790,"[收]+249收ppflight s1年付,+349收ppflight s年付。","",0],
 ["1098644#0","ppf-lift-s1",12,1,0,null,null,100,null,null,20788,"+100收一台ppflight的lift s1年付款","",0],
 ["1135012#s0","ppf-lift-s2",12,0,1,371.1,321.1,50,1.16,355,20803,"","PPFlight/LIFT/S2：年付总价371溢价50",0],
 ["1136215#s0","ppf-lift-s2",1,0,1,60,13.51,46.49,4.44,11,20804,"","PPFlight/LIFT/S2：月付总价60",0],
@@ -15787,7 +15999,6 @@ self.NSP_SNAPSHOT = [
 ["1149371#0","ppf-lift-s2",0,1,0,null,null,60,null,null,20810,"(收)溢价60 ppf lift s2","",0],
 ["1149242#0","ppf-lift-s2",0,1,0,null,null,50,null,null,20810,"【收】+50收个ppf lift s2","",0],
 ["1148279#0","ppf-lift-s2",0,1,0,null,null,50,null,null,20809,"【收】溢价50 收PPF LIFT S2","",0],
-["1147864#0","ppf-lift-s2",0,1,0,null,null,50,null,null,20809,"剩余价值+50收PPF LIFT S2 月付年付都可以","",0],
 ["1147790#0","ppf-lift-s2",0,1,0,null,null,50,null,null,20809,"+50收PPF LIFT S2","",0],
 ["1143818#s2","ppf-lift-s2",0,1,0,null,null,50,null,null,20807,"","PPFlight/LIFT/S2：溢价50收",0],
 ["1142974#s0","ppf-lift-s2",0,1,0,null,null,55,null,null,20807,"","PPFlight/LIFT/S2：已收溢价55",0],
@@ -15930,8 +16141,6 @@ self.NSP_SNAPSHOT = [
 ["1145375#s0","bero-4c16g-xmas",12,0,1,260,null,null,null,null,20808,"","Bero/9.9o圣诞4C16G：总价260改邮出",0],
 ["1142285#s0","bero-4c16g-xmas",12,0,1,600,550,50,1.09,360,20807,"","Bero/9.9o圣诞4C16G：成本550总价600剩余360天",0],
 ["1126686#s0","bero-4c16g-xmas",12,0,1,600,581,19,1.03,366,20800,"","Bero/9.9o圣诞4C16G：剩余366天总价600",0],
-["1059984#t0","dmit-lax-wee",12,0,1,820,null,800,null,null,20774,"","Pro.WEE，秒出",0],
-["1011471#t1","dmit-lax-wee",12,0,1,1050,null,800,null,null,20752,"","EB.WEE，剩余 343 天",0],
 ["924244#t4","dmit-lax-pro-tiny",0,0,1,300,null,240,null,null,20707,"","剩余约 1 个月",0],
 ["1151502#0","vmiss-lax-cmin2-basic",12,0,0,null,268.46,null,0.8800000000000001,388,20810,"【深夜出机】剩余价值88折 包5CAD PUSH 出一个VMISS CMIN2 54CAD年付 500G 流量 2028-01-15 到期","",0],
 ["1151487#0","a:swiftplay:ATT|HiNet|$20",1,0,0,788,null,null,null,null,20810,"788出Swiftplay Hinet $20/m 500M 20Tib 、送个田纳西州ATT $5/m","",0],
@@ -16120,6 +16329,7 @@ self.NSP_SNAPSHOT = [
 ["1151366#0","v6vps-mini-48",12,0,0,80,null,null,null,null,20810,"上一个买家不要了 v6vps 香港 V6 LXC 4.8年付 总价80","",0],
 ["1151069#0","v6vps-mini-48",12,0,0,72,null,null,null,null,20810,"出 v6vps 香港 V6 LXC 4.8年付 总价72","",0],
 ["1149777#0","v6vps-mini-48",12,0,0,50,null,null,null,null,20810,"【出】v6vps 香港 V6 LXC 4.8年付 总价50,口令","",0],
+["1148154#0","v6vps-mini-48",12,0,0,56,null,null,null,null,20809,"【总价56r 出】v6vps 独立v6+共享v4出站 月付0.48款 包push 已升级年付","",0],
 ["1143955#0","v6vps-mini-48",12,0,0,80,null,null,null,null,20807,"总价80 出V6VPS 4.8刀/年 的LXC V6","",0],
 ["1139831#0","v6vps-mini-48",12,0,0,60,null,null,null,null,20805,"60慢出V6VPS 香港4.8刀年付","",0],
 ["1139775#0","v6vps-mini-48",12,0,0,60,null,null,null,null,20805,"60出V6VPS 香港4.8刀年付","",0],
@@ -16187,20 +16397,6 @@ self.NSP_SNAPSHOT = [
 ["1113749#1","netcup-2o",1,1,0,null,null,150,null,null,20794,"收个1c2g带v4的12obero 或者Netcup 老2O 都是溢价150","",0],
 ["1104470#0","netcup-2o",1,1,0,null,null,120,null,null,20790,"[收] +120 收netcup老2o","",0],
 ["1102610#0","netcup-2o",1,1,0,null,null,120,null,null,20790,"[+120收] netcup 老2o机器,或者拿老1o机器补差换","",0],
-["1151313#0","zouter-jp-std",1,1,0,null,null,80,null,null,20810,"[溢价80] 收zouter jp 16.8 月付 年付均可","",0],
-["1149558#0","zouter-jp-std",1,1,0,null,null,100,null,null,20810,"【溢价收+100】Zouter JP日本 原生 16.8 月付/年付 都可以","",0],
-["1148464#0","zouter-jp-std",1,1,0,null,null,70,null,null,20809,"[溢价70] 收zouter jp 16.8 月付 年付均可","",0],
-["1147103#0","zouter-jp-std",1,1,0,null,null,40,null,null,20809,"【+40】收 Zouter JP 16.8月付","",0],
-["1128300#0","zouter-jp-std",1,1,0,50,null,null,null,null,20801,"[收]50收Zouter JP BGP Global - Standard 16.8首发款","",0],
-["1116897#0","zouter-jp-std",1,1,0,null,null,55,null,null,20796,"+55收zouter 216,16.8每月","",0],
-["1111218#0","zouter-jp-std",1,1,0,null,null,60,null,null,20793,"溢价60收 zouter jp 月付 16.8","",0],
-["1106878#0","zouter-jp-std",1,1,0,null,null,50,null,null,20791,"+50 收 zouter jp 16.8 月付或者年付","",0],
-["1103895#0","zouter-jp-std",1,1,0,null,null,50,null,null,20790,"溢价50收zouter jp 16.8","",0],
-["1100952#0","zouter-jp-std",1,1,0,null,null,60,null,null,20789,"溢价60收 zouter jp 16.8月付或者年付","",0],
-["1100271#0","zouter-jp-std",1,1,0,null,null,50,null,null,20789,"溢价50收 zouter jp 16.8月付或者年付","",0],
-["1099914#0","zouter-jp-std",1,1,0,null,null,50,null,null,20789,"溢价50收 zouter jp 16.8月付 年付的也行","",0],
-["1099637#0","zouter-jp-std",1,1,0,null,null,50,null,null,20789,"溢价50收 zouter jp 16.8月付","",0],
-["1095725#0","zouter-jp-std",1,1,0,null,null,30,null,null,20787,"+30收zouter jp首发款月付16.8的 85/216段都行,intel的就好","",0],
 ["1151295#0","greencloud-2222",36,0,0,140,null,null,null,null,20810,"总价140元,出绿云新加坡2222,内存流量翻倍,","",0],
 ["1147370#0","greencloud-2222",36,0,0,null,null,200,null,null,20809,"+200 出绿云2222 JP(软银) (Softbank) 三年翻倍","",0],
 ["1142562#0","greencloud-2222",36,0,0,200,null,null,null,null,20807,"200出绿云JP 2222 Softbank 未翻倍","",0],
@@ -16296,12 +16492,9 @@ self.NSP_SNAPSHOT = [
 ["1147535#0","isvoro-hk-lite",1,1,0,null,null,0,null,null,20809,"剩余收 isvoro 香港 lite 9.9/月","",0],
 ["1141551#0","isvoro-hk-lite",1,1,0,10,null,null,null,null,20806,"【收】10元收个isvoro hklite 9.9r/月","",0],
 ["1134295#0","isvoro-hk-lite",1,1,0,15,null,null,null,null,20803,"【收】15收个包push的isvoro hk lite 黑五 9.9/月","",0],
-["1130394#0","isvoro-hk-lite",1,1,0,null,null,88,null,null,20802,"【收】+88 isvoro hk lite 3T 10.14月付或年付","",0],
-["1115857#0","isvoro-hk-lite",1,1,0,null,null,66,null,null,20795,"【收】+66 isvoro hklite 3T 10.14月付或者年付","",0],
 ["1094907#0","isvoro-hk-lite",1,1,0,100,null,null,null,null,20787,"100收isvoro HKLite 10.14元 3T款 或者其他香港原生ip","",0],
 ["1151154#0","v6vps-mini-48",1,0,0,65,null,null,null,null,20810,"65包push出v6vps 0.48月付","",0],
 ["1149403#0","v6vps-mini-48",1,0,0,20,null,null,null,null,20810,"【出】20元出V6VPS 0.48$/月 NS邮箱push出","",0],
-["1148154#0","v6vps-mini-48",1,0,0,56,null,null,null,null,20809,"【总价56r 出】v6vps 独立v6+共享v4出站 月付0.48款 包push 已升级年付","",0],
 ["1143290#0","v6vps-mini-48",1,0,0,20,null,null,null,null,20807,"【NS邮箱Push】V6VPS 0.48$/月 共20元出","",0],
 ["1142756#0","v6vps-mini-48",1,0,0,null,null,40,null,null,20807,"+40出v6vps 0.48刀一个月","",0],
 ["1133235#0","v6vps-mini-48",1,0,0,50,null,null,null,null,20803,"50出v6vps 0.48款","",0],
@@ -16327,11 +16520,9 @@ self.NSP_SNAPSHOT = [
 ["1103072#0","dmit-lax-eb-tiny",1,1,0,null,null,1000,null,null,20790,"溢价1000+剩余价值收台DMIT LAX.AS3.EB.TINY","",0],
 ["1151127#0","a:boil:HiNet|$500",0,0,0,350,null,null,null,null,20810,"出boil港仔的 HiNet 500 静态 下个月23号到期 350出","",0],
 ["1151118#0","vmiss-tri-basic",1,1,0,null,null,150,null,null,20810,"+150收个月付4.5cad的vmiss LA tri basic","",0],
-["1147508#0","vmiss-tri-basic",1,1,0,null,null,100,null,null,20809,"(慢收)vmiss tri basic月付4.5/年付45cad以下溢价+100","",0],
 ["1113672#0","vmiss-tri-basic",1,1,0,null,null,100,null,null,20794,"溢价100收 VMISS tri basic 4.5cad月付 68段或38段(价格可商议)","",0],
 ["1112300#0","vmiss-tri-basic",1,1,0,null,null,110,null,null,20794,"随缘溢价110收VMISS TRI 月付4.5CAD,68号段","",0],
 ["1111814#0","vmiss-tri-basic",1,1,0,null,null,130,null,null,20794,"+130 收 VMISS tri 4.5CAD 68段","",0],
-["1107886#0","vmiss-tri-basic",1,1,0,null,null,150,null,null,20792,"[收] Vmiss TRI Basic 38段和68段,4.5月付或 45 年付 溢价150","",0],
 ["1104744#0","vmiss-tri-basic",1,1,0,null,null,150,null,null,20790,"【收】Vmiss TRI 38段和68段,4.5的溢价150,7.2的溢价50","",0],
 ["1104702#0","vmiss-tri-basic",1,1,0,null,null,150,null,null,20790,"【收】Vmiss TRI,38段68段均可,4.5的溢价150,7.2的溢价80","",0],
 ["1104593#0","vmiss-tri-basic",1,1,0,null,null,170,null,null,20790,"【收】+170收Vmiss US.LA.TRI.Basic 4.5CAD 38段","",0],
@@ -16496,16 +16687,6 @@ self.NSP_SNAPSHOT = [
 ["1150506#0","greencloud-2c8g-70",36,1,0,null,null,0,null,null,20810,"剩余价值收绿云2222 3年60刀加倍款 或者 3年付70刀翻倍款 JP/SG都可以","",0],
 ["1150468#0","a:lazycat:狗妈|JP|中杯|3折",0,0,0,100,null,null,null,null,20810,"100r出懒猫日本狗妈中杯 400G 三折 包push","",0],
 ["1150412#0","ppf-lite-s-f",0,1,0,null,null,500,null,null,20810,"【收】溢价500收PPFlight lite plus s创。","",0],
-["1150398#0","zouter-jp-std",1,0,0,28,null,null,null,null,20810,"原价28R出Zouter JP 原生IP 133段 AMD","",0],
-["1148687#0","zouter-jp-std",1,0,0,null,null,0,null,null,20809,"出鸡 - 28原价出Zouter JP 原生IP 133段","",0],
-["1142432#0","zouter-jp-std",1,0,0,90,null,null,null,null,20807,"【出】Zouter JP 日本首发款 AMD 2T流量 16.8元/月 216段 总价90","",0],
-["1139648#0","zouter-jp-std",1,0,0,88,null,null,null,null,20805,"【88出】Zouter JP 16.8 216段","",0],
-["1116778#0","zouter-jp-std",1,0,0,null,null,90,null,null,20796,"+90出zouter jp 16.8每月 2T","",0],
-["1105598#0","zouter-jp-std",1,0,0,70,null,null,null,null,20791,"70 出 zouter jp 月付 16.8 216","",0],
-["1095617#0","zouter-jp-std",1,0,0,70,null,null,null,null,20787,"70出一个Zouter JP 216AMD首发16.8月付","",0],
-["1095091#0","zouter-jp-std",1,0,0,70,null,null,null,null,20787,"70出个zouter jp首发16.8 2t 216","",0],
-["1094863#0","zouter-jp-std",1,0,0,70,null,null,null,null,20787,"70出个zouter jp首发16.8 2t 216","",0],
-["951681#0","zouter-jp-std",1,0,0,50,null,null,null,null,20723,"50 出 Zouter JP 首发 16.8/月 IP 85段 intel","",0],
 ["1150395#0","a:greencloud:4C6G|$80",12,0,0,null,null,0,null,null,20810,"代友出 剩余价值出 绿云4c6G 60G SSD + 2TB HDD 年付 80刀 包push费用","",0],
 ["1150387#0","bwg-the-plan-v2",12,1,0,null,null,1250,null,null,20810,"溢价1250收台瓦工的the plan v2","",0],
 ["1148213#0","bwg-the-plan-v2",12,1,0,null,null,3100,null,null,20809,"+3100 收瓦工sg667","",0],
@@ -16515,7 +16696,6 @@ self.NSP_SNAPSHOT = [
 ["1140195#0","bwg-the-plan-v2",12,1,0,null,null,1150,null,null,20805,"溢价(+1150)收个原邮the plan v2或者可以升V2的the plan,改邮价格可以谈","",0],
 ["1123173#0","bwg-the-plan-v2",12,1,0,1000,null,600,null,null,20798,"溢价600收搬瓦工改邮The plan V2 原邮1000收","",0],
 ["1121033#0","bwg-the-plan-v2",12,1,0,null,null,1000,null,null,20798,"暂定溢价(原邮非PayPal+1000)收搬瓦工THE PLAN V2,或者可以升V2的 PLAN V1中介我付 ,有的是可以带价来谈","",0],
-["1114878#0","bwg-the-plan-v2",12,1,0,null,null,2500,null,null,20795,"[收] +2500收 搬瓦工 BWH SG 667 改邮 | +1400收瓦工荷兰 原邮","",0],
 ["1111557#0","bwg-the-plan-v2",12,1,0,null,null,2500,null,null,20793,"[收] +2500收 搬瓦工 BWH SG 新加坡 667 改邮","",0],
 ["1109877#0","bwg-the-plan-v2",12,1,0,null,null,2500,null,null,20793,"溢价2500+剩余价值收个改邮搬瓦工667有人出吗","",0],
 ["1150366#0","a:technovm:HK|Std",0,0,0,25,null,null,null,null,20810,"【出】TechnoVM HKG-Std-S1-512 剩余价值出 ¥25包push","",0],
@@ -16539,14 +16719,10 @@ self.NSP_SNAPSHOT = [
 ["1150266#0","a:akko:¥299",0,0,0,null,null,200,null,null,20810,"akko299+200有没有出的","",0],
 ["1150262#0","aether-lax",1,1,0,null,null,50,null,null,20810,"【收】溢价50收Aether lax 落地 2.2刀/月","",0],
 ["1148974#0","aether-lax",1,1,0,null,null,60,null,null,20809,"【收】+60收AetherCloud LAX $2.2/月","",0],
-["1144379#0","aether-lax",1,1,0,null,null,100,null,null,20808,"【收】溢价100收 Aethercloud LAX 2.2刀 月付(溢价120收老款季付)","",0],
-["1142428#0","aether-lax",1,1,0,null,null,80,null,null,20807,"【收】溢价80收 Aethercloud LAX 2.2刀月付(溢价100收老款季付)","",0],
-["1140704#0","aether-lax",1,1,0,null,null,50,null,null,20806,"【收】溢价50 收 Aethercloud LAX 2.2刀月付(溢价80收老款季付)","",0],
 ["1140375#0","aether-lax",1,1,0,null,null,20,null,null,20806,"【收】+20 aethercloud LA 2.2 | +40 rabisu 9.9 土耳其","",0],
 ["1133076#0","aether-lax",1,1,0,null,null,50,null,null,20803,"溢价50收一台aethercloud lax 2.2刀月付,+80-100收季付$4.37或 4.87","",0],
 ["1122126#0","aether-lax",1,1,0,null,null,80,null,null,20798,"【溢价80】收aether cloud la 2.2月付,季付或者折扣溢价增加","",0],
 ["1118241#0","aether-lax",1,1,0,null,null,20,null,null,20796,"溢价20 收 aethercloud la 2.2刀鸡","",0],
-["1114117#0","aether-lax",1,1,0,null,null,25,null,null,20795,"【收】溢价25~35收 Aethercloud LAX 2.2刀月付(溢价55收老款季付)","",0],
 ["1112822#0","aether-lax",1,1,0,55,null,null,null,null,20794,"【收】总价55收个AetherCloud LA月付2.2刀","",0],
 ["1110631#0","aether-lax",1,1,0,null,null,30,null,null,20793,"【溢价30收】Aethercloud LA 2.2刀","",0],
 ["1150203#0","a:panstar:LAX|Premium|Nano|DC2|$6.29",1,0,0,40,null,null,null,null,20810,"【剩余价值折价出】总价40出 panstar LAXPre.DC2 Nano $6.29/月","",0],
@@ -16569,12 +16745,6 @@ self.NSP_SNAPSHOT = [
 ["1150046#0","vmiss-tri-core",12,1,0,null,null,110,null,null,20810,"【收】溢价110收VMISS.LA.TRI.Core 年付90CAD","",0],
 ["1144973#0","vmiss-tri-core",12,1,0,null,null,110,null,null,20808,"【收】剩余价值+110左右收vmiss la.tri.core 年付90cad","",0],
 ["1138826#0","vmiss-tri-core",12,1,0,null,null,160,null,null,20805,"【收】一台 VMISS TRI Core/PRO年付,38 或 68 IP 段【溢价最高160,包PUSH】","",0],
-["1150044#0","bwg-gia-e",3,1,0,null,null,50,null,null,20810,"剩余价值收 搬瓦工 CN2 GIA-E 20G 1T($49.99/季或$169/年),原邮+50","",0],
-["1142159#0","bwg-gia-e",3,1,0,null,null,0,null,null,20806,"【收】剩余价值收 搬瓦工 CN2 GIA-E 20G 1T($49.99/季),走中介,费用我出","",0],
-["1140935#0","bwg-gia-e",3,1,0,null,null,0,null,null,20806,"【收】剩余价值收 搬瓦工 CN2 GIA-E 20G 1T($49.99/季),走中介,费用我出","",0],
-["1129227#0","bwg-gia-e",3,1,0,null,null,0,null,null,20801,"剩余价值收一下搬瓦工cn2 gia-E 49.9/季付款~","",0],
-["1127172#0","bwg-gia-e",3,1,0,null,null,null,0.9,null,20800,"剩余价值9折收一下搬瓦工cn2 gia-E 49.9/季付款~","",0],
-["1097889#0","bwg-gia-e",3,1,0,null,null,50,null,null,20788,"【收】溢价50元收瓦工49.99季付,原邮,或者用DMIT10.9的换。","",0],
 ["1150034#0","vps-ps-jp-friend2",12,1,0,null,null,2400,null,null,20810,"【收】小秘书 299o + 2400","",0],
 ["1143140#0","vps-ps-jp-friend2",12,1,0,null,null,2200,null,null,20807,"溢价2200+剩余收一个Vps Jp Gen2 299o版","",0],
 ["1106436#0","vps-ps-jp-friend2",12,1,0,null,null,2300,null,null,20791,"+2300收 299o Tokyo Friendship Gen 2","",0],
@@ -16595,25 +16765,6 @@ self.NSP_SNAPSHOT = [
 ["1098640#0","greencloud-jp-gen2-25",1,1,0,null,null,200,null,null,20788,"【收】+200 收绿云日本Gen2 25刀月付","",0],
 ["1149924#0","bwg-dc6-plan",12,1,0,null,null,700,null,null,20810,"【明盘收】搬瓦工 The DC6 Plan 年付$50 原油+700 改油+550-中介费我出","",0],
 ["1142422#0","bwg-dc6-plan",12,1,0,null,null,450,null,null,20807,"【收】搬瓦工(BWG) The DC6 Plan($49.41/$53年付)|明盘:原油+600 / 改油+450","",0],
-["1149907#0","v6vps-mini-60",1,1,0,null,null,80,null,null,20810,"[收] +80 收v6vps 0.6刀一个月或年付 转移款","",0],
-["1148336#0","v6vps-mini-60",1,1,0,null,null,80,null,null,20809,"溢价80收 V6VPS 迁移机 月付0.6刀/年付6刀","",0],
-["1145593#0","v6vps-mini-60",1,1,0,null,null,60,null,null,20808,"溢价60收v6vps 月付0.6刀或年付6刀","",0],
-["1142440#0","v6vps-mini-60",1,1,0,null,null,60,null,null,20807,"【收】溢价60收v6vps 月付0.6刀或年付6刀","",0],
-["1140243#0","v6vps-mini-60",1,1,0,null,null,65,null,null,20805,"+65收v6vps 0.6刀月付","",0],
-["1138302#0","v6vps-mini-60",1,1,0,50,null,null,null,null,20805,"【50收】v6vps 0.6月付款或年付","",0],
-["1135927#0","v6vps-mini-60",1,1,0,80,null,null,null,null,20804,"【收】80收一台V6vps的0.6月付款","",0],
-["1135579#0","v6vps-mini-60",1,1,0,null,null,40,null,null,20804,"溢价40收v6vps 0.6月付款","",0],
-["1134935#0","v6vps-mini-60",1,1,0,30,null,null,null,null,20803,"收-30总价 v6vps 0.6刀/月的迁移款","",0],
-["1134411#0","v6vps-mini-60",1,1,0,40,null,null,null,null,20803,"40收台v6vps 0.6月付","",0],
-["1128518#0","v6vps-mini-60",1,1,0,null,null,45,null,null,20801,"[收]+45 v6vps 0.6u 月付年付都可","",0],
-["1128338#0","v6vps-mini-60",1,1,0,null,null,30,null,null,20801,"溢价30收v6vps 0.6月付款","",0],
-["1125651#0","v6vps-mini-60",1,1,0,10,null,null,null,null,20800,"[收机]10r 收v6vps v6 0.6刀月付 账单 不想续费的可以出给我","",0],
-["1118681#0","v6vps-mini-60",1,1,0,null,null,30,null,null,20797,"30+剩余价值收个v6vps 0.6月付或者年付的迁移款。","",0],
-["1117508#0","v6vps-mini-60",1,1,0,40,null,null,null,null,20796,"40收 v6vps 0.6 月付","",0],
-["1115519#0","v6vps-mini-60",1,1,0,30,null,null,null,null,20795,"【收】30收hkc迁移v6vps 0.6月付","",0],
-["1113644#0","v6vps-mini-60",1,1,0,null,null,25,null,null,20794,"+25收hkcloud迁移款0.6刀/月","",0],
-["1110907#0","v6vps-mini-60",1,1,0,null,null,10,null,null,20793,"+10收个香港v6vps,0.6月付","",0],
-["1108688#0","v6vps-mini-60",1,1,0,10,null,null,null,null,20792,"趁乱10块收hkcloud miniv6 0.6/m 或 15收v6vps 0.48/m","",0],
 ["1149890#0","resiux-chi",1,0,0,null,null,15,null,null,20810,"[出] ResiUX 三号线芝加哥 AT&T 家宽,月付 138,剩余价值 +15,NS 邮箱转移","",0],
 ["1146248#0","resiux-chi",1,0,0,null,null,30,null,null,20808,"【+30 慢出】ResiUX AT&T 家宽 三号线","",0],
 ["1143870#0","resiux-chi",1,0,0,150,null,null,null,null,20807,"【150出】ResiUX 芝加哥三号线 2核2G 200M ATT","",0],
@@ -16841,12 +16992,6 @@ self.NSP_SNAPSHOT = [
 ["1110914#0","isvoro-hk-lite",12,0,0,null,null,0,null,null,20793,"剩余价值出isvoro 秒杀款HKL 99元/年 512G流量","",0],
 ["1108139#0","isvoro-hk-lite",12,0,0,80,null,null,null,null,20792,"继续80出isvoro hklite-A移动快乐年付","",0],
 ["1105107#0","isvoro-hk-lite",12,0,0,null,null,0,null,null,20791,"【出】剩余出isvoro移动快乐,hk lite A年付99元","",0],
-["1149324#0","v6vps-mini-60",1,0,0,60,null,null,null,null,20810,"[出]总价60出 V6VPS 月付0.6刀/年付6刀","",0],
-["1137189#0","v6vps-mini-60",1,0,0,60,null,null,null,null,20804,"总价60出v6vps micro kvm 0.6/月","",0],
-["1116478#0","v6vps-mini-60",1,0,0,35,null,null,null,null,20796,"【出】35出 0.6/月 v6ps","",0],
-["1116384#0","v6vps-mini-60",1,0,0,34,null,null,null,null,20796,"【出】总价 34r 出 HKC MiniV6 已迁移至 v6vps 0.6 刀月付款","",0],
-["1116306#0","v6vps-mini-60",1,0,0,45,null,null,null,null,20796,"【45出】Hkc miniv6转v6vps,0.6/月付","",0],
-["1109223#0","v6vps-mini-60",1,0,0,null,null,10,null,null,20792,"+10 出 v6vps 首批$0.6/m 对应现在官网$1.2/m","",0],
 ["1149315#0","yunyoo-lax-1999",1,0,0,15,null,null,null,null,20810,"【出】¥15 出 云悠 YunYoo US LA Pre | ¥19.99/m | 50Mbps | 三网各自优化 | NS邮箱交付","",0],
 ["1142902#0","yunyoo-lax-1999",1,0,0,10,8.54,1.46,1.17,13,20807,"【出】云悠洛杉矶C.Std.T - Basic 到期19.99元/月付 到期1月2日 还有500G流量 10元出","",0],
 ["1149291#0","lowendrack-att",1,1,0,null,null,300,null,null,20810,"溢价+300,收lowendrack 9.9刀【要265K-8GB的版本】","",0],
@@ -16967,13 +17112,11 @@ self.NSP_SNAPSHOT = [
 ["1145512#0","dmit-lax-malibu",12,1,0,1700,null,null,null,null,20808,"周末1700收了个祖传鸡,刚才又预定了一个Malibu,美西圆满","",0],
 ["1144631#0","dmit-lax-malibu",12,1,0,null,null,null,0.8,null,20808,"Dmit LAX 区域 I/O 异常,约 12% 客户受影响,传闻大妈跑路 剩余价值8折收malibu!!!","",0],
 ["1143804#0","dmit-lax-malibu",12,1,0,null,null,1750,null,null,20807,"溢价1750 收一台Pro Malibu,自带中介,中介费我出","",0],
-["1143756#0","dmit-lax-malibu",12,1,0,null,null,1500,null,null,20807,"DMIT LAX 故障,溢价1500收心碎新款malibu 溢价1700 收心碎老款MALIBU","",0],
 ["1141446#1","dmit-lax-malibu",12,1,0,1700,null,null,null,null,20806,"收 800收DMIT Wee,1700收Malibu,","",0],
 ["1141193#0","dmit-lax-malibu",12,1,0,1900,null,null,null,null,20806,"1900收一个dmit老款 malibu","",0],
 ["1140555#0","dmit-lax-malibu",12,1,0,null,null,1800,null,null,20806,"+1800收一个dmit malibu 要求无pp无aff","",0],
 ["1140441#0","dmit-lax-malibu",12,1,0,null,null,1800,null,null,20806,"【收】dmit malibu +1800 要求无工单记录","",0],
 ["1139635#0","dmit-lax-malibu",12,1,0,null,null,1600,null,null,20805,"溢价1600收dmit malibu新款","",0],
-["1139327#0","dmit-lax-malibu",12,1,0,null,null,1500,null,null,20805,"明盘溢价+1500收新款MALIBU,溢价+1700收老款MALIBU。","",0],
 ["1139075#0","dmit-lax-malibu",12,1,0,null,null,1000,null,null,20805,"溢价+1000 收DMIT PRO MALIBU","",0],
 ["1138772#0","dmit-lax-malibu",12,1,0,null,null,1200,null,null,20805,"【收】趁DMIT正价放货,+1200 收 Malibu,非179段,新老款不限","",0],
 ["1138670#0","dmit-lax-malibu",12,1,0,null,null,1700,null,null,20805,"+1700 收 Malibu 老款1.1T","",0],
@@ -16992,6 +17135,8 @@ self.NSP_SNAPSHOT = [
 ["1115288#0","dmit-lax-malibu",12,1,0,null,null,1400,null,null,20795,"【收】溢价1400收个DMIT malibu迈锐宝","",0],
 ["1114187#0","dmit-lax-malibu",12,1,0,null,null,1400,null,null,20795,"(买家委托)溢价1400收dmit malibu","",0],
 ["1113831#0","dmit-lax-malibu",12,1,0,null,null,1600,null,null,20794,"溢价1600+剩余价值收一台malibu 1.1T老款","",0],
+["1113461#0","dmit-lax-malibu",12,1,0,null,null,1400,null,null,20794,"【+1400收】收DMIT Malibu","",0],
+["1110919#0","dmit-lax-malibu",12,1,0,1500,null,null,null,null,20793,"1500收个malibu 新旧均可 或用pro wee补差价交换","",0],
 ["1148657#0","bwg-dc9-plan",12,1,1,null,null,900,null,null,20809,"【已收】+900 收个瓦工改油 the dc9 plan,原油可以加 200","",0],
 ["1148646#0","cloudcone-2c2g",12,0,0,130,null,null,null,null,20809,"【出】130 CNY CloudCone 2C.2G.120G|$14.99/y LA 摸摸出","",0],
 ["1148636#0","cloudcone-2c2g",12,0,0,130,null,null,null,null,20809,"【出】130 CNY CloudCone 2C.2G.120G|$14.99/y LA MJJ","",0],
@@ -17050,7 +17195,6 @@ self.NSP_SNAPSHOT = [
 ["1148412#0","a:yunyoo:LAX|Premium|Basic|Std",0,1,0,null,null,0,null,null,20809,"剩余价值收云悠洛杉矶C.Pre Basic或者C.Std.T- Basic","",0],
 ["1148404#0","resiux-tx",1,1,0,null,null,30,null,null,20809,"【+30】收ResiUX 一号线","",0],
 ["1136106#0","resiux-tx",1,1,0,null,null,60,null,null,20804,"【收】+60 收一台ResiUX 月付118 att美国家宽一号线","",0],
-["1135130#0","resiux-tx",1,1,0,null,null,60,null,null,20803,"收鸡 +60 收一台ResiUX 月付118 att美国家宽二号线 +80收月付118 一号线","",0],
 ["1132457#0","resiux-tx",1,1,0,null,null,60,null,null,20802,"求购一台1号线resiux,可+60","",0],
 ["1131381#0","resiux-tx",1,1,0,null,null,60,null,null,20802,"求购一台1号线resiux,可+60","",0],
 ["1129688#0","resiux-tx",1,1,0,null,null,60,null,null,20801,"+60 收一台ResiUX 月付118 att美国家宽一号线","",0],
@@ -17187,7 +17331,7 @@ self.NSP_SNAPSHOT = [
 ["1147737#0","liuliu-us-ntt",12,0,0,null,null,0,null,null,20809,"剩余出六六云美西 NTT 伪家宽,199年付特价款","",0],
 ["1100342#0","liuliu-us-ntt",12,0,0,140,null,null,null,null,20789,"「出」8折 140出六六云美国三网双向4837优化年付199特价","",0],
 ["1096143#0","liuliu-us-ntt",12,0,0,null,null,0,null,null,20788,"剩余价值出一个六六云4837 年付199元","",0],
-["1147734#0","a:nobrand:沪港|¥18.3",1,0,0,null,null,0,null,null,20809,"【出】nnb/nobrand 沪港 cm&ct 18.3/月 年付剩余价值出 包push费","",0],
+["1147734#0","a:nobrand:沪港|¥18.3",12,0,0,null,null,0,null,null,20809,"【出】nnb/nobrand 沪港 cm&ct 18.3/月 年付剩余价值出 包push费","",0],
 ["1147730#0","a:netcup:翻倍|G11|VPS1000",0,0,0,300,null,null,null,null,20809,"【总价300出】Netcup VPS 1000 ARM G11 翻倍款","",0],
 ["1147651#0","a:netcup:IAD|Pro|翻倍|G12|VPS1000",0,0,0,500,null,null,null,null,20809,"【出】500出 Netcup VPS 1000 G12 Pro MNZ BW25 美东黑五硬盘翻倍款","",0],
 ["1101007#0","a:netcup:IAD|Pro|翻倍|G12|VPS1000",0,0,0,500,null,null,null,null,20789,"500出一台Netcup VPS 1000 G12 Pro MNZ 美国翻倍","",0],
@@ -17201,47 +17345,41 @@ self.NSP_SNAPSHOT = [
 ["1105098#0","ppf-lift-s2",0,0,0,52,null,null,null,null,20791,"【出】52出 ppflgiht LIFT S2(历史套餐)","",0],
 ["1104936#0","ppf-lift-s2",0,0,0,30,null,null,null,null,20791,"30出 ppflight lift s2","",0],
 ["1147618#0","wawo-hk-v6",12,0,0,35,null,null,null,null,20809,"35出wawo hk ipv6only 款年付27","",0],
-["1147227#0","wawo-hk-v6",12,0,0,60,null,null,null,null,20809,"出 wawo 香港 IPv6 only,¥60 包 Push,续费 ¥17.5/年","",0],
 ["1146203#0","wawo-hk-v6",12,0,0,35,null,null,null,null,20808,"35出 WAWO Hk-Kvm-ipv6-C組 - HK-ipv6only-0.5G-18 27年付","",0],
 ["1142830#0","wawo-hk-v6",12,0,0,35,null,null,null,null,20807,"35出 wawo ¥27年付 HK-ipv6only-0.5G-18","",0],
-["1140172#0","wawo-hk-v6",12,0,0,30,null,null,null,null,20805,"30出Hk-Kvm-ipv6-C組 - HK-ipv6only-0.5G-18","",0],
-["1139809#0","wawo-hk-v6",12,0,0,40,null,null,null,null,20805,"[出] 40出wawo HK-ipv6only-0.5G-18","",0],
 ["1136889#0","wawo-hk-v6",12,0,0,35,null,null,null,null,20804,"【35出】wawo HK-ipv6only-0.5G-18 年付27","",0],
 ["1136009#0","wawo-hk-v6",12,0,0,35,null,null,null,null,20804,"【35出】wawo HK-ipv6only-0.5G-18 年付27","",0],
-["1133550#0","wawo-hk-v6",12,0,0,40,null,null,null,null,20803,"40出Hk-Kvm-ipv6-C組 - HK-ipv6only-0.5G-18","",0],
 ["1133387#0","wawo-hk-v6",12,0,0,28,null,null,null,null,20803,"28卖wawo v6only 27年付","",0],
 ["1132911#0","wawo-hk-v6",12,0,0,35,null,null,null,null,20802,"出wawo ipv6 only 35收35出 27元年付款","",0],
 ["1132569#0","wawo-hk-v6",12,0,0,35,null,null,null,null,20802,"出wawo ipv6 only 35收35出 27元年付款","",0],
-["1132522#0","wawo-hk-v6",12,0,0,30,null,null,null,null,20802,"30出wawo HK-ipv6only-0.5G-18","",0],
 ["1131287#0","wawo-hk-v6",12,0,0,50,null,null,null,null,20802,"出wawo 27年付鸡 只要50元","",0],
-["1130726#0","wawo-hk-v6",12,0,0,60,17,43,3.53,null,20802,"【出】60出HK-ipv6only-0.5G-18 17.5元年缴,剩余价值17","",0],
 ["1128765#0","wawo-hk-v6",12,0,0,40,null,null,null,null,20801,"40 出 wawo ipv6 年付 27","",0],
-["1128240#0","wawo-hk-v6",12,0,0,37.5,null,null,null,null,20801,"37.5出wawo ipv6only 17.5续费","",0],
 ["1126103#0","wawo-hk-v6",12,0,0,35,null,null,null,null,20800,"35出HK-ipv6only-0.5G-18 27/y","",0],
 ["1125094#0","wawo-hk-v6",12,0,0,35,null,null,null,null,20799,"35出wawo onlyv6 27年付款","",0],
 ["1125056#0","wawo-hk-v6",12,0,0,35,null,null,null,null,20799,"[35出]wawo Hk-Kvm-ipv6-C組 - HK-ipv6only-0.5G-18 [27元/年]","",0],
 ["1125019#0","wawo-hk-v6",12,0,0,35,null,null,null,null,20799,"35出wawo HK-ipv6 only-0.5G 27元/年","",0],
-["1122984#0","wawo-hk-v6",12,0,0,35,null,null,null,null,20798,"(35出)wawo-Hk-Kvm-ipv6-C組 - HK-ipv6only-0.5G-18","",0],
-["1117224#0","wawo-hk-v6",12,0,0,null,null,35,null,null,20796,"溢价35出wawo Hk-Kvm-ipv6-C組 年付 17.5","",0],
 ["1112368#0","wawo-hk-v6",12,0,0,30,null,null,null,null,20794,"【出】30R push 出Wawo v6only 500G流量 27年付","",0],
 ["1112013#0","wawo-hk-v6",12,0,0,30,null,null,null,null,20794,"[出]30出 WAWO 香港IPv6-only 27年付","",0],
 ["1111795#0","wawo-hk-v6",12,0,0,30,null,null,null,null,20794,"总价30出 WAWO 香港IPv6-only 27年付 附TQ报告","",0],
 ["1111397#0","wawo-hk-v6",12,0,0,30,null,null,null,null,20793,"【出】30出个wawo ipv6 only年付27","",0],
-["1111044#0","wawo-hk-v6",12,0,0,10,null,null,null,null,20793,"10元出 wawo 家 Hk-Kvm-ipv6-C組 - HK-ipv6only-0.5G-18 17.50CNY","",0],
 ["1109811#0","wawo-hk-v6",12,0,0,35,null,null,null,null,20793,"【出】35出个wawo ipv6 only年付27","",0],
 ["1109569#0","wawo-hk-v6",12,0,0,35,null,null,null,null,20792,"[出] 35出 WAWO Hk-Kvm-ipv6-C組 - HK-ipv6only-0.5G-18 27年付","",0],
+["1109319#0","wawo-hk-v6",12,0,0,35,null,null,null,null,20792,"【出】35出个wawo ipv6 only年付27","",0],
+["1109154#0","wawo-hk-v6",12,0,0,50,null,null,null,null,20792,"50出 wawo ipv6机 27.5/年","",0],
+["1109121#0","wawo-hk-v6",12,0,0,35,null,null,null,null,20792,"[出] 35R出 wawo hk only v6 27/年,NS邮箱转移","",0],
+["1108777#0","wawo-hk-v6",12,0,0,30,null,null,null,null,20792,"[出] 30R出 wawo hk only v6 27/年","",0],
+["1107894#0","wawo-hk-v6",12,0,0,30,null,null,null,null,20792,"出 wawo hk only v6 27/年 30R","",0],
+["1105050#0","wawo-hk-v6",12,0,0,35,null,null,null,null,20791,"【出】35出 wawo hk only v6 27/年","",0],
+["1102525#0","wawo-hk-v6",12,0,0,35,null,null,null,null,20790,"wawo hk only v6 27/年 35出","",0],
+["1099681#0","wawo-hk-v6",12,0,0,33,null,null,null,null,20789,"[出]wawo hk only v6 27/年 33出","",0],
+["1098527#0","wawo-hk-v6",12,0,0,35,null,null,null,null,20788,"35r出wawo HK-ipv6only 27/年,ns邮箱","",0],
+["1096412#0","wawo-hk-v6",12,0,0,35,null,null,null,null,20788,"35出一个wawo hk ipv6 27/年,ns邮箱转移","",0],
 ["1147610#1","racknerd-4c4g",12,0,0,null,null,null,0.4,null,20809,"出gullo年费2刀左右小鸡ny和fr,剩余价值4折出rn4c4g60g-10T大鸡。","",0],
 ["1127646#0","racknerd-4c4g",12,0,0,240,306.74,-107,0.78,348,20800,"剩余价值-107出 RackNerd 黑五款 - Los Angeles DC03 VPS: 4 vCPU / 4GB / 60GB SSD / 10TB - ","",0],
 ["1117360#0","racknerd-4c4g",12,0,0,180,null,null,null,null,20796,"[出]180出年抛rn4c4g抽奖机(今年黑五套餐那个),root交付","",0],
 ["1147561#1","ppf-glide-s2",1,1,0,null,null,35,null,null,20809,"【收】PPFlight GLIDE S1/S2,剩余+35,月付","",0],
 ["1117035#0","ppf-glide-s2",1,1,0,null,null,0,null,null,20796,"剩余价值收 ppf glide s2","",0],
 ["1147558#0","vmiss-hk-intl-basic",12,1,0,null,null,50,null,null,20809,"【收】溢价50,收VMISS CN.HK.INTL.Basic 14CAD款","",0],
-["1147553#0","v6vps-mini-60",12,1,0,null,null,65,null,null,20809,"溢价65收v6vps迁移机,年付6刀或月付0.6","",0],
-["1146624#0","v6vps-mini-60",12,1,0,null,null,65,null,null,20808,"[收]溢价65收v6vps迁移机,年付6刀或月付0.6","",0],
-["1142900#0","v6vps-mini-60",12,1,0,60,null,null,null,null,20807,"【 60收 】V6VPS 0.6迁移款 年付款的+剩余价值","",0],
-["1119720#0","v6vps-mini-60",12,1,0,80,null,null,null,null,20797,"80收v6vps 6年付的迁移款","",0],
-["1115042#0","v6vps-mini-60",12,1,0,null,null,25,null,null,20795,"溢价25 收 v6vps 0.6的 年付账单也接受","",0],
-["1111980#0","v6vps-mini-60",12,1,0,50,null,null,null,null,20794,"【收】50R收台v6vps 6刀年付款的 hkcloud迁移的","",0],
 ["1147548#0","vpstaxi-sg-3",12,0,0,15,4.41,10.59,3.4,8,20809,"15出 taix sg isp年付30 刀 还有 8天到期","",0],
 ["1143896#0","vpstaxi-sg-3",12,0,0,20,null,null,null,null,20807,"20块钱出个 taix taxi sg 月均2.5刀 年付30刀","",0],
 ["1143428#0","vpstaxi-sg-3",12,0,0,20,null,null,null,null,20807,"20块钱出个 taix taxi vps sg mini 30刀年付","",0],
@@ -17315,6 +17453,13 @@ self.NSP_SNAPSHOT = [
 ["881166#0","datawave-tw-std",1,0,0,20,null,null,null,null,20683,"20r出台datawave tw 10元/月 已上架交易所","",0],
 ["1147271#0","a:lazycat:JP|BIGLOBE|家宽|Mini|3折",0,0,0,45,null,null,null,null,20809,"【出】懒猫云BIGLOBE Mini 3 折日本真家宽 ¥45包push","",0],
 ["1096157#0","a:lazycat:JP|BIGLOBE|家宽|Mini|3折",0,0,0,60,null,null,null,null,20788,"【出】60出懒猫日本动态家宽 BIGLOBE Mini 三折","",0],
+["1147252#0","lazycat-pavlov-nano-1",1,0,0,100,null,null,null,null,20809,"[100出】懒猫 美国PAVLOV-动态家宽 PAVLOV Nano 一折月付2元","",0],
+["1147227#0","wawo-hk-v6-175",12,0,0,60,null,null,null,null,20809,"出 wawo 香港 IPv6 only,¥60 包 Push,续费 ¥17.5/年","",0],
+["1130726#0","wawo-hk-v6-175",12,0,0,60,17,43,3.53,null,20802,"【出】60出HK-ipv6only-0.5G-18 17.5元年缴,剩余价值17","",0],
+["1128240#0","wawo-hk-v6-175",12,0,0,37.5,null,null,null,null,20801,"37.5出wawo ipv6only 17.5续费","",0],
+["1117224#0","wawo-hk-v6-175",12,0,0,null,null,35,null,null,20796,"溢价35出wawo Hk-Kvm-ipv6-C組 年付 17.5","",0],
+["1111044#0","wawo-hk-v6-175",12,0,0,10,null,null,null,null,20793,"10元出 wawo 家 Hk-Kvm-ipv6-C組 - HK-ipv6only-0.5G-18 17.50CNY","",0],
+["1101144#0","wawo-hk-v6-175",12,0,0,10,null,null,null,null,20789,"10r出一个wawo ipv6 17.5年付","",0],
 ["1147214#0","datawave-lax-pre",12,0,0,60,null,null,null,null,20809,"[出] 60R DataWave LAX Premium 500G 三网优化","",0],
 ["1144547#0","datawave-lax-pre",12,0,0,400,null,null,null,null,20808,"【400出】出datawave bf-a us 368","",0],
 ["1138483#0","datawave-lax-pre",12,0,0,null,null,0,null,null,20805,"【出】Datawave LAX Premium 500G 正价机 剩余价值+push费","",0],
@@ -17342,6 +17487,13 @@ self.NSP_SNAPSHOT = [
 ["1111822#0","saltyfish-de-mini",12,1,0,null,null,850,null,null,20794,"[收]+850收咸鱼云fra.p1.mini年付60USD","",0],
 ["1111573#0","saltyfish-de-mini",12,1,0,null,null,500,null,null,20793,"【收】+500收咸鱼云fra.p1.mini $60/年","",0],
 ["1107562#0","saltyfish-de-mini",12,1,0,null,null,700,null,null,20792,"[收]+700收咸鱼云年付60刀fra.p1.mini","",0],
+["1147103#0","zouter-jp-std",1,1,0,null,null,40,null,null,20809,"【+40】收 Zouter JP 16.8月付","",0],
+["1128300#0","zouter-jp-std",1,1,0,50,null,null,null,null,20801,"[收]50收Zouter JP BGP Global - Standard 16.8首发款","",0],
+["1116897#0","zouter-jp-std",1,1,0,null,null,55,null,null,20796,"+55收zouter 216,16.8每月","",0],
+["1111218#0","zouter-jp-std",1,1,0,null,null,60,null,null,20793,"溢价60收 zouter jp 月付 16.8","",0],
+["1103895#0","zouter-jp-std",1,1,0,null,null,50,null,null,20790,"溢价50收zouter jp 16.8","",0],
+["1099637#0","zouter-jp-std",1,1,0,null,null,50,null,null,20789,"溢价50收 zouter jp 16.8月付","",0],
+["1095725#0","zouter-jp-std",1,1,0,null,null,30,null,null,20787,"+30收zouter jp首发款月付16.8的 85/216段都行,intel的就好","",0],
 ["1147001#0","a:yunyoo:LAX|Basic|Std",0,0,0,null,null,0,null,null,20809,"收到别的鸡了,剩余价值出云悠洛杉矶C.Std.T - Basic 联通快乐","",0],
 ["1142754#0","a:yunyoo:LAX|Basic|Std",0,0,0,null,null,0,null,null,20807,"剩余价值出云悠洛杉矶c std T basic","",0],
 ["1135687#0","a:yunyoo:LAX|Basic|Std",0,0,0,18,18,0,1,null,20804,"剩余价值18出一台 云悠 洛杉矶C.Std.T - Basic","",0],
@@ -17539,9 +17691,7 @@ self.NSP_SNAPSHOT = [
 ["1145749#0","jcloud-high01",3,1,0,null,null,200,null,null,20808,"剩余+200 收个JCloud ECO 1或high01","",0],
 ["1129484#0","jcloud-high01",3,1,0,null,null,200,null,null,20801,"【收】+200 收JCloud ECO 01或者HIGH 01","",0],
 ["1128403#0","jcloud-high01",3,1,0,null,null,200,null,null,20801,"【收】剩余+200收JCLOUD HIGH 01","",0],
-["1125997#0","jcloud-high01",3,1,0,null,null,260,null,null,20800,"[收]+260 收 jcloud eco +28 收high 01","",0],
 ["1124450#0","jcloud-high01",3,1,0,null,null,200,null,null,20799,"收一台jcloud high01 +200","",0],
-["1098659#0","jcloud-high01",3,1,0,null,null,100,null,null,20788,"【收】JCloud +100收eco01, +60收high01","",0],
 ["1145709#0","akko-de-299",12,0,0,null,null,230,null,null,20808,"【出】溢价230出akko德国法兰克福KVM-CN2-A1 mini 299/年","",0],
 ["1145696#0","qqpw-35",1,1,0,null,null,350,null,null,20808,"+350收个QQPW老35刀VDS月付","",0],
 ["1145690#0","a:highend:Seednet|$25",0,0,0,326,null,null,null,null,20808,"加150一共326出刚续费HighEndNetwork家seednet Lavender续费25刀","",0],
@@ -17589,11 +17739,9 @@ self.NSP_SNAPSHOT = [
 ["1099602#0","vpstaxi-jp-mini",12,0,0,235,null,null,null,null,20789,"摸完了 235出taxi 10刀年付jp小鸡","",0],
 ["1145364#0","a:bero:1C2G",0,0,0,120,120,0,1,308,20808,"【出】剩余价值120元出,bero Ryzen 9950X 1c2g剩余308天","",0],
 ["1145339#0","a:lazycat:家宽|3折|¥4.5",1,0,0,45,null,null,null,null,20808,"【45出】懒猫云美区家宽3折款,4.5元/月","",0],
-["1145324#0","zouter-hk-std",1,0,0,null,null,0,null,null,20808,"【出】HK-BGP-Standard 19.8在售款 不适合我用 剩余出掉哇","",0],
-["1102370#0","zouter-hk-std",1,0,0,110,null,null,null,null,20790,"110出Zouter hk 老款9.9 2T流量","",0],
-["1099387#0","zouter-hk-std",1,0,0,110,null,null,null,null,20789,"110出Zouter hk老款 9.9月付 2T流量","",0],
-["1093019#0","zouter-hk-std",1,0,0,120,null,null,null,null,20787,"总价120出Zouter hk 老款9.9 2T流量","",0],
-["884443#0","zouter-hk-std",1,0,0,12,null,null,null,null,20685,"出Zouter HK 19.8那款,还有30天,12元","",0],
+["1145324#0","zouter-hk-std-198",1,0,0,null,null,0,null,null,20808,"【出】HK-BGP-Standard 19.8在售款 不适合我用 剩余出掉哇","",0],
+["1117527#0","zouter-hk-std-198",1,0,0,8,null,null,null,null,20796,"[8元出]Zouter 新19.80HK,下个月1号到期","",0],
+["884443#0","zouter-hk-std-198",1,0,0,12,null,null,null,null,20685,"出Zouter HK 19.8那款,还有30天,12元","",0],
 ["1145314#0","ppf-lift-s2",12,0,0,495.5,329.5,166,1.5,363,20808,"溢价166出ppflight lift s2(历史套餐)目前年付2027.12.19到期","",0],
 ["1110874#0","ppf-lift-s2",12,0,0,null,null,0,null,null,20793,"【剩余价值出】PPF lift s2 年付49刀","",0],
 ["1145308#0","a:euk:1C1G",0,0,0,5,null,null,null,null,20808,"[出] 总价¥5 euk RBX 1C1G25G 流量不限 中奖机","",0],
@@ -17639,8 +17787,6 @@ self.NSP_SNAPSHOT = [
 ["1100035#0","cloudnium-sea-79",1,0,0,20,null,null,null,null,20789,"20出牛马云0.79 西雅图","",0],
 ["1097047#0","cloudnium-sea-79",1,0,0,10,null,null,null,null,20788,"【10r出】牛马云西雅图0.79","",0],
 ["1145257#0","datawave-sg-std",1,1,0,12,null,null,null,null,20808,"收datawave SG ¥12 或者¥10.8 月付","",0],
-["1144587#0","datawave-sg-std",1,1,0,30,null,null,null,null,20808,"收 datawave sg 12/m 30收 10.8/月 40收","",0],
-["1141573#0","datawave-sg-std",1,1,0,30,null,null,null,null,20806,"收 datawave sg 12/m 30收 10.8/月 40收","",0],
 ["1140917#0","datawave-sg-std",1,1,0,null,null,20,null,null,20806,"+20收一台datawave sg 12/月","",0],
 ["1131689#0","datawave-sg-std",1,1,0,null,null,30,null,null,20802,"【收】溢价30收个datawave sg 月付10.8","",0],
 ["1145207#0","a:greencloud:JP|软银|Storage|$120",36,0,0,null,null,0,null,null,20808,"【出】剩余价值出 绿云2T大盘鸡 2h6G 2T存储 2T流量 三年付120刀 JP 软银 不包10刀push","",0],
@@ -17668,10 +17814,10 @@ self.NSP_SNAPSHOT = [
 ["1124600#0","niihost-tw-hinet",1,0,0,7,null,null,null,null,20799,"7块出 NiiHost-2027 跨年秒杀 $0.99/月","",0],
 ["1116691#0","niihost-tw-hinet",1,0,0,200,null,null,null,null,20796,"200出 niihost hinet 0.99刀月付","",0],
 ["1144822#0","a:digitalfyre:SG|16C16G",0,1,0,null,null,671,null,null,20808,"收digitalfyre-sg-16c16g,+100u","",0],
-["1144813#0","bestvm-us-pro",1,0,0,20,2.27,17.73,8.81,6,20808,"【出】20出 BestVM 美国Pro 5折 11.5/月(12.27到期),seek.li 原邮 push","",0],
-["1136473#0","bestvm-us-pro",1,0,0,25,null,null,null,null,20804,"总价25出bestVM美国Pro月付11.5","",0],
-["1125980#0","bestvm-us-pro",1,0,0,30,null,null,null,null,20800,"总价30出bestVM美国Pro月付11.5","",0],
-["915676#0","bestvm-us-pro",1,0,0,30,null,null,null,null,20703,"30Push出BestVM US 月付11.5","",0],
+["1144813#0","bestvm-us-pro-115",1,0,0,20,2.27,17.73,8.81,6,20808,"【出】20出 BestVM 美国Pro 5折 11.5/月(12.27到期),seek.li 原邮 push","",0],
+["1136473#0","bestvm-us-pro-115",1,0,0,25,null,null,null,null,20804,"总价25出bestVM美国Pro月付11.5","",0],
+["1125980#0","bestvm-us-pro-115",1,0,0,30,null,null,null,null,20800,"总价30出bestVM美国Pro月付11.5","",0],
+["915676#0","bestvm-us-pro-115",1,0,0,30,null,null,null,null,20703,"30Push出BestVM US 月付11.5","",0],
 ["1144805#0","starrydns-jp",12,0,0,130,null,null,null,null,20808,"【130出】StarryDNS,日本大阪,年付20刀","",0],
 ["1142715#0","starrydns-jp",12,0,0,null,null,0,null,null,20807,"剩余价值出starrydns 1c1g 日本大阪 年付20刀","",0],
 ["1137095#0","starrydns-jp",12,0,0,140,null,null,null,null,20804,"140出starrydns日本1c1g 年付20刀","",0],
@@ -17814,16 +17960,6 @@ self.NSP_SNAPSHOT = [
 ["1110951#0","lightlayer-sjc-49",1,0,0,null,null,40,null,null,20793,"剩余+40出 lightlayer sjc 4.9 未过白","",0],
 ["1100852#0","lightlayer-sjc-49",1,0,0,69,69,50,1,null,20789,"溢价50 +剩余价值 69出 lightlayer 4.9刀 154段(非事故段) 走官网push需自备一个官网的账号","",0],
 ["891071#0","lightlayer-sjc-49",1,0,0,35,null,null,null,null,20689,"【出】35出LightLayer 4.9刀/月 154.82段(未送中)","",0],
-["1143993#0","wawo-hk-v6",12,1,0,40,null,null,null,null,20807,"【收】wawo香港IPv6 only小鸡,预算40以内","",0],
-["1135728#0","wawo-hk-v6",12,1,0,35,null,null,null,null,20804,"35收一个wawo v6only 27年付","",0],
-["1134974#0","wawo-hk-v6",12,1,0,30,null,null,null,null,20803,"30收个wawo27/y","",0],
-["1132545#0","wawo-hk-v6",12,1,0,30,null,null,null,null,20802,"30收一个wawo v6only 27年付","",0],
-["1116298#0","wawo-hk-v6",12,1,0,null,null,60,null,null,20796,"溢价60收Wawo HKBN-0.5G-21-LS 27.5R/年","",0],
-["1113677#0","wawo-hk-v6",12,1,0,null,null,15,null,null,20794,"+15收wawo年付17.5 onlyv6机","",0],
-["1112447#0","wawo-hk-v6",12,1,0,30,null,null,null,null,20794,"(收)30收wawo ipv6only 年付27的","",0],
-["1000195#0","wawo-hk-v6",12,1,0,36,null,null,null,null,20747,"36 收个 wawo HK-ipv6only 27/y 玩玩","",0],
-["987498#0","wawo-hk-v6",12,1,0,38.8,null,null,null,null,20742,"跟风38.8r收个wawo HK-ipv6only-0.5G 27r/y-贴在就收","",0],
-["984255#0","wawo-hk-v6",12,1,0,40,null,null,null,null,20740,"40收台Wawo HK-ipv6only-0.5G-18 ¥27一年","",0],
 ["1143948#0","a:dedione:LAX|CMIN2|$29.9",12,0,0,null,null,0,null,null,20807,"【出】dedione lax cmin2+cuii年付款 29.9刀剩余价值","",0],
 ["1143853#0","a:wuliao:SG|NAT|V2|¥56",12,0,0,40,null,null,null,null,20807,"【40出】56IDC 无聊云 新加坡 KVM NAT V2 DC2 年付56","",0],
 ["1143828#0","a:po0:HK|T1|Nano",0,0,0,150,null,null,null,null,20807,"【出鸡】150 出po0香港T1 nano 12期六折款","",0],
@@ -17861,11 +17997,9 @@ self.NSP_SNAPSHOT = [
 ["1129186#0","bwg-amsterdam",12,1,0,null,null,999.99,null,null,20801,"【收】瓦工荷兰改油+999.99收,原油+1499.99收","",0],
 ["1129170#0","bwg-amsterdam",12,1,0,null,null,1500,null,null,20801,"「收」搬瓦工荷兰Amsterdam 「原邮+1500」「改邮 +1000」","",0],
 ["1127985#0","bwg-amsterdam",12,1,0,null,null,1900,null,null,20801,"「收」搬瓦工荷兰Amsterdam 「原邮+1900」「改邮 +1000」","",0],
-["1127391#0","bwg-amsterdam",12,1,0,null,null,1400,null,null,20800,"【收】+1400收原油BWH瓦工荷兰 +1000收改邮","",0],
 ["1127066#0","bwg-amsterdam",12,1,0,null,null,1000,null,null,20800,"【收】瓦工荷兰+1000收","",0],
 ["1124888#0","bwg-amsterdam",12,1,0,null,null,1001,null,null,20799,"+1001收改邮瓦工荷兰","",0],
 ["1124525#0","bwg-amsterdam",12,1,0,null,null,1900,null,null,20799,"「收」搬瓦工荷兰Amsterdam 「原邮+1900」「改邮 +1000」","",0],
-["1122880#0","bwg-amsterdam",12,1,0,null,null,1300,null,null,20798,"【收】+1300收原油BWH瓦工荷兰 +900收改邮","",0],
 ["1121173#0","bwg-amsterdam",12,1,0,null,null,1100,null,null,20798,"[收]+1100瓦工荷兰Amsterdam二手改邮","",0],
 ["1121138#0","bwg-amsterdam",12,1,0,null,null,1200,null,null,20798,"【收】搬瓦工荷兰Amsterdam 「原邮+1200」「改邮 +666」","",0],
 ["1121135#0","bwg-amsterdam",12,1,0,null,null,1500,null,null,20798,"【收】搬瓦工荷兰Amsterdam 「原邮+1500」「改邮 +888」","",0],
@@ -17905,7 +18039,6 @@ self.NSP_SNAPSHOT = [
 ["1130432#0","dmit-lax-palm",12,1,0,null,null,3400,null,null,20802,"(收)🐔!!!溢价3400!!!LAX.AN4.Pro.PalmSpring老款2.2T","",0],
 ["1129831#0","dmit-lax-palm",12,1,0,null,null,3000,null,null,20801,"+3000收Dmit 棕榈泉Palm Springs 90$款","",0],
 ["1129596#0","dmit-lax-palm",12,1,0,null,null,3000,null,null,20801,"溢价3000+剩余收个DMIT大妈LAX.AN4.Pro.PalmSpring 棕榈泉2.2T款","",0],
-["1108903#0","dmit-lax-palm",12,1,0,null,null,2000,null,null,20792,"溢价2000收Dmit棕榈泉,溢价2500收尔湾Irvine","",0],
 ["1108573#0","dmit-lax-palm",12,1,0,null,null,2000,null,null,20792,"【收】+2000 收dmit 棕榈泉","",0],
 ["1108298#0","dmit-lax-palm",12,1,0,null,null,2500,null,null,20792,"+2500收dmit 棕榈泉","",0],
 ["1107707#0","dmit-lax-palm",12,1,0,null,null,2000,null,null,20792,"+2000 收 大妈 棕榈泉 palm Spring","",0],
@@ -17924,21 +18057,6 @@ self.NSP_SNAPSHOT = [
 ["1093637#0","xiyun-hk",1,0,0,40,null,null,null,null,20787,"40元出(包push)汐云HK 香港三网精品进阶款 6折款","",0],
 ["1093125#0","xiyun-hk",1,0,0,30,null,null,null,null,20787,"【出】30包push 出一台汐云HK 6折","",0],
 ["1035186#0","xiyun-hk",1,0,0,20,null,null,null,null,20763,"【出】20r出汐云 24月付香港三网精品入门款","",0],
-["1143385#0","zouter-jp-std",0,1,0,null,null,70,null,null,20807,"溢价70 收zouter jp 2TB 月付年付都可","",0],
-["1139817#0","zouter-jp-std",0,1,0,null,null,70,null,null,20805,"溢价70收 zouter JP 首发2T 流量 216段","",0],
-["1139575#0","zouter-jp-std",0,1,0,null,null,60,null,null,20805,"溢价60收 zouter JP 首发2T 流量 216段","",0],
-["1137321#0","zouter-jp-std",0,1,0,null,null,50,null,null,20804,"溢价50收一台ZOUTER JP日本 2T 流量款","",0],
-["1136114#0","zouter-jp-std",0,1,0,null,null,50,null,null,20804,"+50 收zouter jp 首发2t款","",0],
-["1134706#0","zouter-jp-std",0,1,0,null,null,50,null,null,20803,"溢价50收一台ZOUTER JP日本 216号段,2T流量首发款。","",0],
-["1128629#0","zouter-jp-std",0,1,0,null,null,50,null,null,20801,"溢价50收一台ZOUTER日本 216号段,2T流量首发款。","",0],
-["1118826#0","zouter-jp-std",0,1,0,null,null,70,null,null,20797,"溢价70收 zouter jp","",0],
-["1117416#0","zouter-jp-std",0,1,0,150,null,null,null,null,20796,"150收 zouter jp","",0],
-["1117351#0","zouter-jp-std",0,1,0,70,null,30,null,null,20796,"【总价70收月付/剩余+30收年付】zouter jp 首发2T版本","",0],
-["1110585#0","zouter-jp-std",0,1,0,null,null,60,null,null,20793,"溢价60收 zouter jp 首发 2T流量","",0],
-["1100700#0","zouter-jp-std",0,1,0,150,null,null,null,null,20789,"150收 zouter jp","",0],
-["1094307#0","zouter-jp-std",0,1,0,null,null,15,null,null,20787,"[收]Zouter JP 非原生溢价15","",0],
-["1093114#0","zouter-jp-std",0,1,0,null,null,150,null,null,20787,"溢价150收 Zouter JP日本 原生IP AMD","",0],
-["1083160#0","zouter-jp-std",0,1,0,null,null,130,null,null,20783,"【收】+130收Zouter 原生 JP","",0],
 ["1143342#0","a:hytron:1折|$0.63",1,0,0,30,null,null,null,null,20807,"[出] 30R 海创1折鸡 0.63$/月","",0],
 ["1143314#0","vpstaxi-sg-mini",12,1,0,180,null,null,null,null,20807,"180 收 taxi vps sg 10 刀年付","",0],
 ["1114261#0","vpstaxi-sg-mini",12,1,0,170,null,null,null,null,20795,"170 收 taxi sg 10刀年付 taix","",0],
@@ -17960,9 +18078,6 @@ self.NSP_SNAPSHOT = [
 ["1133052#0","cstserver-hk-99",12,1,0,null,null,230,null,null,20803,"+230收个Cst 9.9 hk","",0],
 ["1131285#0","cstserver-hk-99",12,1,0,null,null,210,null,null,20802,"+210收个Cst 9.9 hk","",0],
 ["1129231#0","cstserver-hk-99",12,1,0,null,null,200,null,null,20801,"+200收个Cst 9.9 hk","",0],
-["1143045#0","hostdzire-jp-4c6g",12,1,0,null,null,200,null,null,20807,"溢价200收hostdzire jp 4 vCPU 6 GiB 100 GB 25T 34刀年付或99刀三年付","",0],
-["1134303#0","hostdzire-jp-4c6g",12,1,0,null,null,188,null,null,20803,"溢价188收hostdzire jp 4 vCPU 6 GiB 100 GB 25T 34刀年付搞个亚太用用","",0],
-["1130604#0","hostdzire-jp-4c6g",12,1,0,null,null,200,null,null,20802,"【收】溢价200收 hostdzire JP 34刀年付 原邮","",0],
 ["1143031#0","a:vpstown:Storage",0,0,0,null,null,0,null,null,20807,"剩余价值 PUSH出VPS.Town A2大盘鸡","",0],
 ["1142972#0","a:raksmart:家宽|$2.37",1,1,0,null,null,20,null,null,20807,"【收】+20收 Raksmart ISP 2.37USD/月","",0],
 ["1142967#0","a:bytevirt:SG|VPS-2048",0,0,0,42,null,null,null,null,20807,"42元包push,bytevirt 新加坡 SG VPS-2048-KVM-SG","",0],
@@ -17972,6 +18087,10 @@ self.NSP_SNAPSHOT = [
 ["1142918#0","pqs-hinet-555",1,1,0,null,null,400,null,null,20807,"【收】溢价400收pqs hinet月付55r","",0],
 ["1142906#0","a:bage:LAX|TINY|$14.69",0,0,0,350,null,null,null,null,20807,"【总350包PUSH出】BAGE Los Angeles2 - TINY 14.69刀","",0],
 ["1127979#0","a:bage:LAX|TINY|$14.69",0,0,0,400,null,null,null,null,20801,"【总400包PUSH出】BAGE Los Angeles2 - TINY 14.69刀","",0],
+["1142900#0","v6vps-mini-60",12,1,0,60,null,null,null,null,20807,"【 60收 】V6VPS 0.6迁移款 年付款的+剩余价值","",0],
+["1119720#0","v6vps-mini-60",12,1,0,80,null,null,null,null,20797,"80收v6vps 6年付的迁移款","",0],
+["1115042#0","v6vps-mini-60",12,1,0,null,null,25,null,null,20795,"溢价25 收 v6vps 0.6的 年付账单也接受","",0],
+["1111980#0","v6vps-mini-60",12,1,0,50,null,null,null,null,20794,"【收】50R收台v6vps 6刀年付款的 hkcloud迁移的","",0],
 ["1142899#0","a:vpstaxi:SG|$5",0,0,0,null,null,0,null,null,20807,"[出]33.75实际支付剩余价值出taxisg5刀,刚刚开机的。测试我的tg搞的。","",0],
 ["1142829#0","bwg-gia-e",3,0,0,150,102.86,47.14,1.46,28,20807,"【出】搬瓦工绝版 DC9 CN2 GIA-E 20G 1T($49.99/季 可改$169.99/年)|27年1月17到期|三网0丢包|改邮150元","",0],
 ["1140571#0","bwg-gia-e",3,0,0,null,null,null,0.8,null,20806,"(卖家委托)剩余价值8折改邮箱出 SPECIAL 20G KVM PROMO V5 - CN2 GIA ECOMMERCE 49刀季付送迪拜","",0],
@@ -18007,6 +18126,14 @@ self.NSP_SNAPSHOT = [
 ["1111036#0","qqpw-35",1,0,0,null,null,388,null,null,20793,"+388预出个QQPW 35刀月付","",0],
 ["1108220#0","qqpw-35",1,0,0,null,null,400,null,null,20792,"[出]剩余价值+400出QQPW老35刀VDS Intern","",0],
 ["1108202#0","qqpw-35",1,0,0,null,null,500,null,null,20792,"[出]剩余价值+500出QQPW老35刀VDS Reliable","",0],
+["1142432#0","zouter-jp-std",1,0,0,90,null,null,null,null,20807,"【出】Zouter JP 日本首发款 AMD 2T流量 16.8元/月 216段 总价90","",0],
+["1139648#0","zouter-jp-std",1,0,0,88,null,null,null,null,20805,"【88出】Zouter JP 16.8 216段","",0],
+["1116778#0","zouter-jp-std",1,0,0,null,null,90,null,null,20796,"+90出zouter jp 16.8每月 2T","",0],
+["1105598#0","zouter-jp-std",1,0,0,70,null,null,null,null,20791,"70 出 zouter jp 月付 16.8 216","",0],
+["1095617#0","zouter-jp-std",1,0,0,70,null,null,null,null,20787,"70出一个Zouter JP 216AMD首发16.8月付","",0],
+["1095091#0","zouter-jp-std",1,0,0,70,null,null,null,null,20787,"70出个zouter jp首发16.8 2t 216","",0],
+["1094863#0","zouter-jp-std",1,0,0,70,null,null,null,null,20787,"70出个zouter jp首发16.8 2t 216","",0],
+["951681#0","zouter-jp-std",1,0,0,50,null,null,null,null,20723,"50 出 Zouter JP 首发 16.8/月 IP 85段 intel","",0],
 ["1142421#0","neburst-hk",3,1,0,null,null,1300,null,null,20807,"【收】🍭溢价1300 收奶爸neburst HK 55刀季付款","",0],
 ["1127894#0","neburst-hk",3,1,0,null,null,1300,null,null,20801,"【收】🍭溢价1300 收奶爸neburst HK 55刀季付款","",0],
 ["1124336#0","neburst-hk",3,1,0,null,null,1300,null,null,20799,"【收】🍟溢价1300 收奶爸neburst HK 55刀季付款","",0],
@@ -18025,18 +18152,21 @@ self.NSP_SNAPSHOT = [
 ["1142344#0","a:bwg:THE PLAN|V2",0,1,0,1000,null,600,null,null,20807,"溢价600收搬瓦工改邮The plan或 V2 原邮1000收","",0],
 ["1142330#0","dmit-lax-an5-eb-pocket",0,1,0,null,null,500,null,null,20807,"+500,收DMIT AN5 EB POCKET,有大佬出吗?","",0],
 ["1120456#0","dmit-lax-an5-eb-pocket",0,1,0,null,null,1300,null,null,20797,"晚上热闹,继续上头,溢价1300收dmit lax an5 eb pocket","",0],
+["1142159#0","bwg-gia-e",3,1,0,null,null,0,null,null,20806,"【收】剩余价值收 搬瓦工 CN2 GIA-E 20G 1T($49.99/季),走中介,费用我出","",0],
+["1140935#0","bwg-gia-e",3,1,0,null,null,0,null,null,20806,"【收】剩余价值收 搬瓦工 CN2 GIA-E 20G 1T($49.99/季),走中介,费用我出","",0],
+["1129227#0","bwg-gia-e",3,1,0,null,null,0,null,null,20801,"剩余价值收一下搬瓦工cn2 gia-E 49.9/季付款~","",0],
+["1127172#0","bwg-gia-e",3,1,0,null,null,null,0.9,null,20800,"剩余价值9折收一下搬瓦工cn2 gia-E 49.9/季付款~","",0],
+["1097889#0","bwg-gia-e",3,1,0,null,null,50,null,null,20788,"【收】溢价50元收瓦工49.99季付,原邮,或者用DMIT10.9的换。","",0],
 ["1142154#0","ppf-lite-m2",12,0,0,null,null,0,null,null,20806,"【出】剩余价值出PPF的LITE M2年付","",0],
 ["1142105#0","a:dmit:HK|T1|$33",12,0,0,null,null,0,null,null,20806,"原价出一台DMIT HK T1 33刀年付9折款","",0],
 ["1142093#0","cloudcone-2c2g",12,1,0,90,null,null,null,null,20806,"90收90出CloudCone CC 2C 2G 120G $14.99 年付","",0],
 ["1142074#0","zouter-jp-std",12,1,0,null,null,50,null,null,20806,"[收]+50 zouter jp 年168","",0],
-["1141450#0","zouter-jp-std",12,1,0,null,null,168,null,null,20806,"+168 收一台Zouter amd jp 14段","",0],
 ["1134847#0","zouter-jp-std",12,1,0,null,null,50,null,null,20803,"【收】剩余+50收台Zouter JP BGP Global - Standard-Debut 2T年付167(14/月)","",0],
 ["1126774#0","zouter-jp-std",12,1,0,null,null,50,null,null,20800,"[收]+50收zouter jp年付167","",0],
 ["1124866#0","zouter-jp-std",12,1,0,null,null,40,null,null,20799,"[继续收]溢价 40 zouter jp 年付 168","",0],
 ["1124108#0","zouter-jp-std",12,1,0,null,null,40,null,null,20799,"[收] 溢价40 zouter jp年付168","",0],
 ["1120310#0","zouter-jp-std",12,1,0,null,null,80,null,null,20797,"【收】+80收ZOUTER的JP,年付168,原生IP款。","",0],
 ["1106448#0","zouter-jp-std",12,1,0,null,null,50,null,null,20791,"+50 收个zouter JP 216 168年付","",0],
-["1099513#0","zouter-jp-std",12,1,0,null,null,50,null,null,20789,"溢价50 收Zouter 首发 JP 年付,IP段无所谓","",0],
 ["1141970#0","a:polocloud:仅V6|¥1",1,0,0,6,null,null,null,null,20806,"【出】polocloud 纯 ipv6 1元/月 6元出","",0],
 ["1141950#0","zouter-jp-storage",0,0,0,null,null,0,null,null,20806,"【出】剩余出 Zouter 大盘鸡 JP BGP Global - Storage - Debut","",0],
 ["1120266#0","zouter-jp-storage",0,0,0,233,null,30,null,null,20797,"【出】剩余+30 总价233 Zouter JP BGP Global - Storage - Debut 500G Intel 85段","",0],
@@ -18102,13 +18232,6 @@ self.NSP_SNAPSHOT = [
 ["1141201#0","a:yunyoo:LAX|9929|CMIN2|Basic|Std",0,0,0,10,null,null,null,null,20806,"[总价10元]云悠洛杉矶C.Std.T - Basic2027-01-02 CMIN2+9929","",0],
 ["1105209#0","a:yunyoo:LAX|9929|CMIN2|Basic|Std",0,0,0,16,16,0,1,null,20791,"剩余价值16元出yunyoo 云悠 洛杉矶C.Std.T - Basic 联通电信 9929 + 移动 CMIN2","",0],
 ["1096680#0","a:yunyoo:LAX|9929|CMIN2|Basic|Std",0,0,0,19,19,0,1,null,20788,"【出】剩余价值19元出yunyoo 云悠 洛杉矶C.Std.T - Basic 联通电信 9929 + 移动 CMIN2","",0],
-["1141154#0","novix-las-cox-lite",0,1,0,null,null,1000,null,null,20806,"偷个标题【收】诺联NovixLink LAS-COX Lite 老款2T(季付款+700/年付款+1000)","",0],
-["1126443#0","novix-las-cox-lite",0,1,0,null,null,1000,null,null,20800,"【收家宽】诺联NovixLink LAS-COX Lite 老款2T(季付款+700/年付款+1000)","",0],
-["1116506#0","novix-las-cox-lite",0,1,0,null,null,300,null,null,20796,"【收】+300 收台诺联Cox 季付/年付(1T/都行,不要月付)","",0],
-["1084774#0","novix-las-cox-lite",0,1,0,null,null,660,null,null,20784,"溢价660 包中介 收 诺联LAS-COX Lite 老款","",0],
-["1084768#0","novix-las-cox-lite",0,1,0,700,null,null,null,null,20784,"700收诺联cox老款","",0],
-["1051549#0","novix-las-cox-lite",0,1,0,null,null,300,null,null,20770,"[收] +300收诺联cox 新款老款都行","",0],
-["967969#0","novix-las-cox-lite",0,1,0,null,null,180,null,null,20732,"溢价180【收】novix真家宽LAS-COX Lite 轻量版 老款2T流量","",0],
 ["1141117#0","dmit-tyo-shinagawa",12,0,0,null,null,2500,null,null,20806,"(卖家委托)溢价2500出dmit的品川239+echo美西","",0],
 ["1128939#0","dmit-tyo-shinagawa",12,0,0,null,null,4000,null,null,20801,"+4000出品川(TYO.AS3.Pro.Shinagawa)199","",0],
 ["1093017#0","dmit-tyo-shinagawa",12,0,0,null,null,5000,null,null,20787,"溢价5000出 Dmit TYO.AS3.Pro.Shinagawa 199刀+LAX.AN4.Pro.Echo (TYO)","",0],
@@ -18177,6 +18300,18 @@ self.NSP_SNAPSHOT = [
 ["1129506#0","shandun-us-premium",1,1,0,null,null,10,null,null,20801,"(收)剩余价值+10收shandun 三网各自优化4刀款","",0],
 ["1127783#0","shandun-us-premium",1,1,0,null,null,25,null,null,20800,"【收】闪盾 US Pre 4刀(+25r) / DE 9929 3刀(+15r) 剩余价值收 我出push","",0],
 ["1124672#0","shandun-us-premium",1,1,0,null,null,0,null,null,20799,"【收】剩余收一个闪盾shandun US premium 200M-500g","",0],
+["1140243#0","v6vps-mini-60",1,1,0,null,null,65,null,null,20805,"+65收v6vps 0.6刀月付","",0],
+["1135927#0","v6vps-mini-60",1,1,0,80,null,null,null,null,20804,"【收】80收一台V6vps的0.6月付款","",0],
+["1135579#0","v6vps-mini-60",1,1,0,null,null,40,null,null,20804,"溢价40收v6vps 0.6月付款","",0],
+["1134935#0","v6vps-mini-60",1,1,0,30,null,null,null,null,20803,"收-30总价 v6vps 0.6刀/月的迁移款","",0],
+["1134411#0","v6vps-mini-60",1,1,0,40,null,null,null,null,20803,"40收台v6vps 0.6月付","",0],
+["1128338#0","v6vps-mini-60",1,1,0,null,null,30,null,null,20801,"溢价30收v6vps 0.6月付款","",0],
+["1125651#0","v6vps-mini-60",1,1,0,10,null,null,null,null,20800,"[收机]10r 收v6vps v6 0.6刀月付 账单 不想续费的可以出给我","",0],
+["1117508#0","v6vps-mini-60",1,1,0,40,null,null,null,null,20796,"40收 v6vps 0.6 月付","",0],
+["1115519#0","v6vps-mini-60",1,1,0,30,null,null,null,null,20795,"【收】30收hkc迁移v6vps 0.6月付","",0],
+["1113644#0","v6vps-mini-60",1,1,0,null,null,25,null,null,20794,"+25收hkcloud迁移款0.6刀/月","",0],
+["1110907#0","v6vps-mini-60",1,1,0,null,null,10,null,null,20793,"+10收个香港v6vps,0.6月付","",0],
+["1108688#0","v6vps-mini-60",1,1,0,10,null,null,null,null,20792,"趁乱10块收hkcloud miniv6 0.6/m 或 15收v6vps 0.48/m","",0],
 ["1140187#0","a:isvoro:CN2|4C4G|¥240",12,0,0,520,null,null,null,null,20805,"明盘520出ISVORO CN21 4C4G40G硬盘 月流量1800G 240/年","",0],
 ["1140138#0","a:wuliao:JP|NAT|FI|Max|老款",0,0,0,30,null,null,null,null,20805,"30r改邮出56idc jp nat,芬兰Max(老款)","",0],
 ["1140009#0","ccs-1c1g-1099",12,0,0,65,51.48,13.52,1.26,255,20805,"65出colocrossing 1c1g40T $10.99 /年 2027.8.30到期","",0],
@@ -18189,10 +18324,15 @@ self.NSP_SNAPSHOT = [
 ["1139898#0","a:lamhosting:JP|¥16.99",1,0,0,50,30.7,19.3,1.63,55,20805,"【总价50出】日本线路🐔 Lamhosting JPCR-A 月付 16.99元丨三网直连丨G口 ,续费到2月11日,包push","",0],
 ["1139879#0","a:smarthost:LAS|1C1G|$10.95",12,0,0,80,null,null,null,null,20805,"80出 smarthost 1C1G10G Las Vegas 10.95/y (AMD款)","",0],
 ["1139837#0","lazycat-hkg3",0,1,0,260,null,null,null,null,20805,"260收懒猫HKG3大杯1折","",0],
+["1139817#0","zouter-jp-std",0,1,0,null,null,70,null,null,20805,"溢价70收 zouter JP 首发2T 流量 216段","",0],
+["1139575#0","zouter-jp-std",0,1,0,null,null,60,null,null,20805,"溢价60收 zouter JP 首发2T 流量 216段","",0],
+["1136114#0","zouter-jp-std",0,1,0,null,null,50,null,null,20804,"+50 收zouter jp 首发2t款","",0],
+["1134706#0","zouter-jp-std",0,1,0,null,null,50,null,null,20803,"溢价50收一台ZOUTER JP日本 216号段,2T流量首发款。","",0],
+["1128629#0","zouter-jp-std",0,1,0,null,null,50,null,null,20801,"溢价50收一台ZOUTER日本 216号段,2T流量首发款。","",0],
+["1110585#0","zouter-jp-std",0,1,0,null,null,60,null,null,20793,"溢价60收 zouter jp 首发 2T流量","",0],
 ["1139804#0","saltyfish-sjc-mini",3,0,0,null,null,550,null,null,20805,"溢价550出咸鱼云sjc 季付20.4刀有人要吗","",0],
 ["1139776#0","a:kuroit:UK|£21",36,0,0,210,null,null,null,null,20805,"210出Kuroit 英国伦敦 黑五款 21英镑/三年","",0],
 ["1139770#0","a:vmiss:JP|Core|Std|C$21.6",1,1,0,null,null,0,null,null,20805,"剩余价值收 VMISS-JP.TKY.STD.Core 9折款 21.6/月,或者更高一级","",0],
-["1139704#0","a:lightlayer:HK|$5",1,1,0,null,null,30,null,null,20805,"[+30收]Lightlayer 20M 1T/月 HK 5刀/月或者50刀/年","",0],
 ["1139697#0","cloudsilk-4837",12,1,0,null,null,50,null,null,20805,"【收】+50收留心碎白丝云4837 299年付","",0],
 ["1098426#0","cloudsilk-4837",12,1,0,null,null,75,null,null,20788,"白丝今晚放了299的货?溢价75收1个有没有人出?","",0],
 ["1139629#0","isvoro-hk-cn2-15",1,1,0,85,null,null,null,null,20805,"【85收】isvoro香港CN21 月付15","",0],
@@ -18276,7 +18416,6 @@ self.NSP_SNAPSHOT = [
 ["1101966#0","raksmart-cn2-399",1,1,0,null,null,10,null,null,20789,"剩余价值+10收一台raksmart 3.99","",0],
 ["1138560#0","a:dedione:MCI|$40.99",12,0,0,156,185.24,-29.24,0.84,246,20805,"出 8折出 DediOne 堪萨斯城 2核4G 80G NVMe 8TB流量 ¥156改邮 续费$40.99/年 到期2027-08-21","",0],
 ["1138423#0","isvoro-hk-lite",0,1,0,10,null,null,null,null,20805,"10元收个 isvoro hk lite","",0],
-["1125142#0","isvoro-hk-lite",0,1,0,null,null,80,null,null,20799,"[收] +80收isvoro HKL 3t版,+50收isvoro HKL 1t版","",0],
 ["1115841#0","isvoro-hk-lite",0,1,0,null,null,80,null,null,20795,"【收】+80 收 isvoro hkl 3t","",0],
 ["1138399#0","lightlayer-sjc-299",12,1,0,500,null,null,null,null,20805,"继续收总价500收Lightlayer SJC 29.9","",0],
 ["1135729#0","lightlayer-sjc-299",12,1,0,500,null,null,null,null,20804,"总价500收台Lightlayer SJC 29.9","",0],
@@ -18368,8 +18507,12 @@ self.NSP_SNAPSHOT = [
 ["1134489#0","v6vps-hk-v4",1,1,0,110,null,null,null,null,20803,"收 v6vps 香港A区独立IPv4 $4.79/月活动款 总价110","",0],
 ["1130428#0","v6vps-hk-v4",1,1,0,null,null,0,null,null,20802,"【慢收】剩余价值包push 收v6vps HK 独立IPv4 中国优化 A区 4.79USD","",0],
 ["1137195#0","a:justg:CN2|$39.9",12,0,0,null,null,500,null,null,20804,"剩余+500出 justg 俄罗斯CN2 年付39.9刀","",0],
+["1137189#0","v6vps-mini-60",1,0,0,60,null,null,null,null,20804,"总价60出v6vps micro kvm 0.6/月","",0],
+["1116478#0","v6vps-mini-60",1,0,0,35,null,null,null,null,20796,"【出】35出 0.6/月 v6ps","",0],
+["1116384#0","v6vps-mini-60",1,0,0,34,null,null,null,null,20796,"【出】总价 34r 出 HKC MiniV6 已迁移至 v6vps 0.6 刀月付款","",0],
+["1116306#0","v6vps-mini-60",1,0,0,45,null,null,null,null,20796,"【45出】Hkc miniv6转v6vps,0.6/月付","",0],
+["1109223#0","v6vps-mini-60",1,0,0,null,null,10,null,null,20792,"+10 出 v6vps 首批$0.6/m 对应现在官网$1.2/m","",0],
 ["1137173#0","a:ovh:€9.9",0,0,0,120,null,null,null,null,20804,"【出】120出 ovh 9.9o IE区 32G 160G SSD 硬盘小中奖","",0],
-["1137160#0","a:hostdzire:IN|€32",12,0,0,1200,null,null,null,null,20804,"1200总价出HostDZire 32g内存咖喱鸡32欧/38年付","",0],
 ["1137149#0","a:ddps:IIJ|J¥740",1,0,0,20,null,null,null,null,20804,"20出个DDPS 740JPY月付 IIJ","",0],
 ["1137066#0","akile-mo-lite",12,0,0,140,null,null,null,null,20804,"【140出】akile番茄澳门清仓.Akile MOLite-One(番茄清仓) 澳门 ¥69.99/年","",0],
 ["1137034#0","ppf-lift-minimo",0,1,0,null,null,100,null,null,20804,"溢价100收个ppflight lift minimo历史套餐","",0],
@@ -18415,13 +18558,8 @@ self.NSP_SNAPSHOT = [
 ["1136043#0","cloudnium-ca-79",1,1,0,10,null,null,null,null,20804,"【收】10R收台多伦多0.79🔪牛马云","",0],
 ["1136028#0","a:gomami:SG|Pulse",0,0,0,null,null,0,null,null,20804,"剩余价值出一台SIN.Pulse.Air","",0],
 ["1135960#0","lightlayer-sg",12,1,0,null,null,230,null,null,20804,"【溢价230收】收Lightlayer sg3.5🔪或35年付 20m小水管","",0],
-["1134851#0","lightlayer-sg",12,1,0,null,null,220,null,null,20803,"【溢价220收】 lightlayer SG 3.5月付 或者年付 35刀的 20m小水管,最好是快到期的或者月付的","",0],
 ["1135955#0","a:greencloud:JP|软银|翻倍|6666|$99",12,1,0,null,null,200,null,null,20804,"+200收 绿云JP软银6666三年翻倍款 99$/3Y","",0],
 ["1135933#0","yt-de",1,0,0,38,null,null,null,null,20804,"[出]38出云途 YT de 法兰克福 9929 18.9/月,","",0],
-["1135908#0","wawo-hkbn-2g",12,1,0,null,null,120,null,null,20804,"溢价120+余额,收个wawo HKBN 39.9/年2G或者77/年4G 也可以","",0],
-["1132972#0","wawo-hkbn-2g",12,1,0,null,null,120,null,null,20803,"+120 (余额另算)收wawo HKBN-2G-23-LS 40/年","",0],
-["1130516#0","wawo-hkbn-2g",12,1,0,null,null,110,null,null,20802,"+110 (余额另算)收wawo HKBN-2G-23-LS 40/年","",0],
-["1124854#0","wawo-hkbn-2g",12,1,0,null,null,80,null,null,20799,"收-溢价80收wawo HKBN-2G-23-LS 40/年","",0],
 ["1135893#0","greencloud-1313",36,0,0,850,null,null,null,null,20804,"【出】850包push出绿云IIJ1313","",0],
 ["1135550#0","greencloud-1313",36,0,0,830,null,null,null,null,20804,"830包push出绿云1313新加坡DC1","",0],
 ["1134547#0","greencloud-1313",36,0,0,null,null,0,null,null,20803,"剩余价值出绿云 1313 SJC 圣何塞 三年付","",0],
@@ -18451,6 +18589,14 @@ self.NSP_SNAPSHOT = [
 ["1108123#0","dartnode-2c4g-35",12,0,0,null,null,90,null,null,20792,"【出】+90 出dartnode 美中 锐龙9950X | 2C4G100G|35刀/年","",0],
 ["1102720#0","dartnode-2c4g-35",12,0,0,null,null,80,null,null,20790,"【现货,但还在等开机,可能还需要等几天开机】+80出一个年付35刀dartnode美西r9/nvme小钢炮2c4g100g,原邮push","",0],
 ["1095099#0","dartnode-2c4g-35",12,0,0,50,null,null,null,null,20787,"50出最后一单Flash Drop - RYZEN-3 (2 vCPU / 4GB / 100GB) - $35/year","",0],
+["1135728#0","wawo-hk-v6",12,1,0,35,null,null,null,null,20804,"35收一个wawo v6only 27年付","",0],
+["1134974#0","wawo-hk-v6",12,1,0,30,null,null,null,null,20803,"30收个wawo27/y","",0],
+["1132545#0","wawo-hk-v6",12,1,0,30,null,null,null,null,20802,"30收一个wawo v6only 27年付","",0],
+["1116298#0","wawo-hk-v6",12,1,0,null,null,60,null,null,20796,"溢价60收Wawo HKBN-0.5G-21-LS 27.5R/年","",0],
+["1112447#0","wawo-hk-v6",12,1,0,30,null,null,null,null,20794,"(收)30收wawo ipv6only 年付27的","",0],
+["1000195#0","wawo-hk-v6",12,1,0,36,null,null,null,null,20747,"36 收个 wawo HK-ipv6only 27/y 玩玩","",0],
+["987498#0","wawo-hk-v6",12,1,0,38.8,null,null,null,null,20742,"跟风38.8r收个wawo HK-ipv6only-0.5G 27r/y-贴在就收","",0],
+["984255#0","wawo-hk-v6",12,1,0,40,null,null,null,null,20740,"40收台Wawo HK-ipv6only-0.5G-18 ¥27一年","",0],
 ["1135714#0","a:mkcloud:沪日|IPLC|¥358",1,0,0,200,null,null,null,null,20804,"折价200出 mkcloud 沪日专线iplc 包push月抛 原价买的358/月","",0],
 ["1135645#0","a:lazycat:HK|Premium|中杯|3折",0,0,0,130,null,null,null,null,20804,"130 出懒猫云 HKG-Premium 中杯三折 香港三网精品","",0],
 ["1135582#0","datawave-lax-pre",12,1,0,null,null,50,null,null,20804,"【收】DataWave LAX Premium BF-A 666G 368/year 可以溢价+50收","",0],
@@ -18463,7 +18609,6 @@ self.NSP_SNAPSHOT = [
 ["1105426#0","datawave-jp-pro",12,0,0,260,null,null,null,null,20791,"260包push出 datawave 原生jp pro bf-a 239年付","",0],
 ["1135420#0","a:dartnode:LAX|1C1G|$10",0,0,0,40,null,null,null,null,20804,"40R出dartnode 1C1G 10刀续费 不限流量 LAX金牌U","",0],
 ["1135331#0","hkcloudx-mini",12,1,0,50,null,null,null,null,20803,"50收 hkcloudx-miniv6 6刀年付","",0],
-["1113300#0","hkcloudx-mini",12,1,0,null,null,30,null,null,20794,"【收】溢价30 hkcloudx-miniv6 6刀年付/0.6刀月付","",0],
 ["1112836#0","hkcloudx-mini",12,1,0,50,null,null,null,null,20794,"50收hkcloudx-V6-6刀 年付","",0],
 ["1111999#0","hkcloudx-mini",12,1,0,40,null,null,null,null,20794,"40R【收】Hkcloudx-MiniV6-1000G $6年付款","",0],
 ["1111487#0","hkcloudx-mini",12,1,0,40,null,null,null,null,20793,"【收】40出Hkcloudx-MiniV6-1000G $6/y","",0],
@@ -18483,8 +18628,6 @@ self.NSP_SNAPSHOT = [
 ["1134932#0","wawo-hk-49",12,0,0,75,null,null,null,null,20803,"总价75出个wawo49","",0],
 ["1135066#0","v6vps-mini-48",12,1,0,50,null,null,null,null,20803,"【50收】V6VPS LXC 4.8u/y","",0],
 ["1115443#0","v6vps-mini-48",12,1,0,50,null,null,null,null,20795,"50 收v6vps 年付4.8刀","",0],
-["1112656#0","v6vps-mini-48",12,1,0,null,null,15,null,null,20794,"随缘50总包收个v6vps4.8年付,+15收0.6,0.48。","",0],
-["1111977#0","v6vps-mini-48",12,1,0,null,null,10,null,null,20794,"随缘50总包收个v6vps4.8年付,+10收0.6,0.48。","",0],
 ["1109160#0","v6vps-mini-48",12,1,0,50,null,null,null,null,20792,"【收】50收 v6vps $4.80/年","",0],
 ["1096681#0","v6vps-mini-48",12,1,0,null,null,25,null,null,20788,"+25收v6vps 4.8年付","",0],
 ["1135064#0","a:prepaidhost:Core|€6.39",1,0,0,46,46,0,1,null,20803,"【出】剩余价值46R出prepaid-host 6.39 欧/月 6 Cores · 10 GB RAM · 200 GB SSD","",0],
@@ -18525,6 +18668,8 @@ self.NSP_SNAPSHOT = [
 ["1134387#0","ganbei-148",1,1,0,null,null,50,null,null,20803,"溢价50收干杯 AT&T 商业宽带 PRO · 网关升级版148元/月","",0],
 ["1134380#0","a:dedirock:LAX|$10.88",12,0,0,60,null,null,null,null,20803,"打折新机,60出货Dedirock洛杉矶10.88刀年付,NS邮箱push","",0],
 ["1134337#0","a:vmiss:LAX|C$10",1,0,0,200,null,null,null,null,20803,"200出VMISS10CAD一个月洛杉矶三网优化,还有16天","",0],
+["1134303#0","hostdzire-jp-4c6g-34",12,1,0,null,null,188,null,null,20803,"溢价188收hostdzire jp 4 vCPU 6 GiB 100 GB 25T 34刀年付搞个亚太用用","",0],
+["1130604#0","hostdzire-jp-4c6g-34",12,1,0,null,null,200,null,null,20802,"【收】溢价200收 hostdzire JP 34刀年付 原邮","",0],
 ["1134274#0","a:novix:CA|家宽|Basic",3,0,0,220,null,null,null,null,20803,"220包push出,novixlink Beanfield双ISP加拿大家宽basic季付5折","",0],
 ["1134251#0","a:vpsnerds:NL|$7",0,0,0,85,null,null,null,null,20803,"85出vpsnerds黑五7刀闪购荷兰小鸡","",0],
 ["1134199#0","lightlayer-sjc-299",12,0,0,600,null,null,null,null,20803,"600慢出lightlayer sjc 29.9刀年付机","",0],
@@ -18564,6 +18709,7 @@ self.NSP_SNAPSHOT = [
 ["1121209#0","hhost-lax-1c2g",3,0,0,117,null,null,null,null,20798,"总价117出hhost三网优化(未过白)季付11.7刀款","",0],
 ["1114494#0","hhost-lax-1c2g",3,0,0,120,null,50,null,null,20795,"【溢价50出hhost】总价120出hhost三网优化(未过白)季付11.7刀款","",0],
 ["1104694#0","hhost-lax-1c2g",3,0,0,100,null,null,null,null,20790,"【出】总价100出hhost 11.7 季付","",0],
+["1102425#0","hhost-lax-1c2g",3,0,0,100,null,null,null,null,20790,"总 100 出 hhost LA China Optimized 三网精品 $3.9/m 季付","",0],
 ["1101498#0","hhost-lax-1c2g",3,0,0,120,null,null,null,null,20789,"[120出]包Push hhost三网优化 洛杉矶 LA China Optimized 季付11.7$","",0],
 ["1133921#0","a:netcup:US|翻倍|G11|RS2000",0,0,0,1200,null,null,null,null,20803,"【出】1200元 Push 出 Netcup RS 2000 G11 iv SE 美东 8C16G 1T翻倍盘 2.5G口 稳如老狗","",0],
 ["1112602#0","a:netcup:US|翻倍|G11|RS2000",0,0,0,null,null,1400,null,null,20794,"[+1400出]RS2000 g11 美东硬盘翻倍","",0],
@@ -18617,6 +18763,9 @@ self.NSP_SNAPSHOT = [
 ["1133076#1","aether-lax-437",3,1,0,null,null,80,null,null,20803,"溢价50收一台aethercloud lax 2.2刀月付,+80-100收季付$4.37或 4.87","",0],
 ["1121845#0","aether-lax-437",3,1,0,null,null,130,null,null,20798,"溢价130收个 AetherCloud LA 季付 $4.37","",0],
 ["1133028#0","a:vmiss:LAX|TRI|Basic",1,0,0,90,null,null,null,null,20803,"90出-月付Vmiss US.LA.TRI.DC2.Basic","",0],
+["1132972#0","wawo-hkbn-2g",12,1,0,null,null,120,null,null,20803,"+120 (余额另算)收wawo HKBN-2G-23-LS 40/年","",0],
+["1130516#0","wawo-hkbn-2g",12,1,0,null,null,110,null,null,20802,"+110 (余额另算)收wawo HKBN-2G-23-LS 40/年","",0],
+["1124854#0","wawo-hkbn-2g",12,1,0,null,null,80,null,null,20799,"收-溢价80收wawo HKBN-2G-23-LS 40/年","",0],
 ["1132878#0","a:qqpw:$45",1,1,0,null,null,50,null,null,20802,"溢价50收台qq.pw的45刀月付vds","",0],
 ["1132834#0","lazycat-pavlov-big",0,0,0,200,null,null,null,null,20802,"【出】Lazycat 懒猫Pavlov美国家宽大杯 永久免费档 续费0 ¥200包push","",0],
 ["1132633#0","lazycat-pavlov-big",0,0,0,200,null,null,null,null,20802,"出 懒猫Pavlov美国家宽大杯 永久免费档 续费0 ¥200包push","",0],
@@ -18663,7 +18812,6 @@ self.NSP_SNAPSHOT = [
 ["1131184#0","v6vps-mini-48",1,1,0,35,null,null,null,null,20802,"【收】35元收个v6vps 0.48刀","",0],
 ["1110261#0","v6vps-mini-48",1,1,0,12,null,null,null,null,20793,"12收 v6vps $0.48/m","",0],
 ["1108688#1","v6vps-mini-48",1,1,0,15,null,null,null,null,20792,"趁乱10块收hkcloud miniv6 0.6/m 或 15收v6vps 0.48/m","",0],
-["1108559#0","v6vps-mini-48",1,1,0,15,null,null,null,null,20792,"【收】15收个v6vps 0.48月付或者60收年付","",0],
 ["1107760#0","v6vps-mini-48",1,1,0,null,null,25,null,null,20792,"【收】+25收个v6vps 0.48/1T款","",0],
 ["1106317#0","v6vps-mini-48",1,1,0,30,null,null,null,null,20791,"30收个v6vps的0.48","",0],
 ["1101157#0","v6vps-mini-48",1,1,0,25,null,null,null,null,20789,"25收个V6Vps Ixc0.48刀月付体验一下","",0],
@@ -18939,9 +19087,8 @@ self.NSP_SNAPSHOT = [
 ["1125868#0","a:acck:¥80",12,0,0,50,null,null,null,null,20800,"50出acck家的 nhk 80年付 移动快乐","",0],
 ["1125803#0","zouter-hk-std",0,0,0,180,null,null,null,null,20800,"【出】总价 ¥180.00 · Zouter · HK BGP Global - Standard - Debut · 2C · 2G · 15G · 2T","",0],
 ["1122788#0","zouter-hk-std",0,0,0,80,null,null,null,null,20798,"【出】80出Zouter HK BGP Global - Standard - Debut","",0],
-["1117527#0","zouter-hk-std",0,0,0,8,null,null,null,null,20796,"[8元出]Zouter 新19.80HK,下个月1号到期","",0],
-["1114335#0","zouter-hk-std",0,0,0,null,null,null,0.8,null,20795,"【剩余价值8折出】Zouter HK BGP Global - Standard 新款,5元/T加购流量","",0],
-["1113659#0","zouter-hk-std",0,0,0,6,null,null,null,null,20794,"【出】6元出 Zouter HK BGP Global Standard 新款,5元/T加购流量","",0],
+["1110647#0","zouter-hk-std",0,0,0,240,null,null,null,null,20793,"240 出 Zouter HK BGP Global - Standard - Debut 首发 AMD 2c2g","",0],
+["1108482#0","zouter-hk-std",0,0,0,288,null,null,null,null,20792,"总价288元出老款首发款Zouter HK BGP Global - Standard","",0],
 ["1125801#0","a:moonvm:$6",0,1,0,100,null,null,null,null,20800,"【收】100收moon hgc静态6刀款","",0],
 ["1125734#0","vmiss-lax-cmin2-basic",0,0,0,null,null,0,null,null,20800,"【剩余价值出】Vmiss-洛杉矶 CMIN2 Basic","",0],
 ["1108096#0","vmiss-lax-cmin2-basic",0,0,0,null,null,0,null,null,20792,"【剩余出】VMISS LA.CMIN2.Basic","",0],
@@ -19000,10 +19147,8 @@ self.NSP_SNAPSHOT = [
 ["1124645#0","a:yxvm:HK|$3",0,0,0,20,null,null,null,null,20799,"yxvm HK 3刀 20出","",0],
 ["1124475#0","a:datawave:HK|¥15",1,0,0,45,null,null,null,null,20799,"45出Datawave HK原生IP 15/月 原油交付,可用于反重力扫码验证自动改+86短信接收验证","",0],
 ["1124390#0","a:hytron:1C1G|1折|$1.03",0,0,0,null,null,0,1,null,20799,"【出】剩余价值出海创1折 1c1g3gb 双栈 1.03每月","",0],
-["1124358#0","wapac-tw-hinet",1,0,0,30,null,null,null,null,20799,"【出】30出 Wap.ac TW E5 HINET LXC IPv6 1刀/月 年付10刀款","",0],
-["1115582#0","wapac-tw-hinet",1,0,0,85,null,null,null,null,20795,"85出 wap.ac TW E5 HINET LXC IPv6 $1/月","",0],
-["1113405#0","wapac-tw-hinet",1,0,0,95,null,null,null,null,20794,"95出 wap.ac TW E5 HINET LXC IPv6 $1/月","",0],
-["1108932#0","wapac-tw-hinet",1,0,0,30,null,null,null,null,20792,"30 出 WAC.AC 家的 TW E5 HINET LXC IPv6 续费 1 美元","",0],
+["1124358#0","wapac-tw-hinet",12,0,0,30,null,null,null,null,20799,"【出】30出 Wap.ac TW E5 HINET LXC IPv6 1刀/月 年付10刀款","",0],
+["931955#0","wapac-tw-hinet",12,0,0,90,null,null,null,null,20712,"【出】总价90 wap年付10刀台湾","",0],
 ["1124310#0","gatewaysentry-lax-cn2",1,0,0,70,null,null,null,null,20799,"70出 Gatewaysentry LA CN2 4.25刀/月 性能建站机","",0],
 ["1108363#0","gatewaysentry-lax-cn2",1,0,0,null,null,10,null,null,20792,"溢价10元 出Gatewaysentry LA CN2优化 4.25刀/月","",0],
 ["1124304#0","a:ovh:CA|€64",12,0,0,null,null,0,null,null,20799,"剩余价值出一台 Rise-s IE 区 BHS 64欧的年付机","",0],
@@ -19055,7 +19200,7 @@ self.NSP_SNAPSHOT = [
 ["1103364#0","lightlayer-sg",1,1,0,null,null,100,null,null,20790,"+100 收 lightlayer SG 3.5月付20m小水管","",0],
 ["1093716#0","lightlayer-sg",1,1,0,120,null,null,null,null,20787,"120收 lightlayer sg vp04 3.5刀月付 双11闪购的","",0],
 ["1123076#0","a:ph24:4C8G|€4",0,0,0,25,null,null,null,null,20798,"25出 PH24.io 黑五 4C8G 4o款","",0],
-["1123061#0","a:bytevirt:LAX|Perf|$1",0,0,0,null,null,6.71,null,null,20798,"[出] 溢价1刀 ByteVirt LA PERFORMANCE 7950X3D 可小刀","",0],
+["1123061#0","a:bytevirt:LAX|Perf",0,0,0,null,null,6.71,null,null,20798,"[出] 溢价1刀 ByteVirt LA PERFORMANCE 7950X3D 可小刀","",0],
 ["1123024#0","a:hostdzire:CA|€30",0,0,0,800,null,null,null,null,20798,"【出】800出 hostdzire 48t bhs 30o 无原油","",0],
 ["1123021#0","a:greencloud:JP|Storage|IIJ|$1",0,0,0,null,null,0,null,null,20798,"[出]剩余价值出绿云JP10GbpsStorage-0.5TB (IIJ) 25$1年","",0],
 ["1122993#0","a:tamago:NAT|$3.6",1,0,0,300,null,null,null,null,20798,"300包push出Tamago Network CMHK.NAT.2500M.VPS.7 月付$3.6","",0],
@@ -19086,10 +19231,7 @@ self.NSP_SNAPSHOT = [
 ["1122415#0","a:halocloud:SG|Std",0,0,0,150,null,null,null,null,20798,"150 出 HaloSG Singapore, SG Standard, VPS • SG Standard - 1000GB","",0],
 ["1121625#0","a:halocloud:SG|Std",0,0,0,110,null,null,null,null,20798,"[出] 110出halocloud SG Standard - 1000GB","",0],
 ["1122405#0","a:datawave:JP|Std|¥21.6",1,0,0,null,null,0,null,null,20798,"剩余不包push出 datawave jp std 2t 21.6/月","",0],
-["1122378#0","zouter-hk-std",1,1,0,null,null,0,null,null,20798,"不溢价 准备放生的 Zouter HK-BGP-Global 19.8/月 残值收 我只是挂几天探针用用完放生","",0],
-["979356#0","zouter-hk-std",1,1,0,null,null,30,null,null,20738,"【+30收】ZOUTER HK 9.9 原生IP 老款 2T AMD","",0],
-["976126#0","zouter-hk-std",1,1,0,40,null,null,null,null,20737,"40收 zouter 老香港9.9月付2t流量","",0],
-["976121#0","zouter-hk-std",1,1,0,30,null,null,null,null,20737,"30收个zouter hk 老款落地机 2t amd 9.9月付的","",0],
+["1122378#0","zouter-hk-std-198",1,1,0,null,null,0,null,null,20798,"不溢价 准备放生的 Zouter HK-BGP-Global 19.8/月 残值收 我只是挂几天探针用用完放生","",0],
 ["1122251#0","a:panstar:LAX|Nano",0,1,0,null,null,30,null,null,20798,"[收]溢价30 收 Panstar US LAX Nano 七五折或八五折,你包push","",0],
 ["1122207#0","bwg-biggerbox",12,1,0,null,null,1500,null,null,20798,"(买家委托)溢价1500收瓦工BIGGERBOX 原邮","",0],
 ["1122206#0","a:funom:VN|$1.59",1,0,0,20,null,null,null,null,20798,"【出】20出越南机 funom vn 1.59刀/m 黑五促销款","",0],
@@ -19233,8 +19375,8 @@ self.NSP_SNAPSHOT = [
 ["1108126#0","naranja-nl-20",12,0,0,160,null,null,null,null,20792,"160出naranja的20欧闪购","",0],
 ["1106411#0","naranja-nl-20",12,0,0,160,null,null,null,null,20791,"160出naranja的20欧闪购","",0],
 ["1118382#0","a:bage:$18.99",12,1,0,null,null,222,null,null,20796,"溢价222 收一台 bage 18.99年付 吃灰的哥哥让我摸摸","",0],
-["1118340#0","lazycat-pavlov-nano",1,1,0,80,null,null,null,null,20796,"【收】80收一个懒猫云1折PAVLOV Nano,续费¥2月付!","",0],
-["1094736#0","lazycat-pavlov-nano",1,1,0,88,null,null,null,null,20787,"[收]88收一个懒猫云1折PAVLOV Nano,续费¥2月付","",0],
+["1118340#0","lazycat-pavlov-nano-1",1,1,0,80,null,null,null,null,20796,"【收】80收一个懒猫云1折PAVLOV Nano,续费¥2月付!","",0],
+["1094736#0","lazycat-pavlov-nano-1",1,1,0,88,null,null,null,null,20787,"[收]88收一个懒猫云1折PAVLOV Nano,续费¥2月付","",0],
 ["1118334#0","saltyfish-sjc-mini",3,1,0,null,null,350,null,null,20796,"【收】+350收咸鱼云sjc.p1.mini $23.4/季","",0],
 ["1107664#0","saltyfish-sjc-mini",3,1,0,null,null,360,null,null,20792,"今天人多,溢价360收咸鱼云Saltyfish SJC P1 Mini 季付23.4刀","",0],
 ["1118130#0","bestvm-jp-bgp",1,1,0,75,null,null,null,null,20796,"75push收一台 BestVM JP BGP-B 月付11r","",0],
@@ -19384,7 +19526,9 @@ self.NSP_SNAPSHOT = [
 ["1095479#0","liqun-ma-239",6,1,0,null,null,350,null,null,20787,"[收] +350 利群马创二次成长版 239/半年","",0],
 ["1115630#0","a:vmiss:TRI|C$40",12,0,0,null,null,368,null,null,20795,"出.溢价368元试出vmiss tri 三网优化 年付40CAD 八折款","",0],
 ["1115627#0","datawave-jp-pro",1,0,0,100,null,null,null,null,20795,"【出】100包push出datawave jp pro 18月付","",0],
-["1115553#1","a:v6vps:$70",1,1,0,35,null,null,null,null,20795,"收台hkcloudx的0.6迁移到v6vps的 35收月付 70收年付","",0],
+["1115582#0","wapac-tw-hinet",1,0,0,85,null,null,null,null,20795,"85出 wap.ac TW E5 HINET LXC IPv6 $1/月","",0],
+["1113405#0","wapac-tw-hinet",1,0,0,95,null,null,null,null,20794,"95出 wap.ac TW E5 HINET LXC IPv6 $1/月","",0],
+["1108932#0","wapac-tw-hinet",1,0,0,30,null,null,null,null,20792,"30 出 WAC.AC 家的 TW E5 HINET LXC IPv6 续费 1 美元","",0],
 ["1115533#0","a:cloudnium:LAX|$0.49",0,1,0,50,null,null,null,null,20795,"总价50收 牛马云 cloudnium 0.49刀 la","",0],
 ["1107729#0","a:cloudnium:LAX|$0.49",0,1,0,null,null,40,null,null,20792,"溢价40收 cloudnium 0.49刀 la","",0],
 ["1115441#0","a:lazycat:HK|中杯|1折",0,0,0,200,null,null,null,null,20795,"200出个懒猫HKG 三区 中杯 1折","",0],
@@ -19444,7 +19588,6 @@ self.NSP_SNAPSHOT = [
 ["1114173#0","a:neburst:JP|$62.79",3,1,0,null,null,1200,null,null,20795,"【收 溢价 1200】Neburst JP 800G 季付 62.79","",0],
 ["1114170#0","a:gomami:HK|Mini|$662.4",12,0,0,null,null,null,0.7,null,20795,"【剩余价值7折出】狗妈 HKG.Turin.Mini 年付662.4刀 包push","",0],
 ["1111904#0","a:gomami:HK|Mini|$662.4",12,0,0,null,null,null,0.8,null,20794,"【剩余价值8折出】狗妈 HKG.Turin.Mini 年付662.4刀 包push","",0],
-["1114134#0","a:hostsailor:$19.19",0,1,0,null,null,200,null,null,20795,"溢价200收 HostSailor 19.19 溢价100收5.99","",0],
 ["1114028#0","a:greencloud:SG|翻倍|DC2",36,0,0,null,null,0,null,null,20795,"剩余价值再出一台 绿云SG三年付翻倍 DC2","",0],
 ["1114004#0","a:ph24:4C12G|€6.7",1,0,0,50,34.77,15.23,1.44,22,20795,"50出ph24黑五款4C/12G/300G,6.7欧/月,12.30到期","",0],
 ["1099751#0","a:ph24:4C12G|€6.7",1,0,0,null,null,null,0.8,null,20789,"剩余价值8折出PH24 4C 12G 300G 6.7o/月","",0],
@@ -19457,6 +19600,7 @@ self.NSP_SNAPSHOT = [
 ["1113752#0","a:greencloud:SG|Storage|$25",0,0,0,90,90,0,1,null,20794,"剩余价值 90元出绿云 SG10GbpsStorage0.5TB 新加坡小盘机,500G 硬盘,25 美元续费,","",0],
 ["1113750#0","a:nuyek:$2.99",12,1,0,null,null,100,null,null,20794,"(收) +100 nuyek 2.99刀年付","",0],
 ["1113746#0","a:nuyek:$2.99",12,1,0,null,null,50,null,null,20794,"+50收Nuyek $2.99/年","",0],
+["1113677#0","wawo-hk-v6-175",12,1,0,null,null,15,null,null,20794,"+15收wawo年付17.5 onlyv6机","",0],
 ["1113646#0","jcloud-high01",12,1,0,null,null,230,null,null,20794,"[收] +230元 收JCloud HIGH01 最好年付","",0],
 ["1113612#0","raksmart-4837-199",12,0,0,175,null,null,null,null,20794,"【175出】raksmart 2c4g 大陆优化4837 19.9刀/年","",0],
 ["1113577#0","panstar-lax-isp-nano",12,1,0,null,null,0,null,null,20794,"[收] 剩余价值收 PanstarCloud(派大星)LAX ISP Nano 6折循环款($43.13/年 · 2TB)","",0],
@@ -19560,7 +19704,6 @@ self.NSP_SNAPSHOT = [
 ["1094114#0","dmit-tyo-tiny",1,0,0,null,null,380,null,null,20787,"【出】TYO.AS3.Pro.TINY +380","",0],
 ["1110674#0","a:greencloud:DE|翻倍|2222",36,0,0,null,null,0,null,null,20793,"剩余价值出绿云德国2222三年付翻倍款","",0],
 ["1110651#0","yinnet-lax-3",1,1,0,20,null,null,null,null,20793,"[收] 20收(或租) Yinnet LA黑五半折3刀月付伪家宽 ISP","",0],
-["1110647#0","a:zouter:HK|Std|2C2G",0,0,0,240,null,null,null,null,20793,"240 出 Zouter HK BGP Global - Standard - Debut 首发 AMD 2c2g","",0],
 ["1110604#0","a:lightlayer:HK|VP04",0,0,0,null,null,0,null,null,20793,"【出机】剩余价值再出一台lightlayer的hk vp04 20m/1t","",0],
 ["1110519#0","a:lightlayer:HK|VP04",0,0,0,null,null,0,null,null,20793,"剩余价值出lightlayer的hk vp04 20m/1t","",0],
 ["1110595#0","a:lazycat:狗妈|JP|中杯",0,0,0,438,null,null,null,null,20793,"出】438 出个懒猫云 稀缺 日本 狗妈 优化线路 永久免费中杯 月流量500G","",0],
@@ -19569,7 +19712,6 @@ self.NSP_SNAPSHOT = [
 ["1110577#0","a:carlhost:Storage|2C3G|€2.99",0,0,0,20,null,null,null,null,20793,"20出carlhost 2c3g 2T HDD大盘鸡,续费2.99o","",0],
 ["1110427#0","a:lazycat:HK|LITE|¥4",1,0,0,10,null,null,null,null,20793,"10R 出个懒猫云 hk lite 4r/月 700G流量 v6移联快乐小鸡","",0],
 ["1110320#0","a:hostsailor:$10.79",0,1,0,null,null,80,null,null,20793,"【收】+80收hostsailor 10.79刀款","",0],
-["1110270#0","a:evoxt:MY|翻倍|$30",12,1,0,null,null,550,null,null,20793,"+550收evoxt老马来500g翻倍款 2.84刀月付或者年付30刀","",0],
 ["1110232#0","a:bwg:$167",0,0,0,null,null,1588,null,null,20793,"【溢价1588+剩余】预出的搬瓦工167","",0],
 ["1110143#0","a:firevps:$24",0,0,0,null,null,270,null,null,20793,"溢价270出今年24刀firevps","",0],
 ["1110068#0","a:greencloud:JP|IIJ|$111",36,0,0,200,null,null,null,null,20793,"【出机】200 出 GreenCloud JP IIJ $111/3年 QQ英文邮箱转移","",0],
@@ -19649,7 +19791,6 @@ self.NSP_SNAPSHOT = [
 ["1108275#0","a:yuusei:2C2G",0,0,0,200,null,null,null,null,20792,"200出个2c2g103g yuusei v6小鸡","",0],
 ["1108526#0","a:po0:华东|1188",0,1,0,null,null,1800,null,null,20792,"[收]溢价1800+收po0华东1188","",0],
 ["1108507#0","a:servarica:V2",0,0,0,null,null,200,null,null,20792,"溢价200慢出servarica V2 KVM Slim Slice 2","",0],
-["1108482#0","a:zouter:HK|Std|老款",0,0,0,288,null,null,null,null,20792,"总价288元出老款首发款Zouter HK BGP Global - Standard","",0],
 ["1108475#0","bero-12",12,0,0,90,null,null,null,null,20792,"90RMB官方push 出一台bero ipv6 only 12o 1C2G 20GNVME 机器","",0],
 ["1106918#0","bero-12",12,0,0,225,85.63,139.37,2.63,363,20791,"杀鸡了,出bero老12o,还有363天到期,总价225","",0],
 ["1101604#0","bero-12",12,0,0,null,null,0,null,null,20789,"出 - 210原价出 Bero 12o 真正的小钢炮 9950X","",0],
@@ -19680,7 +19821,6 @@ self.NSP_SNAPSHOT = [
 ["1108290#0","a:layerone:$7",12,0,0,null,null,30,null,null,20792,"【+30出】layeronecloud 7$/y","",0],
 ["1108186#0","a:chicagoservers:CHI|2C4G|$6.5",1,0,0,null,null,20,null,null,20792,"【+20出】chicagoservers2c4g200g不限流6.5$/m(黑五半价)","",0],
 ["1108108#0","a:chicagoservers:CHI|2C4G|$6.5",1,0,0,null,null,20,null,null,20792,"【+20出】chicagoservers2c4g200g不限流6.5$/m(黑五半价)","",0],
-["1108113#0","a:evoxt:MY|$30",12,1,0,null,null,520,null,null,20792,"+520收evoxt老马来500g 2.84刀月付或者年付30刀","",0],
 ["1108109#0","racknerd-1095",12,1,0,null,null,40,null,null,20792,"[收] +40 收RackNerd 1c 1.5G 35G 12T $10.95/Y","",0],
 ["1108094#0","a:hostyun:JP|IIJ|¥99",12,0,0,150,null,null,null,null,20792,"150出hostyun日本iij年付99r","",0],
 ["1108046#0","vmiss-lax-cn2-basic",0,0,0,null,null,0,null,null,20792,"【剩余价值出】Vmiss.LA.CN2.Basic","",0],
@@ -19693,7 +19833,6 @@ self.NSP_SNAPSHOT = [
 ["1107796#0","ciallo-de-std",1,0,0,20,11.5,8.5,1.74,14,20792,"出CialloNet 德国法兰克福 9929,月付25.ns邮箱转移。到期时间 2026/12/19,20口令出","",0],
 ["1107767#0","a:lowendrack:ATT|$17.99",0,0,0,null,null,5000,null,null,20792,"溢价5000出一台我的传家宝 lowendrack ATT ultra265k 17.99 3IP","",0],
 ["1107679#0","a:lazycat:LAX|4837|大杯|0.1折",0,0,0,118,null,null,null,null,20792,"【118出】懒猫云大杯 三网4837 LAX 可线路可落地 0.1折机","",0],
-["1107665#0","a:zouter:JP|¥16.8",12,1,0,null,null,58,null,null,20792,"溢价58收一个zouter jp月付/年付16.8","",0],
 ["1107620#0","nnc-hk-std-lite",12,0,0,240,null,null,null,null,20792,"【出】 总价240出 改油 NNC HK-STD Lite 年付款 58.8","",0],
 ["1107517#0","ionswitch-7",12,0,0,50,null,null,null,null,20792,"[出]¥50 出 IonSwitch 7刀/年 |CCS系列|NS邮箱交付","",0],
 ["1107453#0","a:serverhost:2C2G|$19.9",12,0,0,null,null,35,null,null,20792,"【+35出】serverhost 2c2g50g1000m不限流量19.9$/y","",0],
@@ -19712,7 +19851,6 @@ self.NSP_SNAPSHOT = [
 ["980956#0","isvoro-hk-lite",0,0,0,82,null,null,null,null,20739,"出 isvoro-HKL机器总82出","",0],
 ["1106990#0","a:rfc:JP|Micro|$6.24",0,0,0,110,null,null,null,null,20791,"110出RFC JP2-CO-Micro 6.24刀","",0],
 ["1106983#0","a:bage:HK|LITE|TINY|$20",12,0,0,55,null,null,null,null,20791,"【55出】Bage vm 香港 Hong Kong Lite - TINY折扣机。年付20U。ns邮箱","",0],
-["1106973#0","a:zouter:¥16.8",12,1,0,null,null,60,null,null,20791,"哥哥们 溢价60收一个zouter 月付/年付16.8","",0],
 ["1106971#0","a:netcup:IAD|G11|VPS1000",0,0,0,null,null,120,null,null,20791,"溢价120出netcup VPS 1000 ARM G11 MNZ 美东","",0],
 ["1106638#0","a:netcup:IAD|G11|VPS1000",0,0,0,null,null,120,null,null,20791,"[+120出】netcup VPS 1000 ARM G11 MNZ","",0],
 ["1106839#0","a:evoxt:$10",0,0,0,42,null,null,null,null,20791,"42出 $10 Evoxt credit","",0],
@@ -19789,7 +19927,6 @@ self.NSP_SNAPSHOT = [
 ["1104046#0","a:ovh:SG|VPS-1",0,0,0,35,null,null,null,null,20790,"35 push出ovh vps-1 sg,ca区","",0],
 ["1104027#0","a:breacloud:GGBOOM|CN2|HK$400",12,1,0,null,null,null,0.85,null,20790,"【收】85折剩余价值收艾云/破云 GGBOOM CN2GIA 1.1TB 400HKD/年","",0],
 ["1103978#0","zouter-hk-lite",12,0,0,null,null,0,null,null,20790,"剩余价值出Zouter HK BGP Global - Lite 年付 移动快乐","",0],
-["1103836#0","a:novix:C$127.5",12,0,0,null,127.5,0,null,199,20790,"【剩余出】NovixLink cogent活动款年付 剩余价值127.5 包push 27.6.20到期","",0],
 ["1103832#0","a:atmosnode:3C4G",0,0,0,10,null,null,null,null,20790,"10块出atmosnode 9950x 3c4g,刚收的摸了摸","",0],
 ["1103778#0","a:smarthost:JP|$11.95",12,0,0,79,null,null,null,null,20790,"原价79出黑五smarthost jp11.95刀年付","",0],
 ["1103597#0","greencloud-sg-cnmini",1,1,0,null,null,160,null,null,20790,"【收】溢价160收绿云25刀新加坡gen2","",0],
@@ -19815,8 +19952,10 @@ self.NSP_SNAPSHOT = [
 ["1102448#0","yunyoo-lax-lite",1,0,0,30,26.49,3.51,1.13,56,20790,"【30r出】云悠 YUNYOO 洛杉矶C.Lite - Mini 14.4¥/月 2027-01-28到期","",0],
 ["1100395#0","yunyoo-lax-lite",1,0,0,30,11.82,18.18,2.54,25,20789,"30出 云悠 8折4837 洛杉矶 C.Lite - Mini 14.39/m 12.27到期","",0],
 ["1099663#0","yunyoo-lax-lite",1,0,0,40,null,null,null,null,20789,"40出~云悠-洛杉矶C.Lite - Mini 三网4837 ¥14.39/m 8折款","",0],
-["1102425#0","hhost-lax-1c2g",1,0,0,100,null,null,null,null,20790,"总 100 出 hhost LA China Optimized 三网精品 $3.9/m 季付","",0],
 ["1102392#0","a:wapac:US|$2",1,0,0,15,null,null,null,null,20790,"15出 wap.ac US VPS Netflix解锁 每月2🔪","",0],
+["1102370#0","zouter-hk-std",1,0,0,110,null,null,null,null,20790,"110出Zouter hk 老款9.9 2T流量","",0],
+["1099387#0","zouter-hk-std",1,0,0,110,null,null,null,null,20789,"110出Zouter hk老款 9.9月付 2T流量","",0],
+["1093019#0","zouter-hk-std",1,0,0,120,null,null,null,null,20787,"总价120出Zouter hk 老款9.9 2T流量","",0],
 ["1102365#0","a:dedirock:$6",0,1,0,null,null,20,null,null,20790,"【收】+20,剩余价值收个dedirock 6刀左右","",0],
 ["1102277#0","vmiss-jp-std-basic",12,0,0,449.28,null,null,null,null,20790,"出 VMISS JP.TKY.STD.Basic 年付8折 96cad 包 push","",0],
 ["1102196#0","a:liuliu:HK|¥150",0,1,0,70,null,null,null,null,20790,"摸完了,80 收的 70 出 66 云 150 一年香港","",0],
@@ -20007,7 +20146,6 @@ self.NSP_SNAPSHOT = [
 ["1095679#0","a:fourplex:NYC|M",0,0,0,150,null,null,null,null,20787,"【出】150出 FourPlex NYC Ryzen VPS - VPS M 9900X","",0],
 ["1095669#0","a:hostdzire:Storage|IN|$390",0,0,0,null,null,0,null,null,20787,"原价出hostdirve印度孟买大盘鸡390","",0],
 ["1095540#0","a:evoxt:翻倍|$30",12,1,0,null,null,400,null,null,20787,"+400收Evoxt 翻倍款500g,30刀年付。","",0],
-["1095535#0","a:qqpw:$64.17",0,0,0,1000,64.17,935.83,15.58,null,20787,"剩余价值 64.17 USD 总价 1000 CNY 出 QQPW","",0],
 ["1095532#0","a:po0:华南|1288",0,1,0,null,null,0,null,null,20787,"剩余价值收一台Po0 华南(广Z) 1288 双十一款","",0],
 ["1095523#0","a:neburst:HK|1C1G|$55.92",3,0,0,null,null,1000,null,null,20787,"【出】 Neburst 香港 S3N-1C1G-Special 季付 $55.92 | 溢价1000 | 包push,买家付中介","",0],
 ["1095454#0","a:akile:TW|HiNet|NAT|Mini|¥149.99",12,0,0,100,110.88,-10.88,0.9,270,20787,"「出」总价100+5Push出 Akile TWHinet-Mini-NAT 带宽 200M 流量 1000 G/月 价格 ¥149.99/年 到期时间 202","",0],
@@ -20028,7 +20166,7 @@ self.NSP_SNAPSHOT = [
 ["1094852#0","a:vmiss:HK|Basic|Std|C$10.8",1,0,0,null,null,0,null,null,20787,"「出」剩余价值出 Vmiss CN.HK.STD.Basic 10.8CAD 月付款","",0],
 ["1094763#0","isvoro-de-lite",12,0,0,null,null,0,null,null,20787,"[出] 剩余价值出 ISVORO de 9929 年付149r 秒杀款","",0],
 ["1094730#0","a:lazycat:JP|BIGLOBE|家宽|小杯|3折",0,0,0,60,null,null,null,null,20787,"60出懒猫云 日本biglobe家宽三折小杯","",0],
-["1094684#0","netcup-rs1000-g12",1,0,0,null,null,500,null,null,20787,"出 netcup 德国纽伦堡 RS 1000 G12 Pro 硬盘翻倍 剩余价值+500 年付 10.35EUR/月","",0],
+["1094684#0","netcup-rs1000-g12",12,0,0,null,null,500,null,null,20787,"出 netcup 德国纽伦堡 RS 1000 G12 Pro 硬盘翻倍 剩余价值+500 年付 10.35EUR/月","",0],
 ["1094646#0","a:lazycat:JP|KDDI|小杯|5折",0,0,0,25,null,null,null,null,20787,"(出)总价 25,出懒猫云 LazyCat,日本 KDDI 5 折循环,小杯,月 6¥","",0],
 ["1094643#0","a:racknerd:$10",12,1,0,60,null,null,null,null,20787,"【收探针鸡】60R收RN年付10刀左右的往年黑五小鸡","",0],
 ["1094639#0","a:racknerd:SJC|1C1G|$15.98",12,0,0,93.93,103.93,-10,0.9,354,20787,"-10块钱出 RackNerd 黑五闪购款 1C1G 圣何塞 San Jose($15.98/年,明年11月19日到期","",0],
@@ -20071,11 +20209,15 @@ self.NSP_SNAPSHOT = [
 ["1093015#0","a:liuliu:US|¥150",12,1,0,120,null,null,null,null,20787,"120收一台66云美西us活动特价款150年付","",0],
 ["1089575#0","a:fiberstate:$130",0,1,0,null,null,2000,null,null,20785,"溢价2000+收fiberstate 7950x 2025黑5 130刀那款","",0],
 ["1084784#0","a:interserver:NYC|$89",1,0,0,null,null,4000,null,null,20784,"「出」+4000 出interserver 7950x3D 192GB RAM 2x4T NVMe SSD 纽约 1G 月付89u,走中介","",0],
+["1084774#0","novix-las-cox-lite",0,1,0,null,null,660,null,null,20784,"溢价660 包中介 收 诺联LAS-COX Lite 老款","",0],
+["1084768#0","novix-las-cox-lite",0,1,0,700,null,null,null,null,20784,"700收诺联cox老款","",0],
+["1051549#0","novix-las-cox-lite",0,1,0,null,null,300,null,null,20770,"[收] +300收诺联cox 新款老款都行","",0],
+["967969#0","novix-las-cox-lite",0,1,0,null,null,180,null,null,20732,"溢价180【收】novix真家宽LAS-COX Lite 轻量版 老款2T流量","",0],
 ["1078299#0","a:hytron:$0.74",0,0,0,31,null,null,null,null,20781,"【出】总价31 海创 1c 0.5G 3G 0.74刀","",0],
 ["1076687#0","a:joysol:LAX|2C1G|¥143.92",12,0,0,140,null,null,null,null,20781,"【出】JoySol B-TCS 洛杉矶精品 2H1G 140出 续费143.92/年","",0],
 ["1075035#0","bwg-dc9-plan",12,1,0,null,null,900,null,null,20780,"+900 收个瓦工改油 the dc9 plan,原油可以加 200","",0],
 ["1073384#0","a:vmiss:LAX|CN2|Pro|C$180",12,0,0,null,null,0,null,null,20780,"(出)剩余价值出US.LA.CN2.Pro,180年付","",0],
-["1071728#0","a:hostdzire:JP|$99",36,1,0,null,null,130,null,null,20779,"【收】溢价 130 收 hostdzire JP 99 刀三年付 LW","",0],
+["1071728#0","hostdzire-jp-4c6g-34",36,1,0,null,null,130,null,null,20779,"【收】溢价 130 收 hostdzire JP 99 刀三年付 LW","",0],
 ["1071714#0","a:ccs:3C4G|$15.6",0,1,0,null,null,55,null,null,20779,"溢价55收一台ccs 3c4g 15.6 3c4g60g","",0],
 ["1070091#0","a:bocchi:DAL|$3.85",1,0,0,35,null,null,null,null,20778,"【出】35出bocchi达拉斯 3.85刀月付。","",0],
 ["1059963#0","a:datawave:HK|¥20",1,0,0,20,10,10,2,null,20774,"【出】datawave交易所出 hk 原生ip 2000g 20r/m 剩余10+10总20","",0],
@@ -20098,6 +20240,9 @@ self.NSP_SNAPSHOT = [
 ["990651#0","vmiss-lax-9929-basic",0,1,0,30,null,null,null,null,20744,"30收个vmiss.la.9929.basic","",0],
 ["990640#0","a:shandun:DE|9929|$4",1,0,0,40,null,null,null,null,20744,"【出】40出shandun DE9929 4刀每月1T","",0],
 ["982608#0","a:hostdzire:LAX|$24.29",12,0,0,null,null,150,null,null,20740,"【出】+150出hostdzire Lax24.29刀年付 ns邮箱","",0],
+["979356#0","zouter-hk-std",1,1,0,null,null,30,null,null,20738,"【+30收】ZOUTER HK 9.9 原生IP 老款 2T AMD","",0],
+["976126#0","zouter-hk-std",1,1,0,40,null,null,null,null,20737,"40收 zouter 老香港9.9月付2t流量","",0],
+["976121#0","zouter-hk-std",1,1,0,30,null,null,null,null,20737,"30收个zouter hk 老款落地机 2t amd 9.9月付的","",0],
 ["977723#0","a:bage:JP|$32.99",0,0,0,null,null,-40,null,null,20738,"[出]PUSH剩余价值-40出bage jps 32.99","",0],
 ["969606#0","a:visioncloud:JP|Mini|Std|$15",12,1,0,null,null,400,null,null,20733,"[收] 溢价400收 GGVision/VisionCloud JP-Std-Mini 年付 $15","",0],
 ["967977#0","a:legendvps:SG|$18",12,0,0,100,null,null,null,null,20732,"【出】总价100出台Legend SG 1G 年付18刀","",0],
@@ -20117,11 +20262,9 @@ self.NSP_SNAPSHOT = [
 ["938556#0","a:uuuvps:HK|¥128",12,0,0,70,null,null,null,null,20716,"【70R出】uuuvps HK 128r年付 三网直连","",0],
 ["936894#0","a:breadcloud:JP|$12",12,1,0,110,null,null,null,null,20715,"110 收面包云BreadCloud JP-Bite 12刀/年付","",0],
 ["931962#0","a:isvoro:LAX|Pro|Mini",12,0,0,243,null,null,null,null,20712,"摸完鸡索然无味,243出台年付ISvoro USLA Pro Mini包push","",0],
-["931955#0","wapac-tw-hinet",12,0,0,90,null,null,null,null,20712,"【出】总价90 wap年付10刀台湾","",0],
 ["925530#0","a:hostdzire:NL|$4.2",1,0,0,null,null,0,null,null,20708,"【在售】剩余价值出 HostDZire / 8核 / 12G内存 / 4.2$月付 / 荷兰NL / VPS2","",0],
 ["925529#0","a:lightlayer:TW|$24.99",12,0,0,140,null,null,null,null,20708,"【出】总价 140 出 lightlayer TW-VP03-A 10M 1T 24.99/年 156.245段","",0],
 ["925524#0","a:andnode:HK|2C2G|¥11.9",1,0,0,30,10.56,19.44,2.84,27,20708,"出Andnode-Hk,2C2G20Mbps标准款,11.9/月,10.9到期,30出","",0],
-["922296#0","zouter-jp-std",0,0,0,188,null,null,null,null,20706,"188push出zouter JP Intel 14原生IP","",0],
 ["922295#0","a:andnode:US|¥9.5",1,0,0,80,null,null,null,null,20706,"80NS邮箱PUSH出ANDNODE US 中奖机5折 9.5/月","",0],
 ["922293#0","a:hytron:仅V6|$0.44",1,0,0,10,null,null,null,null,20706,"【出】¥10出海创$0.44/月-仅ipv6","",0],
 ["922290#0","a:matrixidc:SJC|4837|¥11.28",1,0,0,55,null,null,null,null,20706,"【55r出】Matrixidc 圣何塞 4837 优化 活动款 6折月付 11.28r/month","",0],
@@ -20132,7 +20275,6 @@ self.NSP_SNAPSHOT = [
 ["917278#0","a:po0:¥1618",0,0,0,1800,null,null,null,null,20703,"1800出 po0 1618广州 outlook原邮","",0],
 ["915673#0","hostdzire-lax-22",36,0,0,500,null,null,null,null,20703,"500出hostdzire lax $64.34/3年","",0],
 ["915667#0","a:breadcloud:US|$12",12,1,0,null,null,0,null,null,20703,"【收】原价原油收个面包云breadcloud US 12刀/年","",0],
-["915661#0","a:vmiss:LAX|TRI|Basic|DC2|C$2",0,1,0,null,null,80,null,null,20703,"【收DC2款】溢价80+Push费+剩余价值收Vmiss US.LA.TRI.DC2.Basic月付或年付款","",0],
 ["915660#0","a:geelinx:HK|INTL|€16.88",12,0,0,80,108.18,-28.18,0.74,326,20703,"[出] 80 出 Geelinx HK.HKG.BGP.RP-A 16.88 欧 / 年 2027年07月30日 到期 Push 交付 | 附赠 HK.HKG.","",0],
 ["914047#0","a:bwg:CN2|$46",12,1,0,null,null,700,null,null,20701,"[收] 溢价700收 搬瓦工 CN2 GIA-E 年付$46 可切机房","",0],
 ["912394#0","bestvm-hk-bgp",1,1,0,25,null,null,null,null,20701,"【收】25r 收BestVM HK 香港BGP-Standard 五折循环月付10r 1000G双向流量 1000Mbps","",0],
@@ -20315,10 +20457,12 @@ const { NSP, NSPStore, NSPOffline, NSPScan } = scope;
 
   // ---------- 主题切换（自动 / 晨光 / 夜航） ----------
   const THEMES = [['', '主题：自动'], ['light', '主题：晨光'], ['dark', '主题：夜航']];
+  // 从 NodeSeek 打开时，“自动”跟随站点的深浅色；从工具栏图标打开时跟随系统。
+  const from = new URLSearchParams(location.hash.split('?')[1] || '').get('dark'); if (from) sessionStorage.setItem('nsp-site', from === '1' ? 'dark' : 'light');
   let theme = localStorage.getItem('nsp-theme') || '';
   function applyTheme(t) {
     theme = THEMES.some(([k]) => k === t) ? t : '';
-    if (theme) document.documentElement.dataset.theme = theme; else delete document.documentElement.dataset.theme;
+    const now = theme || sessionStorage.getItem('nsp-site'); if (now) document.documentElement.dataset.theme = now; else delete document.documentElement.dataset.theme;
     localStorage.setItem('nsp-theme', theme);
     themeBtn.textContent = THEMES.find(([k]) => k === theme)[1];
   }
@@ -20721,9 +20865,9 @@ const { NSP, NSPStore, NSPOffline, NSPScan } = scope;
     old && old.remove();
     if (!show) return;
     const el = show === 'tag'
-      ? h('button', { type: 'button', class: 'nsp-tag', 'data-type': p.type, 'data-tone': p.tone, title, 'aria-label': `${[p.label, p.price, p.say, ...(p.ref || [])].filter(Boolean).join(' ')}，查看行情与纠错` },
+      ? h('button', { type: 'button', class: 'nsp-tag', 'data-type': p.type, 'data-tone': p.tone, 'data-multi': tag.items?.length > 1, title, 'aria-label': `${[p.label, p.price, p.say, ...(p.ref || [])].filter(Boolean).join(' ')}，查看行情与纠错` },
           h('span', { class: 'nsp-key' }, p.label && h('b', { class: 'nsp-type' }, p.label), p.price && (tag.show ? h('strong', {}, tag.word && h('small', {}, tag.word), tag.show) : h('span', {}, p.price)), p.say && h('b', { class: p.tone === 'good' ? 'nsp-cheap' : 'nsp-say' }, p.say)),
-          (tag.items || []).map((i) => h('em', { class: 'nsp-one nsp-item' }, h('span', {}, i.name), i.show && h('strong', {}, i.show), i.ref && h('small', {}, i.ref))),
+          (tag.items || []).map((i) => h('em', { class: 'nsp-one nsp-item' }, h('b', {}, h('span', {}, i.name), i.show && h('strong', {}, i.show)), i.ref && h('small', {}, i.ref))),
           tag.name && h('em', { class: 'nsp-one' }, h('span', {}, tag.name)),
           tag.items?.length > 2 && h('em', { class: 'nsp-more', 'data-wide': tag.more || null, 'data-slim': (tag.more || 0) + tag.items.length - 2 }),
           p.ref && h('em', { 'data-pool': tag.mid.pool }, p.ref[0], h('strong', {}, p.ref[1])),
@@ -20762,7 +20906,7 @@ const { NSP, NSPStore, NSPOffline, NSPScan } = scope;
     const note = offline ? '服务器连不上，暂用安装包里的行情' : ''; if (bar.querySelector('.nsp-off').textContent !== note) bar.querySelector('.nsp-off').textContent = note;
     for (const x of rows) x.row.classList.toggle('nsp-hide', ready && !groups[filter][1](x));
   }
-  async function openLibrary(tab) { try { const r = await chrome.runtime.sendMessage({ manage: tab }); if (!r || !r.ok) throw new Error((r && r.error) || '后台没有响应'); } catch (e) { toast(chrome.runtime && chrome.runtime.id ? `没有打开：${e.message}。可以点浏览器工具栏的图标进入` : '扩展已更新，刷新页面后继续使用'); } }
+  async function openLibrary(tab) { try { const r = await chrome.runtime.sendMessage({ manage: `${tab}${tab.includes('?') ? '&' : '?'}dark=${isDark() ? 1 : 0}` }); if (!r || !r.ok) throw new Error((r && r.error) || '后台没有响应'); } catch (e) { toast(chrome.runtime && chrome.runtime.id ? `没有打开：${e.message}。可以点浏览器工具栏的图标进入` : '扩展已更新，刷新页面后继续使用'); } }
   function paintAll() { posts.forEach(paint); paintBar(); }
 
   // 可用 ‹/› 步进切换的当前页有价签帖子列表
@@ -21049,7 +21193,7 @@ const { NSP, NSPStore, NSPOffline, NSPScan } = scope;
   function view(x) {
     const { v } = x, n = v.cards.length, b = v.bundle, fixed = data.fixes[x.id], restore = fixed && btn('恢复自动识别', () => change({}, [`f:${x.id}`], '已恢复自动识别'));
     const REL = { or: `想收 ${n} 款，任选其一`, all: `${n} 款打包`, sep: `${n} 款分开出` }, buy = v.side === 'buy';
-    const head = (n > 1 || v.unsplit) && h('div', { class: 'whole' }, h('h2', {}, v.unsplit ? '好几台一起，标题没写全' : n > 1 && v.relation === 'all' && buy ? `想收 ${n} 款，要一整组` : REL[v.relation] || `${n} 款`),
+    const head = (n > 1 || v.unsplit) && h('div', { class: 'whole' }, h('h2', {}, v.unsplit ? '好几台一起，标题没写全' : v.side === 'rent' ? `出租 ${n} 款` : n > 1 && v.relation === 'all' && buy ? `想收 ${n} 款，要一整组` : REL[v.relation] || `${n} 款`),
       b && h('p', {}, h('strong', {}, b.price != null ? C.yuan(b.price) : b.premium != null ? C.brief('premium', b.premium) : C.brief('ratio', b.ratio || 1)), v.shared ? ' 对每一款都适用，没说各是多少。' : b.price != null ? ` 是${n > 1 ? `${b.n} 台` : '整帖'}的总价${b.each != null ? `，平均每台 ${C.yuan(b.each)}` : ''}。没写各台多少钱，所以不分别评价。` : ` 是${n > 1 ? `${b.n} 台` : '整帖'}合计的溢价，不分摊到单台。`));
     const seller = x.author;
     return [offline && h('p', { class: 'note' }, '服务器连不上，暂用安装包里的行情。投票和最新成交要等恢复后才有。'), head, v.cards.map((c, k) => card(c, k, x)),

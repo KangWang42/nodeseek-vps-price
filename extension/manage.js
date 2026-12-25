@@ -6,10 +6,12 @@
 
   // ---------- 主题切换（自动 / 晨光 / 夜航） ----------
   const THEMES = [['', '主题：自动'], ['light', '主题：晨光'], ['dark', '主题：夜航']];
+  // 从 NodeSeek 打开时，“自动”跟随站点的深浅色；从工具栏图标打开时跟随系统。
+  const from = new URLSearchParams(location.hash.split('?')[1] || '').get('dark'); if (from) sessionStorage.setItem('nsp-site', from === '1' ? 'dark' : 'light');
   let theme = localStorage.getItem('nsp-theme') || '';
   function applyTheme(t) {
     theme = THEMES.some(([k]) => k === t) ? t : '';
-    if (theme) document.documentElement.dataset.theme = theme; else delete document.documentElement.dataset.theme;
+    const now = theme || sessionStorage.getItem('nsp-site'); if (now) document.documentElement.dataset.theme = now; else delete document.documentElement.dataset.theme;
     localStorage.setItem('nsp-theme', theme);
     themeBtn.textContent = THEMES.find(([k]) => k === theme)[1];
   }
