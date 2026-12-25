@@ -3,6 +3,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { create } from '../server/server.mjs';
 import { follow } from '../server/rss.mjs';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 const ADMIN = 'test-admin-token', app = create({ admin: ADMIN, log: () => {} });
 await new Promise((r) => { app.server.listen(0, '127.0.0.1', r); });
 test.after(() => { app.server.close(); app.S.close(); });
@@ -138,4 +141,65 @@ test('已无/已🈚️单源状态变更生效、正文报价在列表显示、
   app.S.reload('');
   assert.ok(app.S.get('SELECT sold_at FROM posts WHERE id=?', id).sold_at > 0);
   assert.equal(app.S.rows('vpstaxi-lax-v6', 12).find((x) => x.post === String(id))?.sold, true);
+});
+
+test('价签缓存：来了新帖只重算同款的，占用封顶，最久没用的先丢', async () => {
+  const T = [{ id: 950001, t: '溢价150出 bero 12o' }, { id: 950002, t: '溢价30出 DMIT LAX EB.CORONA 49.9刀/年' }], get = async () => (await call('/api/tag', { share: false, posts: T }, { ip: '51.0.0.1' })).json.posts;
+  await get(); let s = app.stats(); const first = await get(); assert.equal(app.stats().hit - s.hit, 2);
+  app.S.put({ id: 950003, title: '【已出】溢价199出 bero 12o', ts: Date.now(), src: 'rss' }); s = app.stats(); const next = await get(), now = app.stats();
+  assert.equal(now.hit - s.hit, 1); assert.equal(now.miss - s.miss, 1); assert.deepEqual(next[950002], first[950002]); assert.equal(next[950001].cards[0].n, first[950001].cards[0].n + 1);
+  assert.deepEqual(next[950001], JSON.parse(JSON.stringify(app.tag(T[0])))); // 缓存里的和现算的一样
+  const small = create({ log: () => {}, cap: 40000 }); await new Promise((r) => { small.server.listen(0, '127.0.0.1', r); });
+  for (let i = 0; i < 6; i++) await fetch(`http://127.0.0.1:${small.server.address().port}/api/tag`, { method: 'POST', body: JSON.stringify({ share: false, posts: Array.from({ length: 20 }, (_, k) => ({ id: 960000 + i * 20 + k, t: `溢价${100 + i * 20 + k}出 bero 12o` })) }) });
+  const full = small.stats(); assert.ok(full.n > 2 && full.n < 60, `留了 ${full.n} 条`); small.server.close(); small.S.close();
+});
+
+test('重启先用上次算好的样本应答，词库变了在后台重算，结果和当场全部重算一致', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'nsp-')), file = path.join(dir, 't.db'), now = Date.now(), open = (more) => create({ file, log: () => {}, ...more }), pick = (S) => ['bero-12', 'bero-49', 'dmit-lax-eb-corona'].map((m) => S.rows(m, null).map(({ title, est, note, ...x }) => ({ ...x, est: !!est })).sort((a, b) => (a.id < b.id ? -1 : 1)));
+  let a = open(); for (let i = 0; i < 60; i++) a.S.put({ id: 970000 + i, title: `${i % 3 ? '【出】' : '【已出】'}溢价${100 + i}出 ${i % 2 ? 'bero 12o' : 'bero 49o'}`, author: `u${i}`, ts: now - i * 36e5, src: 'rss' }); a.S.reload(); const want = pick(a.S); a.S.close();
+  let b = open({ lazy: true }); assert.deepEqual(pick(b.S), want); assert.equal(await b.ready, 0); // 词库没变：直接可用，不重算
+  b.S.run("UPDATE samples SET premium=1 WHERE post=970001"); b.S.meta('dict', '旧词库'); b.S.close();
+  b = open({ lazy: true }); assert.equal(b.S.rows('bero-12', null).find((x) => x.post === '970001').premium, 1); // 还没轮到重算的先用旧结果
+  assert.ok(await b.ready >= 60); assert.deepEqual(pick(b.S), want); assert.notEqual(b.S.meta('dict'), '旧词库'); b.S.close(); fs.rmSync(dir, { recursive: true, force: true });
+});
+
+test('通过一条纠错只重算受影响的帖子；俗称在后台重算，不堵住接口', async () => {
+  const now = Date.now(); app.S.put({ id: 980001, title: '溢价88出一台 小绿盒 小鸡 12o', ts: now, src: 'rss' }); app.S.put({ id: 980002, title: '溢价77出 bero 12o', ts: now, src: 'rss' });
+  const model = (id) => app.S.get('SELECT model FROM items WHERE post=?', id)?.model, send = async (kind, value, post) => { const c = await call('/api/correct', { kind, value, post, title: 'x', voter: voter(1) }); await call('/api/admin/decide', { id: c.json.id, accept: true }, { admin: true }); };
+  await send('fix', { model: 'bero-49' }, 980002); assert.equal(model(980002), 'bero-49'); assert.equal(app.S.rows('bero-49', null).some((x) => x.post === '980002'), true); assert.equal(app.S.rows('bero-12', null).some((x) => x.post === '980002'), false);
+  await send('word', { word: '小绿盒', brand: 'bero' }); assert.equal((await call('/api/health')).status, 200);
+  for (let i = 0; i < 200 && model(980001) !== 'bero-12'; i++) await new Promise((r) => { setTimeout(r, 20); });
+  assert.equal(model(980001), 'bero-12');
+});
+
+test('来源散列按帖子分开，连不起一个人看过哪些帖；到期的来源记录会清掉', async () => {
+  const see = (id) => call('/api/tag', { posts: [{ id, t: `【已出】溢价${id % 100}出 bero 12o` }] }, { ip: '61.0.0.1' }); await see(985001); await see(985002);
+  const rows = app.S.all('SELECT post, ip FROM sightings WHERE post IN (985001, 985002)'); assert.equal(rows.length, 2); assert.notEqual(rows[0].ip, rows[1].ip);
+  app.S.run('UPDATE sightings SET ts=? WHERE post=985001', Date.now() - 15 * 864e5); assert.ok(app.S.sweep() >= 1); assert.equal(app.S.all('SELECT 1 FROM sightings WHERE post IN (985001, 985002)').length, 1);
+});
+
+test('重新核对旧上报不刷新它的时间，到期照样清掉', async () => {
+  app.S.put({ id: 986001, title: '溢价33出 bero 12o', ts: Date.now(), src: 'rss' }); await call('/api/tag', { posts: [{ id: 986001, t: '溢价33出 bero 49o' }] }, { ip: '62.0.0.1' });
+  const at = Date.now() - 13 * 864e5, ts = () => app.S.get('SELECT ts FROM sightings WHERE post=986001')?.ts; app.S.run('UPDATE sightings SET ts=? WHERE post=986001', at);
+  app.S.reload('换过的词库'); assert.equal(ts(), at); app.S.sweep(Date.now() + 2 * 864e5); assert.equal(ts(), undefined);
+});
+
+test('识别改进后，留哪一版标题也重新判断', () => {
+  app.S.put({ id: 988001, title: '1900收ovh 独立服务器 KS-LE-6', ts: Date.now(), src: 'rss' }); app.S.run('UPDATE posts SET latest=? WHERE id=988001', '1700慢收ovh 独立服务器 KS-LE-6');
+  app.S.reload('又换过的词库'); assert.equal(app.S.get('SELECT title FROM posts WHERE id=988001').title, '1700慢收ovh 独立服务器 KS-LE-6');
+});
+
+test('标题改成“封贴”的不再算在售；已出以后再封贴的，仍算成交', () => {
+  const now = Date.now(), pool = (id) => app.S.rows('bero-12', null).find((x) => x.post === String(id)), edit = (id, t) => app.S.retitle(app.S.get('SELECT * FROM posts WHERE id=?', id), t);
+  for (const id of [989001, 989002]) app.S.put({ id, title: `溢价${id - 988900}出 bero 12o`, ts: now, src: 'rss' }); assert.equal(pool(989001).sold, false); edit(989001, '封贴'); assert.equal(pool(989001), undefined);
+  edit(989002, '【已出】bero 12o'); assert.equal(pool(989002).sold, true); const at = app.S.get('SELECT sold_at FROM posts WHERE id=989002').sold_at; edit(989002, '封贴'); assert.equal(pool(989002).sold, true); assert.equal(app.S.get('SELECT sold_at FROM posts WHERE id=989002').sold_at, at);
+  edit(989002, '不出了'); assert.equal(pool(989002), undefined); assert.equal(app.S.get('SELECT sold_at FROM posts WHERE id=989002').sold_at, 0);
+});
+
+test('一条标题算不出来或共享没存下来，别的价签照常返回', async () => {
+  const { view } = app.C, { sight } = app.S, posts = [{ id: 987001, t: '溢价31出 bero 12o' }, { id: 987002, t: '溢价32出 bero 12o' }];
+  app.C.view = (p, ...a) => { if (/31/.test(p.title)) throw new Error('算不出来'); return view(p, ...a); };
+  const a = await call('/api/tag', { share: false, posts }, { ip: '63.0.0.1' }); app.C.view = view; assert.equal(a.status, 200); assert.deepEqual(a.json.posts[987001], { cards: [] }); assert.equal(a.json.posts[987002].cards[0].premium, 32);
+  app.S.sight = () => { throw new Error('磁盘满了'); };
+  const b = await call('/api/tag', { posts: posts.map((x) => ({ ...x, id: x.id + 10 })) }, { ip: '63.0.0.1' }); app.S.sight = sight; assert.equal(b.status, 200); assert.equal(b.json.changed, 0); assert.equal(b.json.posts[987012].cards[0].premium, 32);
 });

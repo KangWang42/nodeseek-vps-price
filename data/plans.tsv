@@ -113,6 +113,7 @@ v6vps-hk-v4-599	月	USD	5.99	常规	NodeSeek 标题 13 帖
 v6vps-nano	月	USD	1.6	常规	NodeSeek 标题 5 帖
 hkcloudx-mini	月	USD	0.6	常规	NodeSeek 标题 19 帖
 hkcloudx-mini	年	USD	6	常规	NodeSeek 标题 25 帖
+hkcloudx-mini	年	USD	7.2	常规	NodeSeek 标题 1104059
 hkcloudx-5	年	USD	5	老款	NodeSeek 标题 3 帖
 hkcloudx-intel	年	USD	29	常规	NodeSeek 标题 12 帖
 hkcloudx-200m	年	USD	23.2	老款	NodeSeek 标题 4 帖
@@ -137,6 +138,7 @@ datawave-tw-std	年	CNY	108	黑五 BF-A	NodeSeek 标题 27 帖
 datawave-jp-std	月	CNY	12	常规	NodeSeek 标题 31 帖
 datawave-jp-std	年	CNY	108	黑五 BF-A	NodeSeek 标题 27 帖
 datawave-hk-std	月	CNY	10	常规	NodeSeek 标题 14 帖
+datawave-hk-std	月	CNY	12	常规	NodeSeek 标题 1127673、1100130、965825
 datawave-hk-std	年	CNY	108	黑五 BF-A	NodeSeek 标题 27 帖
 datawave-jp-pro	月	CNY	24	常规	NodeSeek 标题 5 帖
 datawave-jp-pro	月	CNY	18	折后	NodeSeek 标题 3 帖
@@ -304,6 +306,7 @@ ciallo-hk-lite	月	CNY	11.94	六折	NodeSeek 标题 4 帖
 ciallo-hk-lite	月	CNY	13.74	69 折	NodeSeek 标题 5 帖
 nobrand-tyo1	年	CNY	84.15	折后	NodeSeek 标题 1 帖
 nobrand-tyo1	年	CNY	109	常规	NodeSeek 标题 1 帖
+nobrand-tyo1	年	CNY	99	历史	NodeSeek 标题 1129085
 nobrand-tokyo-936	年	CNY	93.6	65 折	NodeSeek 标题 4 帖
 nobrand-shaix	年	CNY	144	常规	NodeSeek 标题 1 帖
 nobrand-sh-front	月	CNY	23	常规	NodeSeek 标题 7 帖
@@ -348,7 +351,7 @@ zoro-jp-titan-plus	月	CNY	131	折后	NodeSeek 标题 1 帖
 zoro-jp-titan-plus	月	CNY	124	折后	NodeSeek 标题 1 帖
 greencloud-us-32	年	USD	3.2	常规	NodeSeek 标题 12 帖
 eugamehost-uk-6	年	GBP	6	常规	NodeSeek 标题 9 帖
-boil-hkt-297	季	USD	297	常规	NodeSeek 标题 4 帖
+boil-hkt-297	季	CNY	297	常规	NodeSeek 标题写明人民币：1125653「¥297/季」、1130846「续费297元（季度）」
 boil-hkt-nat	季	USD	9.44	常规	NodeSeek 标题 3 帖
 ggboom-cn2-360	年	HKD	360	常规	NodeSeek 标题 8 帖
 ggboom-cn2-300	年	HKD	300	常规	NodeSeek 标题 5 帖
@@ -383,7 +386,9 @@ vmiss-tri-core	年	CAD	90	常规	NodeSeek 标题 4 帖
 vmiss-tri-core	年	CAD	80	折后	NodeSeek 标题 5 帖
 greencloud-2222	三年	USD	60	常规	NodeSeek 标题 28 帖
 bestvm-jp-bgp	月	CNY	11	常规	NodeSeek 标题 5 帖
-lazycat-global	月	CNY	0.7	0.1 折	NodeSeek 标题 1 帖
+lazycat-global-01	月	CNY	0.7	常规	NodeSeek 标题 1127608、1141835、1105214
+lazycat-global-01	月	CNY	0.8	常规	NodeSeek 标题 1102202、1115511、1132336
+lazycat-global-1	月	CNY	7	常规	NodeSeek 标题 1094456、1095129
 lazycat-kt	月	CNY	7.5	中杯 3 折	NodeSeek 标题 4 帖
 kfc-jp-t1-431	月	USD	4.31	常规	NodeSeek 标题 5 帖
 kuwang-en1-c-5	月	USD	3.5	5折	NodeSeek 标题 2 帖
@@ -398,6 +403,7 @@ ppf-glide-m1	月	USD	8.74	历史套餐	NodeSeek 标题 2 帖
 ppf-glide-s2	月	USD	4.75	历史套餐	NodeSeek 标题 2 帖
 ppf-lite-s-f	季	USD	13.5	历史套餐	NodeSeek 标题
 ppf-lite-s-f	年	USD	49.5	历史套餐	NodeSeek 标题
+ppf-lift-l1	月	USD	11.99	历史	NodeSeek 标题 1099532
 ppf-lift-m3	月	USD	10.99	常规	ppflight.us
 ppf-lift-minimo2	月	USD	6.99	常规	digvps.com
 lazycat-pavlov-nano	月	CNY	2	1折	NodeSeek 标题
@@ -456,3 +462,73 @@ bwg-gia-limited	年	USD	46.59	用优惠码	NodeSeek 标题 1 帖，正文 2 帖
 ppf-plus-s2	月	USD	10.99	常规	NodeSeek 标题 3 帖
 ppf-plus-s-f	年	USD	79.9	常规	NodeSeek 正文 1 帖
 dmit-hkg-victoria	年	USD	298	常规	NodeSeek 标题 3 帖
+vps-ps-jp-friend2	年	EUR	299.95	常规	NodeSeek 标题 1140059、1149131、1136483 等 23 帖
+vps-ps-sg-perf-369	年	EUR	369.5	常规	NodeSeek 标题 1129439、1148217 等 15 帖
+vps-ps-fra-perf-995	月	EUR	9.95	常规	NodeSeek 标题 1106630、1109776 等 5 帖
+greencloud-jp-gen2-25	月	USD	25	常规	NodeSeek 标题 1149338、1136801、1131497、1103701
+greencloud-jp-gen2-45	月	USD	45	常规	NodeSeek 标题 808342、875079、1036934、1052444
+greencloud-sg-gen2-45	月	USD	45	常规	NodeSeek 标题 1105494
+greencloud-jp-sb-25	年	USD	25	常规	NodeSeek 标题 1129272、1128745、1148557
+greencloud-jp-iij-25	年	USD	25	常规	NodeSeek 标题 1119760
+vpstaxi-lax-pre-5	月	USD	5	常规	NodeSeek 标题 1127814、1107950、1144398 等
+vpstaxi-lax-pre-10	月	USD	10	常规	NodeSeek 标题 1095360、1117566、1142203
+vpstaxi-jp-3	月	USD	3	常规	NodeSeek 标题 1095636、1095659、1119161
+breacloud-ggboom-360	年	HKD	360	常规	NodeSeek 标题 1139493、1140814、1104637 等 14 帖
+breacloud-ggboom-300	年	HKD	300	老款	NodeSeek 标题 1121960、1114029、1134064
+breacloud-de-9929-200	年	HKD	200	常规	NodeSeek 标题 1104590、1110126、1101240
+racknerd-1095	年	USD	10.95	黑五	NodeSeek 标题 1106266、1124134、1108109
+racknerd-1098	年	USD	10.98	2025 闪购	NodeSeek 标题 1098604、1095320；年付依据同为闪购的 1124134
+racknerd-1096	年	USD	10.96	常规	NodeSeek 标题 992228、902627
+racknerd-1099	年	USD	10.99	常规	NodeSeek 标题 1118926
+ccs-1c2g-11	年	USD	11	常规	NodeSeek 标题 1103571、1103449、1140559
+ccs-1c1g-1099	年	USD	10.99	常规	NodeSeek 标题 1140009、1140443、1097841
+ccs-330t-10	年	USD	10	2023 黑五	NodeSeek 标题 1140387、1139094、1138725
+vmiss-lax-cmin2-basic	月	CAD	4.5	折后	NodeSeek 标题 1136116、1150679
+vmiss-lax-cmin2-basic	年	CAD	45	常规	NodeSeek 标题 1126843、1153984
+vmiss-lax-cmin2-basic	年	CAD	54	涨价后	NodeSeek 标题 1151502
+vmiss-jp-std-basic	月	CAD	10.8	九折	NodeSeek 标题 1113905
+vmiss-jp-std-basic	月	CAD	10	九折	NodeSeek 标题 1114354、1116145
+evoxt-my-500g	月	USD	5.69	折后	NodeSeek 标题 1138058、1138299、1151169
+yunyoo-lax-lite	月	CNY	14.39	首发八折	NodeSeek 标题 1116304、1100395、1099663、998588
+aether-lax-437	季	USD	4.37	常规	NodeSeek 标题 1121845、1122798、1104306
+zgo-hk-52	年	USD	52	特惠	NodeSeek 标题 1134197、1117622
+zgo-lax-52	年	USD	52	特惠	NodeSeek 标题 1118371、1126234、1120363
+hkcloudix-hk-mini	月	USD	3.99	常规	NodeSeek 标题 1131027、1128480、1111032
+zouter-jp-plus-2c6g	月	CNY	28	首发六折	NodeSeek 标题 1149695、1139870、1102595
+hostdzire-lax-26	年	EUR	26	常规	NodeSeek 标题 1126158、1123769、1124235
+hostdzire-lax-22	年	USD	21.99	常规	NodeSeek 标题 1099332
+hostdzire-lax-22	三年	USD	64.34	常规	NodeSeek 标题 1149682、915673
+hostdzire-sfo-22	年	USD	21.99	常规	NodeSeek 标题 1108197、1108314
+hostdzire-sfo-22	三年	USD	64.34	常规	NodeSeek 标题 1115040、894350
+hostdzire-wdc-26	年	EUR	26	常规	NodeSeek 标题 1126301
+hostdzire-wdc-26	年	USD	29.29	常规	NodeSeek 标题 1103753
+hostdzire-in-32	年	USD	32	常规	NodeSeek 标题 1139981、1138305、1128974
+hytron-06	月	USD	0.6	一折	NodeSeek 标题 1130856、1096190、1093995
+yinnet-lax-3	月	USD	3	黑五半折	NodeSeek 标题 1107170、1110651、1097716
+pqs-hinet-1111	年	CNY	1111	常规	NodeSeek 标题 1101513、1107570、1102373
+naranja-nl-25	年	EUR	25	黑五	NodeSeek 标题 1112595、1104401、1113475
+nnc-hk-std-lite	年	USD	58.8	常规	NodeSeek 标题 919037、1107620、1147135
+boil-icable-111	半年	USD	111	常规	NodeSeek 标题 1128117、1104193、1089583
+boil-hkt-777	半年	USD	111	常规	NodeSeek 标题 1094560
+liqun-ma-239	半年	CNY	239	常规	NodeSeek 标题 1143409、1120296、1095479
+kuroit-lax-21	三年	GBP	21	黑五	NodeSeek 标题 1141738、1129981、1119857
+gatewaysentry-lax-cn2	月	USD	4.25	常规	NodeSeek 标题 1124310、1108363、1104257、1096319
+vmshell-hk-33	年	USD	33	常规	NodeSeek 标题 1143742、1102542、1112071
+rfc-jp-co-419	月	USD	4.19	常规	NodeSeek 标题 1151410、1149381、1108421
+sakuracloud-lax1	月	USD	1.4	常规	NodeSeek 标题 1096769、1101024、1127643
+halocloud-jp-9	年	USD	9	常规	NodeSeek 标题 1025221、1103494、1109730
+halocloud-hk-9	年	USD	9	常规	NodeSeek 标题 1097115
+halocloud-sg-9	年	USD	9	常规	NodeSeek 标题 1137148
+halocloud-sg-18	年	USD	18	常规	NodeSeek 标题 1136580
+tcscloud-seednet-300	月	USD	19.9	常规	NodeSeek 标题 1153959 正文
+tcscloud-seednet-300	月	USD	17.99	九折	NodeSeek 标题 1154266、1154247
+ionswitch-7	年	USD	7	常规	NodeSeek 标题 1107517、1125186
+aurorax-lax-lite	月	CNY	26	常规	NodeSeek 标题 1142984
+aurorax-de-isp	月	CNY	40.8	常规	NodeSeek 标题 1150271
+hhost-lax-1c2g	月	USD	3.9	常规	NodeSeek 标题 1060687、1066093、1064758
+greencloud-jp-iij-sto-70	三年	USD	70	翻倍	NodeSeek 标题 1112147、1123514
+greencloud-jp-sb-sto-70	三年	USD	70	翻倍	NodeSeek 标题 1098417、1093537
+pqs-tpe-555	年	CNY	555	常规	NodeSeek 标题 1146313、1147411、1140523
+pqs-hinet-555	年	CNY	555	常规	NodeSeek 标题 1154083
+pqs-hinet-555	月	CNY	55	常规	NodeSeek 标题 1140523、1146883、1142918
+pqs-eco-300m	半年	CNY	555	常规	NodeSeek 标题 1119653、1153010

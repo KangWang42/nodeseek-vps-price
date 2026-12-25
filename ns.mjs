@@ -30,7 +30,7 @@ export function table(name) {
 }
 const LINE = Symbol('line');
 const append = (name, rows) => { if (rows.length) fs.appendFileSync(at('data', `${name}.tsv`), rows.map((r) => r.map((c) => String(c ?? '').replace(/\s+/g, ' ')).join('\t')).join('\n') + '\n'); };
-const KIND = { VPS: 'vps', 独服: 'dedi', 其他: 'other' }, SIDE = { 求购: 'buy', 出售: 'sell', 出租: 'rent', 其他: 'other' }, USE = { 不是错别字: 'right', 独服: 'dedi', VPS: 'vps', 其他商品: 'other', 券和账号: 'credit', 确实是机器: 'hard', 型号编号: 'code', 不是买卖的字: 'noise', 不是交易帖: 'nosale', 域名买卖: 'domain', 出租: 'rent', 没写出收时算出售: 'sells', 没写出收时算求购: 'buys', 讨论口气: 'talk' };
+const KIND = { VPS: 'vps', 独服: 'dedi', 其他: 'other' }, SIDE = { 求购: 'buy', 出售: 'sell', 出租: 'rent', 其他: 'other' }, USE = { 不是错别字: 'right', 独服: 'dedi', VPS: 'vps', 其他商品: 'other', 券和账号: 'credit', 确实是机器: 'hard', 型号编号: 'code', 不是买卖的字: 'noise', 不是交易帖: 'nosale', 域名买卖: 'domain', 出租: 'rent', 没写出收时算出售: 'sells', 没写出收时算求购: 'buys', 讨论口气: 'talk', 询价: 'ask' };
 const name = (map, v) => Object.keys(map).find((k) => map[k] === v);
 const plainKey = (w) => w.toLowerCase().replace(/[\s._*-]/g, '');
 const MONTHS = { 月: 1, 季: 3, 半年: 6, 年: 12, 两年: 24, 三年: 36 };
@@ -116,8 +116,9 @@ async function collect(limit = 60) {
 }
 
 // ---------- 判例 ----------
+const CASE_DAY = Date.UTC(2026, 11, 25); // 判例按这一天算。带到期日的标题，剩余价值每天都在变
 function verify(C, r) {
-  const p = C.parse(r.标题), wrong = [];
+  const p = C.parse(r.标题, null, null, { now: CASE_DAY }), wrong = [];
   const cmp = (label, want, got) => { if (want !== '' && String(want) !== String(got)) wrong.push(`${label}应为 ${want}，识别成 ${got}`); };
   cmp('类型', r.类型, name(KIND, p.kind)); cmp('买卖', r.买卖, name(SIDE, p.side)); cmp('商家', r.商家, p.brands[0] || '无');
   cmp('机型', r.机型, p.model ? p.model.id : '无'); cmp('总价', r.总价, p.total ? p.total.amount : '无'); cmp('溢价', r.溢价, (p.items[0]?.rough ? null : p.premium) ?? '无'); // 估算的不算写明

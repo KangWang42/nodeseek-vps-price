@@ -1,64 +1,50 @@
-/* 列表内的价签和筛选条。配色取自白芥的晨光与夜航。 */
-:root { --nsp-ink:#37354e; --nsp-paper:#fcf8f2; --nsp-sub:#f3ede3; --nsp-line:#b9a992; --nsp-edge:#8f8069; --nsp-mute:#675f71; --nsp-accent:#286983; --nsp-soft:#d8e8ea; --nsp-shadow:rgba(55,53,78,.22); --nsp-glint:rgba(255,255,255,.8);
-  --nsp-good:#1d6b46; --nsp-good-bg:#d9efdc; --nsp-fair:#7a5200; --nsp-fair-bg:#fbe9bd; --nsp-high:#a02f2f; --nsp-high-bg:#f9dcd6; --nsp-plain-bg:#efe7da; --nsp-buy:#2c5f8a; --nsp-sell:#85530f; --nsp-rent:#6b4a94; --nsp-done:#6c6673; }
-:root[data-nsp-dark] { --nsp-ink:#dfe4fb; --nsp-paper:#222436; --nsp-sub:#1a1b26; --nsp-line:#525a82; --nsp-edge:#7680b3; --nsp-mute:#a9b1d6; --nsp-accent:#7aa2f7; --nsp-soft:#2f3b63; --nsp-shadow:rgba(0,0,0,.5); --nsp-glint:rgba(255,255,255,.07);
-  --nsp-good:#a5e3b3; --nsp-good-bg:#1f4033; --nsp-fair:#f3d58a; --nsp-fair-bg:#473a1c; --nsp-high:#ffb3a8; --nsp-high-bg:#542b30; --nsp-plain-bg:#2e3250; --nsp-buy:#9cc4f5; --nsp-sell:#e8bd7c; --nsp-rent:#cdb4f5; --nsp-done:#9aa0bd; }
+/* 列表内的价签和筛选条。配色取自白芥的晨光与夜航；次要文字在站点浅色、深色底上对比度都在 6:1 以上。 */
+:root { --nsp-ink:#2f2d44; --nsp-paper:#fcf8f2; --nsp-line:#b9a992; --nsp-edge:#8f8069; --nsp-mute:#5a5364; --nsp-accent:#286983; --nsp-soft:#d8e8ea; --nsp-shadow:rgba(55,53,78,.22); --nsp-glint:rgba(255,255,255,.8);
+  --nsp-good:#1d6b46; --nsp-good-bg:#d9efdc; --nsp-fair:#7a5200; --nsp-high:#a02f2f; --nsp-high-bg:#f9dcd6; --nsp-plain-bg:#efe7da; --nsp-buy:#2c5f8a; --nsp-sell:#85530f; --nsp-rent:#6b4a94; --nsp-done:#6c6673; }
+:root[data-nsp-dark] { --nsp-ink:#e6eafc; --nsp-paper:#222436; --nsp-line:#525a82; --nsp-edge:#7680b3; --nsp-mute:#b7bedd; --nsp-accent:#7aa2f7; --nsp-soft:#2f3b63; --nsp-shadow:rgba(0,0,0,.5); --nsp-glint:rgba(255,255,255,.07);
+  --nsp-good:#a5e3b3; --nsp-good-bg:#1f4033; --nsp-fair:#f3d58a; --nsp-high:#ffb3a8; --nsp-high-bg:#542b30; --nsp-plain-bg:#2e3250; --nsp-buy:#9cc4f5; --nsp-sell:#e8bd7c; --nsp-rent:#cdb4f5; --nsp-done:#9aa0bd; }
 /* 价签单独占标题下面一行，每帖都从同一处起头，方便竖着扫。
-   一种颜色只表示一件事。左格是类型：出售棕、求购蓝、已成交灰、出租紫；价格和结论是贵贱：便宜绿、偏贵红，其余不上色。
-   虚线框是缺信息。框外浅色字是同款的参考价。
+   三层：框里是类型、价格和结论，框外先是一个参考价，再是一条次要信息。都是同一行高，层与层之间一条竖线，不再套框。
+   一种颜色只表示一件事。左格是类型：出售棕、求购蓝、已成交灰、出租紫、询价空心；价格和结论是贵贱：便宜绿、偏贵红，其余不上色。
    像素圆角：四边各用一道 2px 投影当边框，四个角自然缺一格。 */
-.nsp-tag { all:unset; --type:var(--nsp-sell); box-sizing:border-box; display:flex; flex-wrap:wrap; align-items:center; gap:5px 10px; width:fit-content; max-width:100%; min-height:28px; margin:4px 0 1px;
-  font:400 13px/22px system-ui,"Microsoft YaHei UI",sans-serif; font-variant-numeric:tabular-nums; cursor:pointer; user-select:none; color:var(--nsp-mute); clip-path:inset(-6px -6px -6px -4px); }
-.nsp-key { display:inline-flex; align-items:stretch; margin:0 2px; color:var(--nsp-ink); background:var(--nsp-paper); box-shadow:0 -2px var(--type),0 2px var(--type),-2px 0 var(--type),2px 0 var(--type); white-space:nowrap; }
+.nsp-tag { all:unset; --type:var(--nsp-sell); box-sizing:border-box; display:flex; flex-wrap:wrap; align-items:center; gap:4px 17px; width:fit-content; max-width:100%; margin:4px 0 2px; padding:2px;
+  font:400 13px/22px system-ui,"Microsoft YaHei UI",sans-serif; font-variant-numeric:tabular-nums; cursor:pointer; user-select:none; color:var(--nsp-mute); clip-path:inset(-4px -4px -4px 0); }
+.nsp-key { display:inline-flex; align-items:stretch; color:var(--nsp-ink); background:var(--nsp-paper); box-shadow:0 -2px var(--type),0 2px var(--type),-2px 0 var(--type),2px 0 var(--type); white-space:nowrap; }
+.nsp-key > * { padding:0 8px; font-size:13px; font-weight:700; }
 .nsp-key > * + * { border-left:1px solid color-mix(in srgb,var(--type) 36%,transparent); }
-.nsp-key b { padding:0 7px; font-weight:700; }
-.nsp-key strong { padding:0 8px; font-size:14px; font-weight:700; white-space:nowrap; }
-.nsp-key strong small { margin-right:5px; font-size:13px; font-weight:400; }
-.nsp-key span { padding:0 8px; color:var(--nsp-mute); }
-.nsp-key .nsp-type { color:var(--nsp-paper); background:var(--type); }
-.nsp-key .nsp-type + * { border-left:0; }
-.nsp-key .nsp-say { font-weight:600; }
-.nsp-tag em { font-style:normal; white-space:nowrap; }
-.nsp-tag em.nsp-one { display:inline-flex; align-items:center; gap:5px; padding:0 7px; color:var(--nsp-ink); background:var(--nsp-sub); border:1px solid var(--nsp-line); }
-.nsp-tag em.nsp-one strong { margin-left:0; font-size:13.5px; }
-.nsp-tag em.nsp-one small { margin-left:2px; padding-left:6px; border-left:1px solid var(--nsp-line); font-size:12.5px; color:var(--nsp-mute); }
-.nsp-tag em.nsp-ref { position:relative; display:inline-flex; align-items:baseline; gap:4px; }
+.nsp-key strong { font-size:14px; } .nsp-key strong small { margin-right:4px; font-size:13px; font-weight:400; }
+.nsp-key .nsp-type { color:var(--nsp-paper); background:var(--type); } .nsp-key .nsp-type + * { border-left:0; }
+.nsp-tag em { position:relative; display:inline-flex; align-items:baseline; gap:5px; max-width:100%; font-style:normal; white-space:nowrap; }
 /* 竖线画在间隙里；换行后落到行首的那条在价签左边界外，由 clip-path 裁掉 */
-.nsp-tag em.nsp-ref + em.nsp-ref::before { content:""; position:absolute; left:-6px; top:6px; width:1px; height:11px; background:var(--nsp-line); }
-.nsp-tag em strong { margin-left:2px; font-size:14px; font-weight:600; color:var(--nsp-ink); white-space:nowrap; }
-.nsp-tag em.nsp-renew { display:inline-flex; align-items:baseline; gap:4px; padding:0 6px; border:1px solid var(--nsp-line); }
-.nsp-tag em.nsp-renew[data-from=none], .nsp-tag em.nsp-none { padding:0 6px; color:var(--nsp-mute); border:1px dashed var(--nsp-line); }
-/* 没有自己的行情时，列出对得上的几款：虚线框表示还没确定是哪款，价格仍按来源上色 */
-.nsp-tag em.nsp-kin { display:inline-flex; flex-wrap:wrap; align-items:baseline; gap:0 8px; padding:0 6px; border:1px dashed var(--nsp-line); white-space:normal; }
-.nsp-tag em.nsp-kin span { padding-left:8px; border-left:1px solid var(--nsp-line); line-height:18px; }
-.nsp-tag em.nsp-kin small { font-size:12.5px; }
-.nsp-tag em.nsp-kin span[data-pool=bid] strong { color:var(--nsp-buy); } .nsp-tag em.nsp-kin span[data-pool=ask] strong { color:var(--nsp-mute); }
+.nsp-tag em + em::before { content:""; position:absolute; left:-9px; top:5px; width:1px; height:12px; background:var(--nsp-line); }
+.nsp-tag em strong { font-size:14px; font-weight:600; color:var(--nsp-ink); }
+.nsp-tag em small { font-size:13px; }
+.nsp-one span { min-width:0; max-width:17em; overflow:hidden; text-overflow:ellipsis; color:var(--nsp-ink); }
 /* 参考价按可信程度分：成交最深，求购用求购的蓝，挂牌只是要价，最浅 */
 .nsp-tag em[data-pool=bid] strong { color:var(--nsp-buy); } .nsp-tag em[data-pool=ask] strong { color:var(--nsp-mute); }
+.nsp-more:not([data-wide]) { display:none; } .nsp-more::after { content:"另 " attr(data-wide) " 款"; }
 /* 便宜的：绿底反白，前面一个像素下箭头，扫一眼就能看到 */
-.nsp-key b.nsp-cheap { display:inline-flex; align-items:center; gap:5px; color:var(--nsp-paper); background:var(--nsp-good); }
+.nsp-key .nsp-cheap { display:inline-flex; align-items:center; gap:5px; color:var(--nsp-paper); background:var(--nsp-good); }
 .nsp-cheap::before { content:""; width:2px; height:2px; margin:0 5px 0 4px; background:currentColor; box-shadow:0 -4px,0 -2px,0 2px,0 4px,-2px 2px,2px 2px,-4px 0,4px 0; }
-.nsp-tag em.nsp-fact { padding:0 6px; font-size:12.5px; color:var(--nsp-mute); background:var(--nsp-sub); border:1px solid color-mix(in srgb,var(--nsp-line) 70%,transparent); }
-.nsp-tag[data-type=buy] { --type:var(--nsp-buy); } .nsp-tag[data-type=done] { --type:var(--nsp-done); } .nsp-tag[data-type=rent] { --type:var(--nsp-rent); }
+.nsp-tag[data-type=buy] { --type:var(--nsp-buy); } .nsp-tag[data-type=done] { --type:var(--nsp-done); } .nsp-tag[data-type=rent] { --type:var(--nsp-rent); } .nsp-tag[data-type=ask] { --type:var(--nsp-edge); }
+.nsp-tag[data-type=ask] .nsp-type { color:var(--nsp-ink); background:var(--nsp-paper); }
 .nsp-tag[data-tone=good] .nsp-key strong { color:var(--nsp-good); background:var(--nsp-good-bg); }
 .nsp-tag[data-tone=high] .nsp-key :is(strong,.nsp-say) { color:var(--nsp-high); background:var(--nsp-high-bg); }
 /* 已成交的整体退后，不和在售的抢眼 */
-.nsp-tag[data-type=done] .nsp-key strong { font-weight:600; }
+.nsp-tag[data-type=done] .nsp-key :is(strong,.nsp-say) { font-weight:600; }
 .nsp-tag[data-type=done] .nsp-key .nsp-cheap { color:var(--nsp-good); background:var(--nsp-good-bg); }
 .nsp-tag:hover .nsp-key { filter:brightness(.95); } :root[data-nsp-dark] .nsp-tag:hover .nsp-key { filter:brightness(1.12); }
-.nsp-tag:hover em.nsp-one { border-color:var(--nsp-accent); }
 .nsp-tag:active { transform:translateY(1px); }
-.nsp-tag:focus-visible { outline:2px solid var(--nsp-accent); outline-offset:2px; }
-.nsp-bar button:focus-visible { outline:2px solid var(--nsp-accent); outline-offset:2px; }
-.nsp-tag i { font-style:normal; font-size:12.5px; font-weight:600; padding:0 5px; border:1px solid currentColor; }
+.nsp-tag:focus-visible, .nsp-bar button:focus-visible { outline:2px solid var(--nsp-accent); outline-offset:2px; }
+.nsp-tag i { font-style:normal; font-weight:600; padding:0 6px; }
 .nsp-tag i[data-mark=bad] { color:var(--nsp-high); background:var(--nsp-high-bg); }
 .nsp-tag i[data-mark=good] { color:var(--nsp-good); background:var(--nsp-good-bg); }
 /* 没认出来的：平时不出现也不占位置，鼠标移到这一帖才显示。 */
-.nsp-add { position:absolute; right:70px; bottom:9px; margin:0; padding:0 7px; font-weight:600; color:var(--nsp-mute); background:var(--nsp-paper); border:1px dashed var(--nsp-line); opacity:0; pointer-events:none; }
+.nsp-add { position:absolute; right:70px; bottom:9px; margin:0; padding:0 8px; font-weight:600; color:var(--nsp-mute); background:var(--nsp-paper); border:1px dashed var(--nsp-line); opacity:0; pointer-events:none; }
 .post-list-item:hover .nsp-add, .nsp-add:focus-visible, .nsp-on { opacity:1; pointer-events:auto; } .nsp-on { position:static; }
 .nsp-current { box-shadow:inset 3px 0 0 var(--nsp-accent); background:color-mix(in srgb,var(--nsp-accent) 7%,transparent)!important; }
 .nsp-hide { display:none!important; }
-.nsp-solo { margin:10px 0; }
+.nsp-solo { margin:10px 0; min-height:22px; } .nsp-solo[hidden] { display:none; }
 .nsp-bar { display:flex; flex-wrap:wrap; align-items:center; gap:6px 8px; margin:6px 0 4px; padding:8px 10px; background:var(--nsp-plain-bg); border:1px solid var(--nsp-line); border-bottom:2px solid var(--nsp-edge); box-shadow:inset 0 1px var(--nsp-glint); font:14px/1 system-ui,"Microsoft YaHei UI",sans-serif; color:var(--nsp-mute); }
 .nsp-bar button { all:unset; box-sizing:border-box; height:31px; padding:0 10px; display:inline-flex; align-items:center; gap:5px; cursor:pointer; color:var(--nsp-ink); background:var(--nsp-paper); border:1px solid var(--nsp-edge); box-shadow:inset 0 1px var(--nsp-glint),0 2px var(--nsp-shadow); font-size:13.5px; }
 .nsp-bar button:hover:not(:disabled) { background:var(--nsp-soft); }
@@ -72,8 +58,9 @@
 .nsp-bar .nsp-set { padding:0 9px; color:var(--nsp-mute); }
 .nsp-off { font-size:12.5px; line-height:1.4; color:var(--nsp-fair); } .nsp-off:empty { display:none; }
 @media (max-width:640px) {
-  .nsp-tag { gap:4px 8px; }
-  .nsp-tag em.nsp-ref + em.nsp-ref::before { display:none; }
-  .nsp-bar { padding:7px 8px; gap:6px; }
-  .nsp-bar button { height:32px; padding:0 9px; font-size:13px; }
+  .nsp-tag { gap:3px 17px; }
+  .nsp-item { flex:0 0 100%; } .nsp-item ~ .nsp-item ~ .nsp-item { display:none; } .nsp-more[data-slim] { display:inline-flex; } .nsp-more::after { content:"另 " attr(data-slim) " 款"; }
+  /* 筛选条只占一行，左右滑动 */
+  .nsp-bar { flex-wrap:nowrap; gap:6px; padding:7px 8px 9px; overflow-x:auto; overscroll-behavior-x:contain; scrollbar-width:none; } .nsp-bar::-webkit-scrollbar { display:none; }
+  .nsp-bar button { flex:none; height:34px; padding:0 10px; } .nsp-bar .nsp-tools { margin-left:0; } .nsp-bar .nsp-off { flex:none; }
 }

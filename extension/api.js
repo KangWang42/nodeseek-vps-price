@@ -8,8 +8,10 @@
     if (Date.now() < rest && path === '/api/tag') return { error: '服务器暂时连不上' }; // 连不上时先歇一会，页面直接用离线行情
     const ask = () => fetch(base + path, { method: body ? 'POST' : 'GET', credentials: 'omit', signal: AbortSignal.timeout(8000), headers: { ...(body ? { 'content-type': 'application/json' } : {}), ...(settings.token ? { authorization: `Bearer ${settings.token}` } : {}) }, body: body && JSON.stringify(body) });
     try {
-      // 刚开浏览器时第一次连接偶尔会断，隔一会再试一次；投票和纠错不重发。
-      const res = await ask().catch((e) => { if (body && path !== '/api/tag') throw e; return new Promise((r) => { setTimeout(r, 700); }).then(ask); });
+      // 刚开浏览器时第一次连接偶尔会断，服务器更新时有一两秒答不上来，都隔一会再试一次；投票和纠错不重发。
+      const safe = !body || path === '/api/tag', again = () => new Promise((r) => { setTimeout(r, 900); }).then(ask);
+      let res = await ask().catch((e) => { if (!safe) throw e; return again(); });
+      if (safe && res.status >= 502 && res.status <= 504) res = await again();
       const data = await res.json().catch(() => null);
       if (!res.ok || !data) { if (res.status === 429 || res.status >= 500) rest = Date.now() + 3e4; return { error: (data && data.error) || `服务器返回 ${res.status}` }; }
       failed = 0; rest = 0;

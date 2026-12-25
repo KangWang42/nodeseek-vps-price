@@ -80,12 +80,14 @@ test('同周期不够时用各周期合计，只作参考', () => {
   assert.equal(v.mid.wide, true); assert.equal(v.mid.median, 150); assert.equal(v.sure, false); assert.equal(v.tone, 'plain'); assert.match(v.reason, /各周期合计/);
 });
 
-test('认出来的买卖帖都有价签；没有行情时写续费价，查不到就写未知', () => {
+test('价签只写查得到的：没有行情时写续费价；只认出商家的写商家；什么都没有的不占一行', () => {
   const tag = (t, rows = []) => C.view(P(t), () => rows).tag;
   assert.equal(tag('【收】35收 Wawo Hk v6 27.5').renew.show, '¥27.5/年'); assert.equal(tag('【收】35收 Wawo Hk v6 27.5').show, '¥35');
-  assert.equal(tag('出 bero 12o').renew.show, '€12/年'); assert.equal(tag('100出一台shandun de9929').renew.name, '没认出哪款'); // 2 刀和 3 刀两档，没写就不猜
-  assert.equal(tag('出一台 bero').renew.name, '没认出哪款'); // 只写了商家：缺的是机型，不是续费价
-  const lone = tag('200出一台 2c4g 9929 小鸡 vps'); assert.equal(lone.show, '¥200'); assert.equal(lone.unknown, true);
+  assert.equal(tag('出 bero 12o').renew.show, '€12/年'); assert.equal(tag('100出一台shandun de9929').renew, undefined); // 2 刀和 3 刀两档，没写就不猜，也不占地方说“未知”
+  const known = tag('出一台 bero'); assert.equal(known.name, 'Bero'); assert.equal(known.renew, undefined); assert.equal(known.bare, undefined);
+  assert.match(tag('【出】新商家 AuroraX 机器 LAX-DC01的机器 三网优化').name, /AuroraX/);
+  const lone = tag('200出一台 2c4g 9929 小鸡 vps'); assert.equal(lone.show, '¥200'); assert.equal(lone.bare, undefined);
+  for (const t of ['出一台闲置小鸡 带价来', '【收】HK 大带宽 建站机']) { const x = tag(t); assert.equal(x.bare, true, t); assert.doesNotMatch(JSON.stringify(x), /未知|没认出|没写出价/, t); }
 });
 test('独服也有价签，但不进行情', () => {
   const p = P('500出 OVH KS-LE-3 GRA 大盘鸡，16TB + 960GB SSD'), v = C.view(p, () => []); assert.equal(v.kind, 'dedi'); assert.equal(v.tag.dedi, true); assert.equal(v.tag.show, '¥500'); assert.equal(v.tag.renew.show, '$26.55/月 起'); assert.deepEqual(C.samplesOf(p, { id: '1' }), []);
@@ -94,6 +96,9 @@ test('便宜的有明显标记，不够 5 笔成交时只说事实', () => {
   const v = (t, rows) => C.view(P(t), () => rows), few = [row(100), row(110), row(120)];
   const a = v('溢价20出 bero 12o', few); assert.equal(a.cards[0].tone, 'good'); assert.equal(a.tag.say, '比成交中位低 ¥90'); assert.equal(a.cards[0].sure, false);
   assert.equal(v('折价10出 bero 12o', []).tag.say, '低于剩余价值'); assert.equal(v('溢价105出 bero 12o', few).cards[0].cheap, undefined);
+  // 差一两块钱、只有一两笔成交可比、行情混着几种周期，都不给绿标
+  for (const [t, rows] of [['折价1出 bero 12o', []], ['折价4出 bero 12o', []], ['溢价20出 bero 12o', [row(100), row(110)]]]) { const x = v(t, rows); assert.equal(x.tag.say || '', '', t); assert.notEqual(x.cards[0].tone, 'good', t); }
+  const near = Array.from({ length: 8 }, (_, k) => row(50 + k)); assert.equal(v('溢价50出 bero 12o', near).tag.label, '市场价'); assert.equal(v('溢价40出 bero 12o', near).tag.label, '历史低价');
 });
 test('同一台机器的不同写法归到同一个机型；分不清就不猜', () => {
   const id = (t) => P(t).items[0]?.model?.id;
@@ -132,9 +137,35 @@ test('离群、存疑和重复都不计入，中位数能追到样本', () => {
   const again = [1, 2, 3].map((n) => row(100, { id: `${n}#0`, post: String(n), title: '收 bero 12o', sold: false, side: 'buy' })); C.flag(again); assert.equal(C.group(again).bid.premium.n, 1);
 });
 
+test('不出了、作废、封贴是撤回，不算成交；以出、秒出了、出了N台算成交', () => {
+  const is = (want, list) => { for (const t of list) assert.equal(C.stateOf(t), want, t); };
+  is('void', ['睡觉了先不出了 Tcscloud的台湾小鸡', '【不出了，再用一段时间】+500出netcup rs1000 g9.5德国', '（沉帖）(卖家委托)溢价1750出dmit malibu 新款', '【作废】剩余价值出', '[不想出了] ByteVirt LA', '【暂停出】绝版CloudCone CC $7.5', '【官网已抢到499】收AKKO SJC 449款', '【已撤回】求购已取消，请勿再报价', '见新帖', '不出 ciallo de首发六折款23.94月付']);
+  is('done', ['【已收大妈，不收了】+2600 收Megabox', '以出 RakSmart cn2', '秒出了 ppf lifeS2 总价50', '出了剩余加三十出vmiss cn2 basic', '【收到，感谢】收po0华南1188', '【都出了】+50出 DartNode', '20已 出 rfc HK jinx', '补条交易贴，原价出了2台bero 4.9o']);
+  is('open', ['【出】剩余出raksmart cn2+4837 已租内网', '大降价出了，伤心的云国庆特别款', '收个建站鸡，来鸡秒【收到】', '收到 v6vps 0.6刀/月的迁移款 帖子在就是没收到', '自取消费券']); is('pending', ['已经预定 出EVOXT 30.68刀/年付']);
+});
+test('标题改得看不出还在买卖的，当作撤下；以前标过已出的仍算已出', () => {
+  const kept = '溢价100出 bero 12o'; for (const t of ['1', '封贴', '无', '【已退款】bero 12o', '收帖', '出', '6.67币安出500U 分批20U起']) assert.equal(C.stateNow(kept, t), 'void', t);
+  for (const t of ['30出', '80出 bero 12o', '200出 中国优化 $4.79/月', kept, '']) assert.equal(C.stateNow(kept, t), 'open', t);
+  assert.equal(C.stateNow(kept, '封贴', true), 'done'); assert.equal(C.stateNow(kept, '不出了', true), 'void'); assert.equal(C.stateNow(kept, '【已出】bero 12o'), 'done');
+});
+test('一二三写的溢价、手续费、年份、套餐折扣不读错', () => {
+  const one = (t) => P(t).items[0]; assert.equal(one('溢价五百+剩余价值收 bero 12o').premium, 500); assert.equal(one('剩余价值加三十出 bero 12o').premium, 30); assert.equal(one('溢价一百五收 bero 12o').premium, 150);
+  assert.equal(C.view(P('出v6vps正价nano,收手续费7元'), () => []).tag.renew?.show || '', C.view(P('出v6vps正价nano'), () => []).tag.renew?.show || ''); assert.equal(one('【出】288出 2026款 OVH KS-LE-1 BHS 独服').price, 288); assert.equal(one('【出】288出 2026款 OVH KS-LE-1 BHS 独服').model.id, 'ovh-ks-le-1');
+  for (const t of ['剩余价值出 bero 12o 年付八折', '剩余价值出 bero 12o 正价八折']) assert.equal(one(t).premium, 0, t); assert.equal(one('bero 12o 年付 8折出').ratio, 0.8);
+  const three = P('【出】剩余价值出3台 bero 12o').items[0]; assert.equal(three.scope, 'each'); assert.equal(three.premium, 0);
+});
+test('写明“181已出”的，成交价以它为准，不用原来的要价', () => {
+  for (const [t, price, premium] of [['【181已出】190出 taxi jp 10刀/年', 181, null], ['[25R已出]70出BeroHost 9.9欧/月 4C16G 9950X', 25, null], ['[379已出] VMISS US.LA.TRI 68.68段 45CAD年付', 379, null], ['【+15已收】+40收 bero 12o', null, 15], ['（50已收到）溢价66收个ppflight lift s2', null, 50], ['【总价50已出】牛马云Cloudnium LA 0.54/月', 50, null]]) { const i = P(t).items[0]; assert.equal(i.price ?? null, price, t); assert.equal(i.rough ? null : i.premium ?? null, premium, t); }
+  assert.equal(P('[已出]绿云GreenCloud 4T大盘鸡 (JP IIJ) 剩余价值1071出，1000已出').items[0].premium, -71);
+});
+test('降成打折、从出改成收的，以新标题为准', () => {
+  assert.match(C.richer('剩余价值出 bero 12o', '剩余价值9折出 bero 12o'), /9折/); assert.match(C.richer('溢价50收 bero 12o', '【出】出一台 bero 12o'), /出一台/); assert.match(C.richer('【出】bero 12o', '【出租】bero 12o'), /出租/);
+});
+test('出租帖的价签不写卖价行情', () => { const v = C.view(P('【出租】bero 12o'), () => Array.from({ length: 6 }, (_, k) => ({ ...row(100 + k), id: `r${k}#0`, post: `r${k}` }))); assert.equal(v.tag.mid, null); assert.equal(v.cards[0].mid.n, 6); });
 test('标题改成只剩“已出”时保留原来的价格', () => {
   assert.equal(C.richer('溢价100出 bero 12o', '已出'), '溢价100出 bero 12o'); assert.equal(C.richer('溢价100出 bero 12o', '【已出】溢价80出 bero 12o'), '【已出】溢价80出 bero 12o');
   assert.equal(C.richer('7元出一个PPF边加料 S，12元出个边角料 M', '9.9元出一个PPF边角料 M'), '9.9元出一个PPF边角料 M');
+  assert.equal(C.richer('1900收ovh 独立服务器 KS-LE-6', '1700慢收ovh 独立服务器 KS-LE-6'), '1700慢收ovh 独立服务器 KS-LE-6'); // 独服改价也以新标题为准
 });
 
 test('手动纠正优先，正文补上续费到期后能算溢价', () => {
@@ -201,7 +232,7 @@ test('参考价分近期中位、上次成交和全部平均；近期不够 5 �
 });
 test('贵贱按近期行情说：老成交偏高时，不拿老价格当市场价', () => {
   const now = Date.now(), rows = [100, 105, 110, 110, 120, 300, 300, 310, 320].map((v, k) => ({ id: `${k}#0`, post: String(k), model: 'bero-12', months: 12, side: 'sell', sold: true, premium: v, ratio: null, ts: now - (k < 5 ? k + 1 : k + 30) * 864e5, title: `t${k}` }));
-  const v = C.view(C.parse('溢价200出 bero 12o'), () => rows, {}); assert.equal(v.tag.label, '偏贵'); assert.equal(v.tag.mid.days, 14); assert.equal(v.tag.mid.median, 110); assert.deepEqual(C.refs(v.tag.mid).length, 3);
+  const v = C.view(C.parse('溢价200出 bero 12o'), () => rows, {}); assert.equal(v.tag.label, '偏贵'); assert.equal(v.tag.mid.days, 14); assert.equal(v.tag.mid.median, 110); assert.deepEqual(C.refOn(v.tag.mid), ['近14天成交', '+¥110']);
 });
 test('只有总价时，用成交中位倒推对应的剩余天数', () => {
   const now = Date.now(), rows = [130, 132, 132, 134, 140].map((v, k) => ({ id: `${k}#0`, post: String(k), side: 'sell', sold: true, premium: v, ratio: null, ts: now - k * 864e5 - 1e6, title: `t${k}` })), hint = (t) => C.view(C.parse(t), () => rows, {}).tag.hint;
@@ -212,16 +243,17 @@ test('已出的价签带上总价和用时；走势线平滑、不越界，样�
   const p = Array.from({ length: 12 }, (_, k) => ({ t: now - k * 864e5, v: 100 + (k % 3) * 10 })), line = C.trend(p); assert.ok(line.length > 40); assert.ok(line.every((x) => x.v >= 100 && x.v <= 120)); assert.deepEqual(C.trend(p.slice(0, 4)), []);
 });
 
-test('求购出价：标题没写就读正文的一句价钱，都没有就写明没写', () => {
+test('求购出价：标题没写就读正文的一句价钱，都没有就只写参考价', () => {
   const B = (t) => { const b = C.parseBody(t, Date.now(), true); return b.premium != null ? `+${b.premium}` : b.total ? `${b.total.amount}${b.total.cur}` : ''; };
   for (const [t, want] of [['+60', '+60'], ['60收', '60CNY'], ['溢价60收', '+60'], ['预算100左右', '100CNY'], ['带价来，200以内收', '200CNY'], ['口令+邮箱', ''], ['rtoutlook原油', ''], ['1核1024M10GB500M网络', ''], ['续费45刀 2027-12-20收到的', ''], ['99年付收', '']]) assert.equal(B(t), want, t);
   const tag = (t, b) => C.view(C.parse(t, b && C.parseBody(b, Date.now(), true)), () => [], {}).tag, a = tag('继续收v6vps 0.6刀款', '+60'); assert.equal(a.show, '+¥60');
-  assert.equal(tag('继续收v6vps 0.6刀款').say, '没写出价'); assert.equal(tag('继续收v6vps 0.6刀款', '60收').show, '¥60'); assert.equal(tag('溢价80收v6vps 0.6刀款', '+60').show, '+¥80');
+  assert.equal(tag('继续收v6vps 0.6刀款').say, ''); assert.equal(tag('继续收v6vps 0.6刀款', '60收').show, '¥60'); assert.equal(tag('溢价80收v6vps 0.6刀款', '+60').show, '+¥80');
 });
 
 test('一帖几款：价签里每款各写各的价', () => {
   const tag = (t) => C.view(C.parse(t), () => [], {}).tag, a = tag('收PPF LIFT S创+150，S1+100');
-  assert.deepEqual(a.items.map((i) => [i.name, i.show]), [['LIFT S 创始人', '溢价 +¥150'], ['LIFT S1', '溢价 +¥100']]); assert.equal(tag('收PPF LIFT S创、S1').say, '没写出价');
+  assert.deepEqual(a.items.map((i) => [i.name, i.show]), [['LIFT S 创始人', '+¥150'], ['LIFT S1', '+¥100']]); assert.equal(tag('收PPF LIFT S创、S1').say, undefined);
+  assert.deepEqual(tag('【出】摆摊出机：Orangevps SG原生 & zouter JP plus 首发月付28').items.map((i) => i.name.split(' ')[0]), ['OrangeVPS', 'Zouter']); // 几家的机器放一起，写上商家
 });
 
 test('低于剩余价值叫折价，高于才叫溢价，只有总价就写总价', () => {
@@ -234,6 +266,9 @@ test('低于剩余价值叫折价，高于才叫溢价，只有总价就写总�
   assert.equal(C.plus(0), '不加价'); assert.equal(C.plus(-20), '折价 -¥20'); assert.equal(C.plus(200), '溢价 +¥200');
 });
 
+test('月续、年续写的是续费价；几月续费、今年续费不是周期', () => {
+  for (const [t, want] of [['出懒猫云 全球家宽超大杯0.1折 月续费0.7元', '0.7 CNY 1'], ['30元出 Prepaid-Host 6C10G200G，月续6.39欧', '6.39 EUR 1'], ['出RackNerd 1C1G，年续 $10.60', '10.6 USD 12'], ['出 bero 12o 12月续费30刀', ''], ['出 bero 12o 今年续费30刀', '']]) { const r = P(t).items[0].renew; assert.equal(r ? `${r.amount} ${r.cur} ${r.months}` : '', want, t); }
+});
 test('没写“付”或用斜杠写的续费价照样识别，不再标续费未知', () => {
   const b = C.parseBody('收华纳云246半年HK剩余价值收+20tg@AS_4134', NOW, true);
   assert.equal(b.premium, 20);
@@ -290,7 +325,7 @@ test('无溢价参考时回退到总价参考，并支持 1-2 条挂牌/求购�
   assert.equal(v.tag.mid.pool, 'deal');
   assert.equal(v.tag.mid.median, 185);
   assert.match(C.midName(v.tag.mid), /成交总价中位/);
-  assert.match(C.refs(v.tag.mid)[0][0], /成交总价/);
+  assert.match(C.refOn(v.tag.mid, v.tag.basis)[0], /成交总价/);
   assert.match(v.cards[0].reason, /含剩余价值/);
 
   // 2) 有 1-2 笔真实总价成交 vs 1 条未成交溢价挂牌：优先真实总价成交
@@ -305,7 +340,7 @@ test('无溢价参考时回退到总价参考，并支持 1-2 条挂牌/求购�
   const ask1 = C.judge(P('溢价100出 bero 12o').items[0], [row(80, { sold: false })]);
   assert.equal(ask1.mid.pool, 'ask');
   assert.equal(C.midName(ask1.mid), '挂牌过');
-  assert.equal(C.refs(ask1.mid)[0][0], '挂牌过');
+  assert.equal(C.refOn(ask1.mid)[0], '仅1条挂牌');
   assert.match(ask1.reason, /不代表能成交/);
 
   const askPrice1 = C.judge(P('总价210出一个TAXI JP 10刀年付').items[0], mk([[190, { sold: false }]]));
@@ -402,7 +437,8 @@ test('没写清哪款时列出同一家对得上的几款，各写各的行情�
   const rows = { 'bero-12': [row(100), row(120), row(150)], 'bero-49': [row(200), row(210), row(220)] }, near = (b) => (b === 'bero' ? C.guide(Object.keys(rows), (id) => rows[id] || []) : []);
   const V = (t) => C.view(P(t), (id) => rows[id] || [], { near }), v = V('出一台 bero');
   assert.equal(v.cards[0].kinN, 2); assert.deepEqual(v.cards[0].kin.map((k) => [k.id, k.pool, k.n]).sort(), [['bero-12', 'deal', 3], ['bero-49', 'deal', 3]]);
-  assert.equal(v.tag.mid, null); assert.equal(v.tag.renew, undefined); assert.equal(v.tag.kin.list.length, 2); assert.equal(v.tag.kin.span, '+¥120 至 +¥210');
+  assert.equal(v.tag.mid, null); assert.equal(v.tag.renew, undefined); assert.equal(v.tag.kin.n, 2); assert.equal(v.tag.kin.list.length, 0); assert.equal(v.tag.kin.span, '+¥120 至 +¥210'); // 几款都够三笔：只说几款和区间
+  rows['bero-49'].length = 2; const w = V('出一台 bero'); assert.equal(w.tag.kin.n, 1); assert.deepEqual(w.tag.kin.list.length, 1); // 只有一款够三笔：写出名字，两笔的不拿来参照
   assert.equal(v.tag.say || '', ''); // 候选只供对照，不下贵贱结论
   assert.equal(V('溢价100出 bero 12o').cards[0].kinN, 0); // 自己有行情就不列候选
 });
@@ -499,4 +535,100 @@ test('总价与出/收之间带慢/速/急/秒/口令/左右/原邮/一口价等
   assert.equal(P('【继续出】VMISS TRI 月付 4.5/ 余额70 CAD 原油出').price, null);
   assert.equal(P('降价出dartnode 24.99刀，275收的260出，ns邮箱转移').price, 260);
   assert.deepEqual(C.parseBody('玩不来，158慢出', NOW, true).total, { amount: 158, cur: 'CNY' });
+});
+
+test('价格单位：几千、外币溢价、无溢价和块钱按写法换算', () => {
+  for (const [t, total, premium] of [
+    ['【收】溢价3.8K收 9.9o的ovh-le-b BHS机房的大满贯', null, 3800], ['总价 1.5K 出 OVH SYS-LE-2 IE 区 BHS 机房', 1500, null], ['【收】1.1k 收 OVH KS-LE-3 混合硬盘中奖', 1100, undefined],
+    ['溢价 1000 收LowEndRack服务器265K', null, 1000], ['【出】+10出serverhost 18.99 i9-14900k 2c2g小钢炮', null, 10], ['【收】700+剩余价值收CCS I7-6700K 洛杉矶90刀', null, 700],
+    ['收digitalfyre-sg-16c16g，+100u', null, 671], ['【出】无溢价出datawave JP STD 1T ¥13/月', null, 0], ['【无溢价40出】Raksmart CN2 NS邮箱push', 40, 0],
+  ]) { const p = P(t); if (total !== undefined) assert.equal(p.price, total, t); if (premium !== undefined) assert.equal(p.premium, premium, t); }
+  const usd = P('[出] 溢价10刀 ByteVirt LA PERFORMANCE 7950X3D', null, null, { rates: { USD: 7 } }); assert.equal(usd.premium, 70); // 用当天汇率
+  const p = P('-10块钱出 RackNerd 黑五闪购款 1C1G 圣何塞 San Jose（$15.98/年，明年11月19日到期'); assert.equal(p.premium, -10); assert.ok(p.price > 80 && p.price < p.residual);
+});
+
+test('加号后面不是钱的不算溢价', () => {
+  for (const t of ['【出】OVH KS-LE-3 | GRA | 2× SSD 480 GB + 2× SATA 12000 GB 24T 硬盘中奖', '【已出】Raksmart 3.99CN2 + 2.32ISP 已开内网，未送中', '【收】收raksmart一号至少2个4837+1个国际bgp 10t的', '【已出】剩余价值七五折+3折push费用 出zgo 三网各自优化', '出Raksmart 3.99刀CN2+1.81刀ISP，已组内网']) assert.ok(P(t).items.every((i) => i.premium == null), t);
+  assert.equal(P('【出】剩余价值+3美元push费 出 PPF LITE S2').premium, 0); assert.equal(P('【已出】剩余价值七五折+3折push费用 出zgo 三网各自优化').ratio, 0.75);
+});
+
+test('“折价 N 出”按占续费价的比例分清是让掉还是成交价', () => {
+  assert.equal(P('折价20出bero 49o').premium, -20);
+  const a = P('[打折出]RakSmart US CN2 4.99刀/月 -月付- 12月26日到期-折价25元出', null, null, { now: Date.UTC(2026, 11, 1) }); assert.equal(a.price, 25); assert.ok(a.premium > -5 && a.premium < 0);
+  assert.equal(P('折价200出 mkcloud 沪日专线iplc 包push月抛 原价买的358/月').price, 200);
+  const b = P('折价 50R 190出 Fxtransit 家的US NOVA - Nano 36$/Y'); assert.equal(b.price, 190); assert.equal(b.premium, -50);
+});
+
+test('一号几机是整组的价，不进单台样本；一号一机仍是单台', () => {
+  for (const [t, n] of [['[收]++7600收1号5机MEGABOX-PRO', 5], ['【溢价6000】收1号5鸡Corona', 5], ['【已出】85出牛马云Cloudnium绝版价格0.54一号四鸡', 4], ['450出hkcloudx 一号两机', 2], ['已出 66出海创一号8机', 8]]) {
+    const p = P(t), i = p.items[0]; assert.equal(i.qty, n, t); assert.equal(i.scope, 'all', t); assert.equal(C.samplesOf(p, { id: 1 }).length, 0, t);
+  }
+  assert.equal(C.view(P('[收]++7600收1号5机MEGABOX-PRO'), () => []).tag.label.includes('求购'), true);
+  const one = P('750改邮出 DMIT LAX.AS3.Pro.TINY 老价年付$119.9（2027-09-24到期，一号一机，三网CN2GIA+全美原生解锁）'); assert.equal(one.items[0].qty, 1); assert.equal(C.samplesOf(one, { id: 1 }).length, 1);
+  assert.equal(P('出两台 bero 49o 12月1号2台一起').items[0].scope === 'all', false);
+  const pack = P('溢价2000+剩余价值出一号两机WEE和MALIBU'); assert.equal(pack.bundle.premium, 2000); assert.equal(C.samplesOf(pack, { id: 1 }).length, 0);
+});
+
+test('没写币种的续费价按目录里这个价的币种读，写了的以写的为准', () => {
+  const now = Date.UTC(2026, 11, 7), p = P('485 出 Boil HKT 300Mbps（实际 400Mbps） 季付 297 2027 年 3 月 14 日到期', null, null, { now });
+  assert.deepEqual(p.renew, { amount: 297, cur: 'CNY', months: 3 }); assert.ok(p.premium > 100 && p.premium < 250, String(p.premium));
+  assert.equal(P('700折价出 Boil 香港 iCable 家宽 1000Mbps 半年付 $111').renew.cur, 'USD'); assert.equal(P('剩余出 Boil HKBN 5T@1000Mbps 38$/m').renew.cur, 'USD');
+  assert.deepEqual(P('完成 溢价5000收v.ps悉尼 95欧元5年付').renew, { amount: 95, cur: 'EUR', months: 60 });
+  assert.deepEqual(P('60出 WAWO Hk-Kvm-ipv4 HK-Simple-0.5G ¥36.25 年 原油').renew, { amount: 36.25, cur: 'CNY', months: 12 });
+  // 正文没写币种：目录里有这个价就用那款的币种，否则按人民币
+  const body = C.parseBody('续费：4.5/月\n到期：2027-01-10', NOW, true); assert.equal(P('出 vmiss tri basic', body).renew.cur, 'CAD');
+  assert.equal(P('出 vmiss tri basic', C.parseBody('续费：31/月', NOW, true)).items[0].renew?.cur ?? 'CNY', 'CNY');
+});
+
+test('出租车是 VPS.Taxi 的外号，真的出租帖仍是出租', () => {
+  for (const t of ['【出鸡】原价push出一个出租车Taxi LAX优化 年付 30刀/年', '出台出租车3刀一个月 洛杉矶 1 号 三网优化', '出 出租车 日本 10刀年付']) { const p = P(t); assert.equal(p.side, 'sell', t); assert.deepEqual(p.brands, ['vpstaxi'], t); }
+  assert.equal(P('收个出租车 lax 年付30刀').side, 'buy'); assert.equal(P('收出租车').brands[0], 'vpstaxi');
+  for (const t of ['[出租] ACCK 香港', '出租netcup 1o 一个月10元', '【出租】PO0对端KFCHOST Tier1 2C1G 500M', '整租 bero 49o', 'Malibu、Heptasky ix发车/美东RS1000 出租', '70出租root两台阿里云国际', '【出租】taxi lax 一个月20']) assert.equal(P(t).side, 'rent', t);
+  assert.equal(P('【出鸡】原价push出一个出租车Taxi LAX优化 年付 30刀/年').title.includes('出租车'), true); // 存下来的标题不改写
+});
+
+const ids = (t) => P(t).items.map((i) => i.model && i.model.id);
+test('同一家写了几份报价：每台各归各的机型和价格，拆不清的不进样本', () => {
+  assert.deepEqual(ids('【已收】shandun DE 9929🐔 3$ 40收，2$+110'), ['shandun-de-3', 'shandun-de-2']);
+  assert.deepEqual(ids('40打包出shandun 2刀德国和2.01刀香港10m不限流'), ['shandun-de-2', 'shandun-hk-std']);
+  assert.deepEqual(ids('出套机 hkcloudx Intel 200M 29刀年付 和 miniv6 7.2刀年付'), ['hkcloudx-intel', 'hkcloudx-mini']);
+  const two = P('[收]+300 收 bero 老10o v6 only +400收 20o'); assert.deepEqual(two.items.map((i) => i.premium), [300, 400]);
+  const done = P('[出] v6vps 4.8刀年付(已出)，1.6刀月付(15包push)'); assert.deepEqual(done.items.map((i) => i.state), ['done', 'open']); assert.equal(done.items[1].price, 15);
+  // 同一台的两种付法、新旧价、一次性费用和过户费，都不是第二台
+  for (const t of ['溢价60收v6vps 月付0.6刀或年付6刀', '【出】Bero 2c8g 4.9欧/月 或 49欧/年', '【出】搬瓦工 The DC6 Plan（$49.41/$53年付）', '【不出了】Hkcloudx-MiniV6-1000G 0.6刀/m，包push费，1刀', '【出】150出月付￥27，nobrand(NNB),沪港CM，比￥23款多200G。']) assert.equal(P(t).items.length, 1, t);
+});
+
+test('并排写了几个地区，每个地区各算一款', () => {
+  assert.deepEqual(ids('[收] Datawave sg 或者 jp 标准版 12.00/月'), ['datawave-sg-std', 'datawave-jp-std']);
+  assert.deepEqual(ids('【出】Cloudnium 牛马云 一号双机 洛杉矶 西雅图 0.79刀'), ['cloudnium-lax-79', 'cloudnium-sea-79']);
+  assert.equal(P('【出】隧道 沪日 datawave jp').items.length, 1);
+});
+
+test('账户余额不是机器的价：余额占一成以上的不折算溢价、不进样本；只卖余额的不是机器', () => {
+  const p = P('出DMIT Pro Tiny 月付11.9+余额68刀，总价70刀出'); assert.equal(p.items[0].mixed, true); assert.equal(p.premium, null); assert.equal(C.samplesOf(p, { id: 1 }).length, 0);
+  assert.equal(P('【出】7折出 vmiss 余额 91.76 CAD，总价 300元').kind, 'other'); assert.equal(P('[出] Raksmart 100出 CN2+4837 已组内网 余额还有11刀').kind, 'vps');
+});
+
+test('以前的买价、电话区号、线路号和求购上限都不当成报价', () => {
+  assert.equal(P('20出 | AlphaVPS SEA 月付2.49o | 剩余 27天 约 16 元 | 买的时候+25').price, 20);
+  assert.equal(P('45出Datawave HK原生IP 15/月 原油交付，可用于反重力扫码验证自动改+86短信接收验证').premium, null);
+  assert.equal(P('30出个raksmart cn2+3837组合账单').price, 30);
+  assert.equal(P('降价1200出dartnode年付99刀双路e5').price, 1200); assert.equal(P('降价10块钱出个 taix taxi sg 年付30刀').price, null);
+  const cap = P('溢价收cc9.5刀以内的小机'); assert.equal(cap.items[0].model.auto, true); assert.equal(cap.renew, null);
+  assert.equal(P('出 shandun de9929，还剩一个月，3刀/月款').days, 30);
+});
+
+test('询价和估价只读价签：认得出是哪款才给参考，不算买卖，也不进样本', () => {
+  const p = P('LAX.AS3.Pro.TINY 现在什么价'); assert.equal(p.side, 'other'); assert.equal(p.ask, true); assert.equal(p.items[0].model.id, 'dmit-lax-pro-tiny'); assert.equal(C.samplesOf(p, { id: 1 }).length, 0);
+  assert.equal(P('求推荐香港服务器带宽最好5m以上').ask, undefined);
+});
+
+test('溢价只说到元；参考价口径和本帖不同时写全名字', () => {
+  for (const v of [0, 0.1, -0.9, 0.99]) assert.equal(C.brief('premium', v), '不加价'); assert.equal(C.brief('premium', 55.4), '+¥55'); assert.equal(C.plus(-20.6), '折价 -¥21'); assert.equal(C.yuan(4.5), '¥4.5');
+  assert.equal(C.view(P('[出]剩余价值+0.1元出 shandun DE 9929 3刀/月 剩余20天'), () => []).tag.show, '不加价');
+  const deal = { pool: 'deal', key: 'premium', median: 132, n: 9, days: 14 }; assert.deepEqual(C.refOn(deal, 'premium'), ['近14天成交', '+¥132']); assert.deepEqual(C.refOn(deal, 'price'), ['近14天成交溢价', '+¥132']);
+  assert.deepEqual(C.refOn({ ...deal, median: 0 }, 'price'), ['近14天成交', '不加价']); assert.deepEqual(C.refOn({ ...deal, key: 'price', days: 0 }, 'price'), ['成交总价中位', '¥132']);
+  assert.deepEqual(C.refOn({ ...deal, n: 2, lo: 100, hi: 200 }), ['仅2笔成交', '+¥100 和 +¥200']);
+  // 已成交的帖子不拿挂牌价作参照
+  const done = C.view(P('【已出】溢价50出 bero 12o'), () => [row(80, { sold: false }), row(90, { sold: false }), row(95, { sold: false })]); assert.equal(done.tag.mid, null);
 });

@@ -1,5 +1,5 @@
 情形	商家	匹配	型号名
-没写商家	dmit	(?<![a-z0-9])lax[\s.-]*(?:as3|an[45])?[\s.-]*(?:t1|pro|eb)[\s.-]*(?:tiny|wee|pocket|mini)	
+没写商家	dmit	(?<![a-z0-9])(?:lax|hkg|tyo)[\s.-]*(?:as3|an[45])?[\s.-]*(?:t1|pro|eb)[\s.-]*(?:tiny|wee|pocket|mini|micro|starter|medium|large|giant|echo)	
 没写商家	dmit	(?<![a-z0-9])(?:pro|eb)[\s.-]?wee	
 没写商家	vps-ps	\bsg\s*369|369(?:\.5)?\s*o\s*sg	
 转售	lazycat	gomami	狗妈
@@ -11,6 +11,35 @@
 没写商家	netcup	\bvps\s*(?:piko|\d{3,4})\b.*(?:\bg1\d|纽伦堡)	
 没写商家	netcup	\brs\s*\d{4}\b	
 没写商家	wawo	\bhk-kvm-ipv6	
-没写商家	ovh	\bks[\s-]*(?:le|stor)\b	
-没写商家	vps-ps	tokyo\s*epyc\s*friendship\s*gen\s*2	
+没写商家	ovh	(?<![a-z])ks[\s-]*(?:le|stor|[1-6ab])(?![a-z0-9])|(?<![a-z])sys[\s-]*\d(?!\d)|(?<![a-z])rise-?(?:s|le|\d)(?![a-z0-9])	
+没写商家	vps-ps	friendship\s*gen|epyc\s*(?:grit|gutsy)|(?<![a-z])sg\s*performance|performance\s*frankfurt	
 转售	breacloud	ggboom	GGBOOM
+没写商家	dmit	(?<![a-z0-9])an[45][\s.-]*(?:pro|eb)[\s.-]*(?:tiny|wee|pocket|mini)	
+没写商家	vmiss	(?<![a-z0-9])us\.la\.(?:tri|cn2|9929|bgp)|(?<![a-z0-9])jp\.tky\.	
+没写商家	pqs	cn2-vds|(?<![a-z])vds-bk\d	
+没写商家	shandun	9929[\s-]*(?:gtt|ntt)\s*isp	
+没写商家	ppflight	(?<![a-z0-9])(?:lift|glide)[\s.-]*[sml]\d	
+没写商家	wawo	(?<![a-z])hk[\s-]*ipv6\s*only	
+没写商家	zouter	(?<![a-z])(?:hk|jp)[\s-]*bgp[\s-]*(?:global|standard)	
+没写商家	zoro	(?<![a-z])(?:hk|jp|us|sg)-titan-	
+没写商家	ganbei	商业宽带\s*pro|pomona|安纳海姆|rosemead|att\s*家宽\s*\d\s*号线	
+没写商家	tyyun	(?<![a-z0-9])ty\s*(?:\d\s*c\s*\d|\d+\s*m|香港|hk)	
+没写商家	v6vps	(?<![a-z])hkc(?:loud)?(?![a-z]).*(?:迁移|0\.6(?!\d))|(?:迁移|0\.6(?!\d)).*(?<![a-z])hkc(?:loud)?(?![a-z])	
+没写商家	hkcloudx	(?<![a-z])hkcloud(?![a-z])|(?<![a-z])hk[cx](?![a-z0-9])|香港bgp优化带宽	
+没写商家	dartnode	flash\s*drop|(?<![a-z0-9.])dn(?![a-z0-9]).*(?:双路|e5|杜甫|\d+\s*刀)|(?:双路|e5).*(?<![a-z0-9.])dn(?![a-z0-9])	
+没写商家	akile	番茄\s*(?:特供|清仓|绝版)|(?<![a-z])(?:hk|sg|mo|us)\s*lite-one|jphyper-one	
+没写商家	lightcone	(?<![a-z])light-(?:a\d|amd|intel)	
+没写商家	cloudcone	(?<![a-z0-9.])cc\s*(?:\d\s*c\s*\d|洛杉矶|sc2|\d{1,2}\.\d+\s*刀)	
+没写商家	hosthatch	(?<![a-z0-9])hh\s*(?:大盘鸡|-?hk)	
+没写商家	yt	(?<![a-z0-9])yt[\s.-]*(?:net|ix|hk|jp|前海|bgp)(?![a-z])	
+没写商家	greencloud	(?<![\d.])2222(?!\d).*(?:日本|软银|(?<![a-z])jp)|(?:日本|软银|(?<![a-z])jp).*(?<![\d.])2222(?!\d)	
+没写商家	gomami	(?<![a-z])(?:jpn|sin|hkg|lax)\.pulse	
+没写商家	akko	kvm-cn2-a2	
+没写商家	saltyfish	咸鱼\s*(?:sjc|hk)(?![a-z])|(?<![a-z])sjc\.s\d\.	
+没写商家	nobrand	(?<![a-z0-9])nb\s*(?:的\s*)?(?:沪|广港|深港|cm|ix)	
+没写商家	alphavps	(?<![a-z])alpha\s*\d|(?<![a-z])alp\s*9900x	
+没写商家	solidvps	(?<![a-z])solid\s*西雅图	
+没写商家	lowendcloud	(?<![a-z])lowend(?![a-z])	
+没写商家	moonvm	(?<![a-z])moon\s*(?:hgc|hinet|hkt)	
+没写商家	xuezhang	学长(?:家的?日本|加拿大)	
+转售	ionswitch	ccs	CCS

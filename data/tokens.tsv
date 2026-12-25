@@ -1,28 +1,28 @@
 型号词	分组	正则
-HK	地区	\bhk|香港|hong\s*kong
+HK	地区	\bhk(?!\s*\$|d(?![a-z]))|香港|hong\s*kong
 JP	地区	\bjp|日本|东京|大阪|\btyo|tokyo|osaka|\bjapan
 SG	地区	\bsg|新加坡|\bsin\b|singapore
 TW	地区	\btw|台湾
 KR	地区	\bkr|韩国
 LAX	城市	\blax|洛杉矶|\bla\b|usla|los\s*angeles
 SJC	城市	\bsj|圣何塞|硅谷
-SEA	城市	西雅图|seattle
+SEA	城市	西雅图|seattle|\bsea\b
 DAL	城市	达拉斯|dallas
 CHI	城市	芝加哥|chicago
 HOU	城市	休斯顿|houston
 PHX	城市	凤凰城|phoenix
 SLC	城市	盐湖城|salt\s*lake
-NYC	城市	纽约|new\s*york|\bnyc
+NYC	城市	纽约(?!堡)|new\s*york|\bnyc
 NJ	城市	新泽西|new\s*jersey
 MCI	城市	堪萨斯|kansas
-IAD	城市	弗吉尼亚|华盛顿|ashburn|manassas|\bmnz\b
+IAD	城市	弗吉尼亚|华盛顿|阿什本|ashbo?u?rne?|manassas|\bmnz\b|\bwdc\b|\biad\b
 MIA	城市	迈阿密|miami
 ATL	城市	亚特兰大|atlanta
 US	国家	\bus\b|美国|美西|美东
-DE	地区	德国|法兰克福|\bfra\b|\bde(?:9929)?\b|frankfurt|germany|纽伦堡|nuremberg|\bnue\b
+DE	地区	德国|法兰克福|\bfra\b|\bde(?:9929)?\b|frankfurt|germany|纽[伦约]堡|nuremberg|\bnue\b
 UK	地区	英国|伦敦|\buk|london|(?<=[a-z]\s)gb\b
 FR	地区	法国|巴黎|paris
-NL	地区	荷兰|阿姆斯特丹|netherlands
+NL	地区	荷兰|阿姆斯特丹|netherlands|\bnl\b
 MY	地区	马来
 TR	地区	土耳其
 MO	地区	澳门|macau|\bmo\s*lite
@@ -57,7 +57,7 @@ CMIN2	线路	cmin2
 NAT	系列	\bnat\b
 LIFT	系列	\blift|ppf\s*life
 GLIDE	系列	glide
-LITE	档位 系列	lite|hkl\b
+LITE	档位 系列	(?<!e)lite(?!server)|hkl\b
 AN5	系列	\ban5
 AN4	系列	\ban4
 AS3	系列	\bas3
@@ -108,9 +108,10 @@ G11	限 netcup 系列	g\s*11
 G12	限 netcup 系列	g\s*12(?!\.5)
 BF-A	限 datawave 系列	\bbf-?a\b
 HKBN	限 wawo 系列	hkbn
+777	限 boil	(?<![\d.])777(?![\d.])
 HIGH01	限 jcloud	high\s*01
 TITAN	限 zoro	titan
-Storage	档位	storage
+Storage	档位	storage|(?<!远程|块)存储(?!空间|块)|大盘
 KS-LE-1	限 ovh	\bks[\s-]*le[\s-]*1\b
 KS-LE-2	限 ovh	\bks[\s-]*le[\s-]*2\b
 KS-LE-3	限 ovh	\bks[\s-]*le[\s-]*3\b
@@ -139,7 +140,7 @@ CH	地区	瑞士|switzerland|zurich
 LU	地区	卢森堡|luxembourg
 LT	地区	立陶宛|lithuania
 VN	地区	越南|vietnam
-IN	地区	印度(?!尼)|\bindia\b
+IN	地区	印度(?!尼)|\bindia\b|咖喱
 PH	地区	菲律宾|philippin
 TH	地区	泰国|thailand
 IE	地区	爱尔兰|ireland|dublin
@@ -155,3 +156,13 @@ IIJ	线路	\biij
 E1	限 saltyfish	\be1\b
 P1	限 saltyfish	\bp1\b
 Max	档位	(?<![a-z])max(?![a-z])	wuliao
+Gen2	限 greencloud 系列	\bg(?:en|ne)\s*-?2
+GGBOOM	限 breacloud 系列	gg\s*boom
+Friendship	限 vps-ps 系列	friend\s*ship
+iCable	运营商	\bi-?cable
+Starter	档位	\bstarter
+Medium	限 dmit 档位	\bmedium
+Echo	限 dmit 系列	\becho\b
+老款	系列	老[款版]
+3T	限 hkcloudx 系列	(?<![\d.])3\s*t(?![a-z])
+Plus	限 zouter 档位	\bplus

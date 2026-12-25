@@ -19,7 +19,7 @@ export function userscript(root) {
   const wrap = (f) => `// ===== extension/${f} =====\n(function (self, globalThis) {\n${ext(f)}\n})(scope, scope);\n`;
   const meta = [
     ['name', mf.name], ['namespace', REPO], ['version', mf.version],
-    ['description', '给 NodeSeek 交易帖标上 VPS 行情：成交价、挂牌价、求购价和续费价，认错了可以当场改。为计算价签，会把交易帖的编号、标题、发帖人和正文里的价格、到期日发给 ns.alol.im，默认保存下来供所有人对照，可在设置里关掉；不发送账号和 Cookie。'],
+    ['description', '给 NodeSeek 交易帖标上 VPS 行情：成交价、挂牌价、求购价和续费价，认错了可以当场改。为计算价签，会把交易帖的编号、标题、发帖人和正文里的价格、到期日发给 ns.alol.im，默认保存下来供所有人对照，可在设置里关掉；标题没写清哪家或一帖几台时，另带正文里写了商家的那几行，只算这一次，不保存；不发送账号和 Cookie。'],
     ['author', 'KangWang42'], ['license', 'MIT'], ['homepageURL', REPO], ['supportURL', `${REPO}/issues`],
     ['icon', `data:image/png;base64,${b64('art/icon32.png')[1]}`],
     ...page.matches.map((m) => ['match', m]), ['connect', 'ns.alol.im'],
