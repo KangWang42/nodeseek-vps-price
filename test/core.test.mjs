@@ -226,13 +226,13 @@ test('没写档位的机型不进样本、不给参考价，价格照常显示',
 test('参考价分近期中位、上次成交和全部平均；近期不够 5 笔就放宽天数', () => {
   const now = Date.now(), mk = (list) => list.map(([d, v], k) => ({ id: `${k}#0`, post: String(k), side: 'sell', sold: true, premium: v, ratio: null, ts: d == null ? 0 : now - d * 864e5, title: `t${k}` }));
   const s = C.group(mk([[1, 100], [2, 110], [3, 120], [4, 130], [5, 140], [40, 200], [50, 210]])).deal.premium;
-  assert.equal(s.recent.days, 14); assert.equal(s.recent.n, 5); assert.equal(s.recent.median, 120); assert.equal(s.last.v, 100); assert.equal(s.mean, 144.29);
-  assert.equal(C.group(mk([[1, 100], [2, 110], [20, 120], [21, 130], [22, 140]])).deal.premium.recent.days, 30);
+  assert.equal(s.recent.days, 30); assert.equal(s.recent.n, 5); assert.equal(s.recent.mean, 120); assert.equal(s.month, 5); assert.equal(s.recent.median, 120); assert.equal(s.last.v, 100); assert.equal(s.mean, 144.29);
+  assert.equal(C.group(mk([[1, 100], [2, 110], [40, 120], [41, 130], [42, 140]])).deal.premium.recent.days, 60);
   const none = C.group(mk([[null, 100], [null, 110], [90, 120], [91, 130], [92, 140]])).deal.premium; assert.equal(none.recent, null); assert.equal(none.last.v, 120); // 日期不详的不当“上次”
 });
 test('贵贱按近期行情说：老成交偏高时，不拿老价格当市场价', () => {
   const now = Date.now(), rows = [100, 105, 110, 110, 120, 300, 300, 310, 320].map((v, k) => ({ id: `${k}#0`, post: String(k), model: 'bero-12', months: 12, side: 'sell', sold: true, premium: v, ratio: null, ts: now - (k < 5 ? k + 1 : k + 30) * 864e5, title: `t${k}` }));
-  const v = C.view(C.parse('溢价200出 bero 12o'), () => rows, {}); assert.equal(v.tag.label, '偏贵'); assert.equal(v.tag.mid.days, 14); assert.equal(v.tag.mid.median, 110); assert.deepEqual(C.refOn(v.tag.mid), ['近14天成交', '+¥110']);
+  const v = C.view(C.parse('溢价200出 bero 12o'), () => rows, {}); assert.equal(v.tag.label, '偏贵'); assert.equal(v.tag.mid.days, 30); assert.equal(v.tag.mid.median, 110); assert.deepEqual(C.refOn(v.tag.mid), ['近30天成交', '+¥110']);
 });
 test('只有总价时，用成交中位倒推对应的剩余天数', () => {
   const now = Date.now(), rows = [130, 132, 132, 134, 140].map((v, k) => ({ id: `${k}#0`, post: String(k), side: 'sell', sold: true, premium: v, ratio: null, ts: now - k * 864e5 - 1e6, title: `t${k}` })), hint = (t) => C.view(C.parse(t), () => rows, {}).tag.hint;
@@ -690,4 +690,21 @@ test('溢价只说到元；参考价口径和本帖不同时写全名字', () =>
   assert.deepEqual(C.refOn({ ...deal, n: 2, lo: 100, hi: 200 }), ['仅2笔成交', '+¥100 和 +¥200']);
   // 已成交的帖子不拿挂牌价作参照
   const done = C.view(P('【已出】溢价50出 bero 12o'), () => [row(80, { sold: false }), row(90, { sold: false }), row(95, { sold: false })]); assert.equal(done.tag.mid, null);
+});
+
+test('列表价签写明近 30 天成交笔数、平均、中位、区间和本帖差距，三组不混算', () => {
+  const now = Date.now(), mk = (list, more = {}) => list.map(([d, v], k) => ({ id: `${more.p || 'd'}${k}#0`, post: `${more.p || 'd'}${k}`, model: 'bero-12', months: 12, side: 'sell', sold: true, premium: v, ratio: null, price: null, ts: now - d * 864e5, title: `${more.p || 'd'}${k}`, ...more }));
+  const deals = mk([[1, 100], [3, 110], [5, 120], [8, 130], [20, 160]]), asks = mk([[1, 900], [2, 900], [3, 900]], { p: 'a', sold: false }), bids = mk([[1, 10], [2, 10]], { p: 'b', sold: false, side: 'buy' });
+  const see = (t, rows) => C.view(C.parse(t), () => rows, {}).tag, a = see('溢价150出 bero 12o', [...deals, ...asks, ...bids]);
+  assert.equal(a.deal.head, '近30天成交 5 笔'); assert.deepEqual(a.deal.cells, [['平均', '+¥124'], ['中位', '+¥120'], ['区间', '+¥100 ~ +¥160']]); assert.equal(a.deal.gap, '本帖比中位高 ¥30（25%）'); assert.equal(a.deal.note, '');
+  assert.deepEqual(a.others.map((o) => [o.pool, o.head, o.name, o.show]), [['ask', '挂牌 3 条', '中位', '+¥900'], ['bid', '求购 2 条', '', '+¥10']]);
+  // 30 天内不够 5 笔：先写 30 天有几笔，数值按更长的时间算
+  const b = see('溢价150出 bero 12o', mk([[1, 100], [40, 110], [41, 120], [42, 130], [43, 140]])).deal; assert.deepEqual([b.head, b.scope, b.cells[0][1], b.n], ['近30天成交 1 笔', '近60天 5 笔', '+¥120', 5]);
+  assert.equal(see('折价20出 bero 12o', deals).deal.gap, '本帖比中位低 ¥140'); // 低过零就不写百分比
+  const c = see('溢价150出 bero 12o', mk([[1, 100], [2, 110], [3, 120]])).deal; assert.deepEqual([c.cells[0], c.gap, c.note], [['平均', '+¥110'], '', '样本少，不比较']);
+  const d = see('溢价150出 bero 12o', mk([[1, 100], [2, 110]])).deal; assert.deepEqual([d.cells, d.gap, d.note], [[['各为', '+¥100 和 +¥110']], undefined, '样本不足']);
+  // 没有成交时不拿挂牌顶替；只写总价的帖子不和溢价比
+  const e = see('溢价150出 bero 12o', asks); assert.equal(e.deal.head, '暂无同款成交'); assert.deepEqual(e.deal.cells, []); assert.equal(e.others[0].pool, 'ask');
+  const f = see('总价300出 bero 12o', deals).deal; assert.equal(f.cells[0][0], '溢价平均'); assert.equal(f.gap, '');
+  assert.equal(see('出租 bero 12o', deals)?.deal, undefined); assert.equal(see('溢价150出 bero 12o 不出了', deals).deal, undefined);
 });

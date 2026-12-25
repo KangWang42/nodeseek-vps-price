@@ -3,11 +3,11 @@
   --nsp-good:#1d6b46; --nsp-good-bg:#d9efdc; --nsp-fair:#7a5200; --nsp-high:#a02f2f; --nsp-high-bg:#f9dcd6; --nsp-plain-bg:#efe7da; --nsp-buy:#2c5f8a; --nsp-sell:#85530f; --nsp-rent:#6b4a94; --nsp-done:#6c6673; }
 :root[data-nsp-dark] { --nsp-ink:#e6eafc; --nsp-paper:#222436; --nsp-line:#525a82; --nsp-edge:#7680b3; --nsp-mute:#b7bedd; --nsp-accent:#7aa2f7; --nsp-soft:#2f3b63; --nsp-shadow:rgba(0,0,0,.5); --nsp-glint:rgba(255,255,255,.07);
   --nsp-good:#a5e3b3; --nsp-good-bg:#1f4033; --nsp-fair:#f3d58a; --nsp-high:#ffb3a8; --nsp-high-bg:#542b30; --nsp-plain-bg:#2e3250; --nsp-buy:#9cc4f5; --nsp-sell:#e8bd7c; --nsp-rent:#cdb4f5; --nsp-done:#9aa0bd; }
-/* 价签单独占标题下面一行，每帖都从同一处起头，方便竖着扫。
-   三层：框里是类型、价格和结论，框外先是一个参考价，再是一条次要信息。都是同一行高，层与层之间一条竖线，不再套框。
+/* 价签在标题下面，每帖都从同一处起头，方便竖着扫。
+   第一行：框里是类型、价格和结论，框外是续费、挂牌、求购。第二行：同款成交的笔数、平均、中位、区间和本帖差距。同一行高，项与项之间一条竖线。
    一种颜色只表示一件事。左格是类型：出售棕、求购蓝、已成交灰、出租紫、询价空心；价格和结论是贵贱：便宜绿、偏贵红，其余不上色。
    像素圆角：四边各用一道 2px 投影当边框，四个角自然缺一格。 */
-.nsp-tag { all:unset; --type:var(--nsp-sell); box-sizing:border-box; display:flex; flex-wrap:wrap; align-items:center; gap:4px 17px; width:fit-content; max-width:100%; margin:4px 0 2px; padding:2px;
+.nsp-tag { all:unset; --type:var(--nsp-sell); box-sizing:border-box; display:flex; flex-direction:column; align-items:flex-start; gap:4px; width:fit-content; max-width:100%; margin:4px 0 2px; padding:2px;
   font:400 13px/22px system-ui,"Microsoft YaHei UI",sans-serif; font-variant-numeric:tabular-nums; cursor:pointer; user-select:none; color:var(--nsp-mute); clip-path:inset(-4px -4px -4px 0); }
 .nsp-key { display:inline-flex; align-items:stretch; color:var(--nsp-ink); background:var(--nsp-paper); box-shadow:0 -2px var(--type),0 2px var(--type),-2px 0 var(--type),2px 0 var(--type); white-space:nowrap; }
 .nsp-key > * { padding:0 8px; font-size:13px; font-weight:700; }
@@ -22,23 +22,11 @@
 .nsp-one span { min-width:0; max-width:17em; overflow:hidden; text-overflow:ellipsis; color:var(--nsp-ink); }
 /* 参考价按可信程度分：成交最深，求购用求购的蓝，挂牌只是要价，最浅 */
 .nsp-tag em[data-pool=bid] strong { color:var(--nsp-buy); } .nsp-tag em[data-pool=ask] strong { color:var(--nsp-mute); }
-.nsp-item b { position:relative; display:inline-flex; align-items:baseline; gap:5px; min-width:0; font-weight:400; }
-/* 宽屏保留左格和各款价格，空间不足先省参考价，长机型名才用省略号。 */
-@media (min-width:641px) {
-  .nsp-tag[data-multi] { flex-wrap:nowrap; }
-  .nsp-tag[data-multi] .nsp-item { min-width:0; }
-  .nsp-item span { max-width:12em; }
-  .nsp-item strong { flex:none; }
-}
-@media (min-width:641px) and (max-width:1199px) {
-  .nsp-item small { display:none; }
-}
-@media (min-width:641px) and (max-width:899px) {
-  .nsp-item ~ .nsp-item ~ .nsp-item { display:none; }
-  .nsp-more[data-slim] { display:inline-flex; }
-  .nsp-more::after { content:"另 " attr(data-slim) " 款"; }
-}
-.nsp-more:not([data-wide]) { display:none; } .nsp-more::after { content:"另 " attr(data-wide) " 款"; }
+/* 第一行是本帖和续费、挂牌、求购；第二行固定写同款成交。几台的帖子每台一行。 */
+.nsp-row { display:flex; flex-wrap:wrap; align-items:center; gap:4px 17px; max-width:100%; min-width:0; }
+.nsp-tag em strong small { margin-right:4px; font-weight:400; color:var(--nsp-mute); }
+.nsp-n { color:var(--nsp-ink); font-weight:600; } .nsp-few { color:var(--nsp-fair); }
+.nsp-gap { color:var(--nsp-ink); font-weight:600; } .nsp-deal[data-tone=good] .nsp-gap { color:var(--nsp-good); } .nsp-deal[data-tone=high] .nsp-gap { color:var(--nsp-high); }
 /* 便宜的：绿底反白，前面一个像素下箭头，扫一眼就能看到 */
 .nsp-key .nsp-cheap { display:inline-flex; align-items:center; gap:5px; color:var(--nsp-paper); background:var(--nsp-good); }
 .nsp-cheap::before { content:""; width:2px; height:2px; margin:0 5px 0 4px; background:currentColor; box-shadow:0 -4px,0 -2px,0 2px,0 4px,-2px 2px,2px 2px,-4px 0,4px 0; }
@@ -74,8 +62,7 @@
 .nsp-bar .nsp-set { padding:0 9px; color:var(--nsp-mute); }
 .nsp-off { font-size:12.5px; line-height:1.4; color:var(--nsp-fair); } .nsp-off:empty { display:none; }
 @media (max-width:640px) {
-  .nsp-tag { gap:3px 17px; }
-  .nsp-item { flex:0 0 100%; } .nsp-item ~ .nsp-item ~ .nsp-item { display:none; } .nsp-more[data-slim] { display:inline-flex; } .nsp-more::after { content:"另 " attr(data-slim) " 款"; }
+  .nsp-row { gap:3px 17px; } .nsp-tag .nsp-other { display:none; } /* 窄屏先保证成交写全，挂牌和求购点开看 */
   /* 筛选条只占一行，左右滑动 */
   .nsp-bar { flex-wrap:nowrap; gap:6px; padding:7px 8px 9px; overflow-x:auto; overscroll-behavior-x:contain; scrollbar-width:none; } .nsp-bar::-webkit-scrollbar { display:none; }
   .nsp-bar button { flex:none; height:34px; padding:0 10px; } .nsp-bar .nsp-tools { margin-left:0; } .nsp-bar .nsp-off { flex:none; }

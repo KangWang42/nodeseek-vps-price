@@ -977,7 +977,7 @@
     return { keep: list.filter((x) => x[key] >= lo && x[key] <= hi), out: list.filter((x) => x[key] < lo || x[key] > hi) };
   }
 
-  const MIN = 5, FEW = 3, WINDOWS = [14, 30, 60]; // 近期：从短到长，取第一个够 MIN 条的天数
+  const MIN = 5, FEW = 3, MONTH = 30, WINDOWS = [MONTH, 60]; // 近期：先看 30 天，不够 MIN 条再看 60 天。价签、面板和贵贱结论用同一个窗口
   const counted = (x) => !x.off && !x.dup && !(x.doubt && !x.forced);
   const poolOf = (x) => (x.sold ? 'deal' : x.side === 'buy' ? 'bid' : 'ask');
   function stat(rows, key, all) {
@@ -986,10 +986,10 @@
     // 自己这组不到 5 条看不出离群，就和三组合起来的水平比，差得特别远的也剔除。
     if (size && size < 5 && both.length >= 5) { const med = quantile(both, 0.5), pad = Math.max(Math.abs(med) * 2, 3 * (quantile(both, 0.75) - quantile(both, 0.25)), key === 'ratio' ? 0.3 : 60), far = (x) => Math.abs(x[key] - med) > pad; out = [...out, ...keep.filter(far)]; keep = keep.filter((x) => !far(x)); }
     if (!keep.length) return out.length ? { n: 0, key, out: out.map((x) => x.id), ids: [] } : null;
-    const sum = (list) => { const v = list.map((x) => x[key]); return { n: v.length, min: v[0], q1: quantile(v, 0.25), median: round(quantile(v, 0.5)), q3: quantile(v, 0.75), max: v[v.length - 1] }; };
+    const sum = (list) => { const v = list.map((x) => x[key]); return { n: v.length, mean: round(v.reduce((a, x) => a + x, 0) / v.length), min: v[0], q1: quantile(v, 0.25), median: round(quantile(v, 0.5)), q3: quantile(v, 0.75), max: v[v.length - 1] }; };
     // 日期不详的不算近期，也不当“上次”，但仍进全部平均。
     const now = Date.now(), dated = keep.filter((x) => x.ts), days = WINDOWS.find((d) => dated.filter((x) => x.ts >= now - d * DAY).length >= MIN), last = dated.reduce((a, x) => (!a || x.ts > a.ts ? x : a), null);
-    return { ...sum(keep), key, mean: round(keep.reduce((a, x) => a + x[key], 0) / keep.length), recent: days ? { days, ...sum(dated.filter((x) => x.ts >= now - days * DAY)) } : null, last: last && { v: last[key], ts: last.ts, post: last.post, side: last.side, soldAt: last.soldAt || 0 }, out: out.map((x) => x.id), ids: keep.map((x) => x.id) };
+    return { ...sum(keep), key, month: dated.filter((x) => x.ts >= now - MONTH * DAY).length, recent: days ? { days, ...sum(dated.filter((x) => x.ts >= now - days * DAY)) } : null, last: last && { v: last[key], ts: last.ts, post: last.post, side: last.side, soldAt: last.soldAt || 0 }, out: out.map((x) => x.id), ids: keep.map((x) => x.id) };
   }
   // 同一机型同一周期的行情：成交、挂牌、求购三组分开，溢价和折扣率分开。
   // 只有总价、换算不出溢价的帖子价格不明，不进溢价条数，但单独保留总价统计供无溢价样本时作参考。
@@ -1041,6 +1041,23 @@
     const few = m.n < FEW, unit = m.key === 'price' ? '总价' : m.key === 'premium' && basis !== 'premium' && !flat(m.median) ? '溢价' : '';
     return [`${few ? `仅${m.n}${m.pool === 'deal' ? '笔' : '条'}` : m.days && !short ? `近${m.days}天` : ''}${NAME[m.pool]}${unit}${few || m.days || short ? '' : '中位'}`, midValue(m)];
   };
+  // 列表价签第二行：同款成交的笔数、平均、中位、区间，和本帖差多少。只算成交，挂牌和求购另写。
+  // 近 30 天不够 5 笔时，写明 30 天有几笔，数值按更长的时间算；不到 3 笔原样列出，不算平均；不到 5 笔不比较贵贱。
+  function dealLine(s, { wide = false, basis = 'premium', own = null } = {}) {
+    if (!s) return { n: 0, month: 0, head: '暂无同款成交', cells: [], note: '' };
+    const f = (v) => brief(s.key, v), unit = s.key === 'price' ? '总价' : s.key === 'premium' && basis !== 'premium' ? '溢价' : '', w = s.recent || s, inMonth = w.days === MONTH || (!w.days && s.month === s.n), base = { n: w.n, month: s.month, total: s.n, days: inMonth ? MONTH : w.days || 0, key: s.key, wide };
+    const head = `近${MONTH}天成交 ${s.month} 笔`, scope = inMonth ? '' : w.days ? `近${w.days}天 ${w.n} 笔` : `全部 ${w.n} 笔`, all = wide ? '各周期合计' : '';
+    if (s.n < FEW) return { ...base, head, scope, cells: [[unit || (s.n > 1 ? '各为' : '价格'), s.min === s.max ? f(s.min) : `${f(s.min)} 和 ${f(s.max)}`]], note: ['样本不足', all].filter(Boolean).join('，') };
+    const cells = [[`${unit}平均`, f(w.mean)], ['中位', f(w.median)], ...(f(w.min) !== f(w.max) ? [['区间', `${f(w.min)} ~ ${f(w.max)}`]] : [])];
+    let gap = '';
+    if (own != null && w.n >= MIN && !wide && s.key !== 'price') {
+      const d = own - w.median, same = s.key === 'ratio' ? Math.abs(d) < 0.005 : flat(d), side = d < 0 ? '低' : '高', pct = s.key === 'premium' && w.median >= 10 && own >= 0 ? Math.round(Math.abs(d) / w.median * 100) : 0;
+      gap = same ? '本帖与中位持平' : `本帖比中位${side} ${s.key === 'ratio' ? `${Math.round(Math.abs(d) * 100)}%` : whole(d)}${pct ? `（${pct}%）` : ''}`;
+    }
+    return { ...base, head, scope, cells, gap, note: [w.n < MIN && '样本少，不比较', all].filter(Boolean).join('，') };
+  }
+  // 挂牌和求购各写各的条数和中位，不和成交混算。
+  const otherLine = (pool, s, basis) => { const w = s.recent || s, unit = s.key === 'price' ? '总价' : s.key === 'premium' && basis !== 'premium' ? '溢价' : ''; return { pool, n: w.n, head: `${w.days ? `近${w.days}天` : ''}${NAME[pool]} ${w.n} 条`, name: s.n < FEW ? unit : `${unit}中位`, show: s.n < FEW && s.min !== s.max ? `${brief(s.key, s.min)} 和 ${brief(s.key, s.max)}` : brief(s.key, w.median) }; };
   const DONE = { buy: '已收', rent: '已租' };
   // 成交时间是第一次看到“已出”的时间，所以只能说“几天内”。
   const took = ({ ts, soldAt, side }) => { const n = ts && soldAt - ts > 6e4 ? Math.ceil((soldAt - ts) / DAY) : 0; return n && n <= 14 ? `${n} 天内${side === 'buy' ? '收到' : side === 'rent' ? '租出' : '出掉'}` : ''; };
@@ -1126,6 +1143,13 @@
       if (i.est && metric) v.reason += '剩余价值按目录续费价估算。';
     }
     v.mid = mid;
+    // 三组各自取数：溢价或折扣优先，都没有才用总价；同周期没有才用各周期合计。
+    if (i.model && !i.model.vague && !i.model.untiered && !i.ambiguous && i.side !== 'rent' && i.state !== 'void') {
+      const best = (pool) => { for (const key of [k1, k2, 'price']) { const far = key === 'price' ? pwg : wg; for (const need of [FEW, 1]) for (const from of [g, far]) { const s = at(pool, key, from); if (s?.n >= need) return { s, wide: from !== g }; } } return null; };
+      const d = best('deal'), fair = !i.rough && !i.mixed && (i.scope === 'one' || i.scope === 'each' || !i.scope);
+      v.deal = dealLine(d?.s, { wide: d?.wide, basis: basis || 'premium', own: d && fair ? own(d.s.key) : null });
+      v.others = ['ask', 'bid'].map((k) => [k, best(k)]).filter(([, b]) => b).map(([k, b]) => otherLine(k, b.s, basis || 'premium'));
+    }
     v.word = word(basis, basis && own(basis));
     if (v.label === '溢价' && v.word === '折价') v.label = '折价';
     if (i.state !== 'open') { v.verdict = v.sure ? v.label : ''; v.label = i.state === 'done' ? DONE[i.side] || '已出' : i.state === 'void' ? '已撤回' : '交易中'; v.tone = 'done'; }
@@ -1188,13 +1212,13 @@
     const n = cards.length, first = cards[0], buy = p.side === 'buy', mixed = new Set(cards.map((c) => c.model?.brand)).size > 1, short = ({ brand, name }) => { const head = `${BRAND[brand].name} `; return !mixed && name.startsWith(head) ? name.slice(head.length) : name; };
     if (p.ask && !cards.some((c) => c.mid || c.kinN)) return { id, kind: p.kind, suspect: false, tag: null, cards: [] }; // 问价的帖子，没有参考价就不打扰
     let tag;
-    if (n === 1 && !p.unsplit) tag = { tone: first.tone, label: first.qty > 1 ? `${first.label} ${first.qty}台` : first.label, show: first.show, word: first.word, basis: first.basis, mid: first.side === 'rent' || first.state === 'void' || (first.state === 'done' && first.mid?.pool !== 'deal') ? null : first.mid, hint: first.reason };
+    if (n === 1 && !p.unsplit) tag = { tone: first.tone, label: first.qty > 1 ? `${first.label} ${first.qty}台` : first.label, show: first.show, word: first.word, basis: first.basis, mid: first.side === 'rent' || first.state === 'void' || (first.state === 'done' && first.mid?.pool !== 'deal') ? null : first.mid, hint: first.reason, deal: first.deal, others: first.others };
     else {
       const b = p.bundle, count = p.unsplit ? '几台' : `${n}款`, show = b ? (b.price != null ? brief('price', b.price) : b.premium != null ? brief('premium', b.premium) : '') : '';
       tag = { tone: p.state === 'open' ? (buy ? 'buy' : 'plain') : 'done', label: p.ask ? '询价' : p.state === 'done' ? DONE[p.side] || '已出' : p.state === 'void' ? '已撤回' : p.side === 'rent' ? `出租 ${count}` : buy ? `收 ${count}${p.relation === 'or' ? '任选' : ''}` : p.relation === 'all' ? `${count}打包` : `${count}分开出`, show, word: !b || !show ? '' : word(b.price != null ? 'price' : 'premium', b.price ?? b.premium), basis: b && b.price == null ? 'premium' : 'price', mid: null, hint: '点开看每台的价格和行情。' };
       // 每款各写各的价和行情；整帖一个价的，只写有哪几款。
       const named = cards.filter((c) => c.model);
-      tag.items = named.slice(0, 3).map((c) => ({ name: short(c.model), show: c.show && c.basis === 'price' ? `总价 ${c.show}` : c.show, ref: c.mid && c.state === 'open' && c.side !== 'rent' ? refOn(c.mid, c.basis, true).join(' ') : c.renewal ? `${c.renewal.name} ${c.renewal.show}` : '' })); if (n > 3) tag.more = n - 3;
+      tag.items = named.slice(0, 3).map((c) => ({ name: short(c.model), show: c.show && c.basis === 'price' ? `总价 ${c.show}` : c.show, ref: c.mid && c.state === 'open' && c.side !== 'rent' ? refOn(c.mid, c.basis, true).join(' ') : c.renewal ? `${c.renewal.name} ${c.renewal.show}` : '', deal: c.deal?.n ? c.deal : null })); if (n > 3) tag.more = n - 3;
     }
     // 已成交的帖子，写结论和出掉用时；不知道用时的写续费或总价。其余在面板里。
     if (n === 1 && first.state === 'done') { tag.say = first.verdict || ''; tag.facts = [took({ ts, soldAt, side: first.side })].filter(Boolean); }

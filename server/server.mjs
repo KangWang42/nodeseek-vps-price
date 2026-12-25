@@ -62,7 +62,7 @@ export function create({ file = ':memory:', admin = '', seedFile = path.join(ROO
   }
 
   // ---------- 缓存 ----------
-  // 每条结果记下用到的机型和当时的版本号，那几款没变就继续用；行情按“近 14 天”算，所以最多留十分钟。
+  // 每条结果记下用到的机型和当时的版本号，那几款没变就继续用；行情按“近 30 天”算，所以最多留十分钟。
   const KEEP = 6e5, cache = new Map(), guides = new Map(), used = { hit: 0, miss: 0 }; let bytes = 0;
   const stamp = (keys, more) => ({ at: Date.now(), epoch: S.epoch, deps: [...keys].map((k) => [k, S.ver(k)]), ...more }), fresh = (e, keep = KEEP) => !!e && e.epoch === S.epoch && Date.now() - e.at < keep && e.deps.every(([k, v]) => S.ver(k) === v);
   // 价签存成 JSON 文本，按占用的字节封顶，最久没用的先丢。

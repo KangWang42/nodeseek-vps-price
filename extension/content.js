@@ -107,11 +107,15 @@
     return { type: done ? 'done' : v.ask ? 'ask' : v.side === 'buy' ? 'buy' : v.side === 'rent' ? 'rent' : 'sell', label: `${t.dedi ? '独服' : ''}${word ? `出售${qty}` : label}`, say, tone, price: t.show ? amount(t) : '', ref: t.mid ? C.refOn(t.mid, t.basis) : null };
   }
   const sellerMark = (a) => { const mine = data.sellers[a], v = seen[a]; if (mine) return mine.v === 'good' ? ['good', '靠谱'] : ['bad', '避雷']; if (v && v[1] >= 3 && v[1] > v[0] * 2) return ['bad', `避雷 ${v[1]}票`]; if (v && v[0] >= 3 && v[0] > v[1] * 2) return ['good', `靠谱 ${v[0]}票`]; return null; };
+  // 成交行：笔数、平均、中位、区间、和本帖的差距。几台的帖子每台一行，省掉区间。
+  const dealCells = (d, brief) => [h('em', { class: 'nsp-n' }, d.head), d.scope && h('em', {}, d.scope), d.cells.filter(([k]) => !brief || k !== '区间').map(([k, v]) => h('em', {}, k, h('strong', {}, v))), !brief && d.gap && h('em', { class: 'nsp-gap' }, d.gap), d.note && h('em', { class: 'nsp-few' }, d.note)];
+  const glue = (t) => t.replace(/([+-])¥/g, '$1\u2060¥'); // 正负号和金额不拆到两行
+  const dealText = (d) => [d.head, d.scope, ...d.cells.map((c) => c.join(' ')), d.gap, d.note].filter(Boolean).join('，');
   function paint(x) {
     if (!x.v) return;
     const { tag } = x.v, s = data.settings, box = x.row || x.slot, old = box.querySelector('.nsp-tag');
     const good = tag && x.v.cards.some((c) => c.tone === 'good');
-    const p = tag && parts(x.v), mark = sellerMark(x.author), bare = tag && tag.bare && !mark;
+    const v = x.v.cards[0] || {}, p = tag && parts(x.v), mark = sellerMark(x.author), bare = tag && tag.bare && !mark;
     const show = !s.tags ? '' : tag && !bare ? (!s.onlyGood || good || x.solo ? 'tag' : '') : (x.solo || (s.hint && !s.onlyGood)) ? 'add' : '';
     const title = bare ? '没有认出是哪款，也没有价格。可以在这里补上。' : tag ? [x.v.cards.map((c) => c.model && c.model.name).filter(Boolean).join('、'), tag.hint].join('\n') : '没有识别成服务器买卖帖。识别错了可以在这里改。';
     const sig = JSON.stringify([show, tag, p, mark, title]);
@@ -120,15 +124,17 @@
     old && old.remove();
     if (!show) return;
     const el = show === 'tag'
-      ? h('button', { type: 'button', class: 'nsp-tag', 'data-type': p.type, 'data-tone': p.tone, 'data-multi': tag.items?.length > 1, title, 'aria-label': `${[p.label, p.price, p.say, ...(p.ref || [])].filter(Boolean).join(' ')}，查看行情与纠错` },
-          h('span', { class: 'nsp-key' }, p.label && h('b', { class: 'nsp-type' }, p.label), p.price && (tag.show ? h('strong', {}, tag.word && h('small', {}, tag.word), tag.show) : h('span', {}, p.price)), p.say && h('b', { class: p.tone === 'good' ? 'nsp-cheap' : 'nsp-say' }, p.say)),
-          (tag.items || []).map((i) => h('em', { class: 'nsp-one nsp-item' }, h('b', {}, h('span', {}, i.name), i.show && h('strong', {}, i.show)), i.ref && h('small', {}, i.ref))),
+      ? h('button', { type: 'button', class: 'nsp-tag', 'data-type': p.type, 'data-tone': p.tone, 'data-multi': tag.items?.length > 1, title, 'aria-label': `${[p.label, p.price, p.say, tag.deal ? dealText(tag.deal) : (p.ref || []).join(' ')].filter(Boolean).join(' ')}，查看行情与纠错` },
+          h('span', { class: 'nsp-row' }, h('span', { class: 'nsp-key' }, p.label && h('b', { class: 'nsp-type' }, p.label), p.price && (tag.show ? h('strong', {}, tag.word && h('small', {}, tag.word), tag.show) : h('span', {}, p.price)), p.say && h('b', { class: p.tone === 'good' ? 'nsp-cheap' : 'nsp-say' }, p.say)),
           tag.name && h('em', { class: 'nsp-one' }, h('span', {}, tag.name)),
-          tag.items?.length > 2 && h('em', { class: 'nsp-more', 'data-wide': tag.more || null, 'data-slim': (tag.more || 0) + tag.items.length - 2 }),
-          p.ref && h('em', { 'data-pool': tag.mid.pool }, p.ref[0], h('strong', {}, p.ref[1])),
+          tag.items?.length > 2 && h('em', {}, `另 ${(tag.more || 0) + tag.items.length - 2} 款`),
+          !tag.deal && p.ref && h('em', { 'data-pool': tag.mid.pool }, p.ref[0], h('strong', {}, p.ref[1])),
           tag.kin && (tag.kin.list.length ? tag.kin.list.map((m) => h('em', { class: 'nsp-one', 'data-pool': m.pool }, h('small', {}, '可参考'), h('span', {}, m.name), h('small', {}, m.ref[0]), h('strong', {}, m.ref[1]))) : h('em', {}, `同家 ${tag.kin.n} 款可参考`, tag.kin.span && [' 成交溢价', h('strong', {}, tag.kin.span)])),
           tag.renew?.show ? h('em', {}, tag.renew.name, h('strong', {}, tag.renew.show)) : (tag.facts || []).slice(0, 1).map((f) => h('em', {}, f)),
-          mark && h('i', { 'data-mark': mark[0] }, mark[1]))
+          (tag.others || []).map((o) => h('em', { class: tag.deal?.n ? 'nsp-other' : null, 'data-pool': o.pool }, o.head, h('strong', {}, o.name && h('small', {}, o.name), o.show))),
+          mark && h('i', { 'data-mark': mark[0] }, mark[1])),
+          tag.deal && h('span', { class: 'nsp-row nsp-deal', 'data-tone': v.sure ? p.tone : null }, dealCells(tag.deal)),
+          (tag.items || []).slice(0, 2).map((i) => h('span', { class: 'nsp-row nsp-deal nsp-item' }, h('em', { class: 'nsp-one' }, h('span', {}, i.name), i.show && h('strong', {}, i.show)), i.deal ? dealCells(i.deal, true) : i.ref && h('em', {}, i.ref))))
       : h('button', { type: 'button', class: `nsp-tag nsp-add${x.solo ? ' nsp-on' : ''}`, title }, bare ? '补充机型' : '是 VPS？');
     el.dataset.sig = sig;
     el.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); openPanel(x.id); });
@@ -285,7 +291,7 @@
     const list = stat ? rows.filter((s) => stat.ids.includes(s.id)) : u.all ? rows : rows.filter((s) => !hide(s)), hidden = rows.filter(hide).length;
     // 没有数据的一组不占位置；一两条就把价格原样写出来，不算中位。
     const unit = key === 'price' ? '总价' : '';
-    const cell = (p) => { const s = co.group[p][key]; if (!s?.n) return null; const m = C.refOf(p, s), val = C.midValue(m); return h('button', { type: 'button', class: 'mid', 'data-k': p, 'aria-pressed': String(u.pool === p), onclick: () => go(k, { pool: u.pool === p ? '' : p, all: false, hit: '' }) }, h('span', {}, s.n < C.FEW ? `${C.NAME[p]}${unit}` : m.days ? `近${m.days}天${C.NAME[p]}${unit}` : C.midName(m)), h('strong', { class: val.includes(' 和 ') ? 'pair-val' : null }, priceNode(val)), h('span', {}, `${m.n} ${p === 'deal' ? '笔' : '条'}${s.n < C.MIN ? '，样本少' : m.days ? `，全部 ${s.n}` : ''}`)); }, cells = [cell('deal'), cell('ask'), cell('bid')].filter(Boolean);
+    const cell = (p) => { const s = co.group[p][key]; if (!s?.n) return null; const m = C.refOf(p, s), val = C.midValue(m); return h('button', { type: 'button', class: 'mid', 'data-k': p, 'aria-pressed': String(u.pool === p), onclick: () => go(k, { pool: u.pool === p ? '' : p, all: false, hit: '' }) }, h('span', {}, s.n < C.FEW ? `${C.NAME[p]}${unit}` : m.days ? `近${m.days}天${C.NAME[p]}${unit}` : C.midName(m)), h('strong', { class: val.includes(' 和 ') ? 'pair-val' : null }, priceNode(val)), h('span', {}, `${m.n} ${p === 'deal' ? '笔' : '条'}${s.n >= C.FEW ? `，平均 ${glue(C.brief(key, (s.recent || s).mean))}` : ''}${s.n < C.MIN ? '，样本少' : m.days ? `，全部 ${s.n}` : ''}`)); }, cells = [cell('deal'), cell('ask'), cell('bid')].filter(Boolean);
     const why = (s) => (s.off ? s.note : s.outlier ? '离群值' : s.doubt ? `存疑：${s.doubt}` : s.dup || (key === 'price' ? (!(s.price > 0) ? '没写总价' : '') : (s.premium == null && s.ratio == null ? '只有总价，不知剩余价值' : '')));
     const soonest = (s) => (s.sold ? C.took(s) : '');
     const item = (s) => h('li', { class: [hide(s) ? 'off' : '', u.hit === s.id ? 'hit' : ''].filter(Boolean).join(' ') || null, 'data-sid': s.id }, h('a', { href: `/post-${s.post}-1`, target: '_blank', rel: 'noopener' },
@@ -420,7 +426,7 @@
     }
     const cell = (name, val, sub, more = {}) => h('div', {}, h('dt', {}, name), h('dd', { class: val ? null : 'none', 'data-tone': more.tone || null }, val ? priceNode(val) : '未写'), more.extra, sub && h('small', {}, sub));
     const sum = [c.days != null && `剩余 ${c.days} 天`, c.renewal && `${c.renewal.name} ${c.renewal.show}${{ plan: '（目录价）', name: '', post: '' }[c.renewal.from]}`, c.expiry && `${c.expiry} 到期`, c.residual != null && `剩余价值 ${C.yuan(c.residual)}${c.est ? '（按目录价估）' : ''}`, c.price != null && c.premium != null && `总价 ${C.yuan(c.price)}`].filter(Boolean).join('，');
-    const full = m && m.pool === 'deal' && m.n >= C.FEW && m.last, side = c.side === 'buy' ? '出价' : c.side === 'rent' ? '租金' : '本帖价';
+    const full = m && m.pool === 'deal' && m.n >= C.FEW && m.last, d = c.deal, side = c.side === 'buy' ? '出价' : c.side === 'rent' ? '租金' : '本帖价';
     const canCalc = c.residual == null && c.price != null && (c.side === 'sell' || c.side === 'buy');
     return h('section', { class: 'card', 'data-tone': c.tone },
       h('div', { class: 'name' }, h('h2', {}, c.model ? c.model.name : '机型没认出来'), c.label && !/^(?:溢价|折价|总价)$/.test(c.label) && h('span', { class: 'stamp', 'data-tone': c.tone }, c.bid && c.state === 'open' ? c.bid : c.label)),
@@ -431,7 +437,10 @@
         m && cell(C.midName(m), C.midValue(m), `${m.n} ${m.pool === 'deal' ? '笔' : '条'}${m.few ? '，样本少' : ''}${m.wide ? '，各周期合计' : ''}${m.key === 'price' ? '，含剩余价值' : ''}`),
         full && cell(m.key === 'price' ? '上次成交总价' : '上次成交', C.brief(m.key, m.last.v), [`${date(m.last.ts)} 的帖子`, C.took(m.last)].filter(Boolean).join('，')),
         full && cell(m.key === 'price' ? '全部总价平均' : '全部成交平均', C.brief(m.key, m.mean), `${m.total} 笔，已剔除离群`)),
-      h('p', { class: 'why' }, c.state !== 'open' && c.verdict ? `按现有样本属于“${c.verdict}”。` : '', c.reason.replace(/([+-])¥/g, '$1\u2060¥'), c.model?.note ? ` ${c.model.note}` : ''),
+      d && h('dl', { class: 'market' },
+        h('div', {}, h('dt', {}, '成交'), h('dd', {}, glue(dealText(d)))),
+        (c.others || []).map((o) => h('div', { 'data-k': o.pool }, h('dt', {}, C.NAME[o.pool]), h('dd', {}, glue(`${o.head}，${o.name ? `${o.name} ` : ''}${o.show}`))))),
+      h('p', { class: 'why' }, c.state !== 'open' && c.verdict ? `按现有样本属于“${c.verdict}”。` : '', glue(c.reason), c.model?.note ? ` ${c.model.note}` : ''),
       sum && h('p', { class: 'hint' }, `${sum}。`),
       h('div', { class: 'acts' },
         sure && btn('机型不对', () => go(k, { pick: !u.pick }), { 'aria-pressed': String(!!u.pick) }),

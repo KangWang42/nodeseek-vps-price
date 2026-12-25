@@ -103,3 +103,6 @@ input:not([type=checkbox]), select { width:100%; height:35px; padding:0 8px; fon
   .chart b { font-size:11.5px; }
   button { min-height:36px; } .chips button { min-height:34px; } input:not([type=checkbox]), select { height:38px; font-size:16px; } .bar .step, .close { width:34px; min-height:34px; } .toast { bottom:12px; width:max-content; }
 }
+/* 三组行情各一行：成交、挂牌、求购分开写 */
+.market { margin:9px 0 0; border:1px solid var(--line); font-size:13px; line-height:1.55; } .market div { display:flex; gap:10px; padding:5px 10px; } .market div + div { border-top:1px solid var(--line); }
+.market dt { flex:none; width:2.2em; font-weight:700; } .market dd { margin:0; } .market [data-k=bid] dt { color:var(--buy); } .market [data-k=ask] dt { color:var(--mute); }
